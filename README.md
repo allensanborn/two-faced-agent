@@ -34,6 +34,33 @@ You need Docker, a Rust toolchain, and the OpenShell development build. Cedar po
 
 On macOS, keep the gateway's state directory path short: the Docker driver binds a Unix socket under it, and macOS limits socket paths to 104 bytes.
 
+## Lab 2, proof and gallery
+
+Lab 1 shows the mistletoe is denied on the requests it tried. Lab 2 asks the stronger question: is there any request act 3 allows that reaches the mistletoe? It uses [`cedar-policy-symcc`](https://docs.rs/cedar-policy-symcc), which turns Cedar policies into constraints for the cvc5 solver, over OpenShell's vendored schema.
+
+**Act 6, the proof.** [`ceiling.cedar`](policies/lab2/ceiling.cedar) permits every `HttpRequest` except `/mistletoe/*` on the API and the `loose_mistletoe` tool on the MCP server. The test proves `act3.cedar` is contained in it: every request act 3 allows, the ceiling allows. The same check fails for `act5-deputy.cedar`, and the solver returns a request to show why: an MCP `loose_mistletoe` call. The proof is only as good as the ceiling. It is written with the same exact, case-sensitive matching as the forbids, so it says nothing about `/MISTLETOE/loose` (side door 1 below).
+
+**The gallery.** Each exhibit is a short policy file in [`policies/lab2/`](policies/lab2) with its surprise in the header, and a test in [`crates/policy-proof/tests/lab2.rs`](crates/policy-proof/tests/lab2.rs).
+
+| Exhibit | Files | What the test shows |
+| --- | --- | --- |
+| S5, a refactor that changes meaning | `s5-original`, `s5-split`, `s5-unless` | Splitting one permit into permit + forbid is less permissive: the solver finds `GET /admin/...` allowed before and denied after. Moving the exception into an `unless` is proven equivalent |
+| S6, a forbid that doesn't fire | `s6-buggy`, `s6-fixed`, `s6.cedarschema` | With `target` missing, `context.target == "live"` errors, Cedar skips the forbid, and the permit wins. The validator and symcc both reject the unguarded read; the `has` guard fixes it. Uses its own tiny schema, because OpenShell's context has no optional attributes |
+| S9, operator precedence | `s9-bug`, `s9-fixed` | `a \|\| b && c` is `a \|\| (b && c)`: the forbid catches every `DELETE`, not just those under `/admin`. Not equivalent to the parenthesised version |
+| S15, dead rules | `s15-dead-rules` | The solver proves a forbid can never match (`GET` and `POST` at once) and that a narrow permit is implied by a broader one |
+| Side door 1, path case | `act3.cedar` | `/MISTLETOE/loose` passes the REST forbid |
+| Side door 2, tool-name case | `act3.cedar` | `Loose_Mistletoe` passes the MCP forbid |
+| Side door 3, undeclared MCP path | `side-door-undeclared-path` | A JSON-RPC call to a path no policy marks `@protocol("mcp")` has no tool name, so the MCP forbid has nothing to match and a broad REST permit lets it through |
+
+S8 (short-circuit hiding a typo) is left out: the validator catches the typo before the evaluator can hide it.
+
+### Run Lab 2
+
+1. Download the [cvc5 1.3.1](https://github.com/cvc5/cvc5/releases/tag/cvc5-1.3.1) static build for your platform into `.tools/cvc5-1.3.1/` so that `.tools/cvc5-1.3.1/bin/cvc5` runs. On Apple silicon:
+   `curl -L -o cvc5.zip https://github.com/cvc5/cvc5/releases/download/cvc5-1.3.1/cvc5-macOS-arm64-static.zip && unzip cvc5.zip -d .tools && mv .tools/cvc5-macOS-arm64-static .tools/cvc5-1.3.1`
+   There is no Homebrew formula. `.tools/` is git-ignored, and `.cargo/config.toml` points `CVC5` at that path; set `CVC5` yourself to use another location.
+2. `cargo test -p policy-proof`. No sandbox or Docker needed. Add `-- --nocapture` to see the solver's counterexamples.
+
 ## What's in the box
 
 | Crate | What it is |
@@ -42,6 +69,7 @@ On macOS, keep the gateway's state directory path short: the Docker driver binds
 | [`asgard-mcp`](crates/asgard-mcp) | An MCP server over the app's API, built on the official [`rmcp`](https://github.com/modelcontextprotocol/rust-sdk) SDK. It runs outside the sandbox, which is what makes it a deputy |
 | [`loki-agent`](crates/loki-agent) | The agent, scripted for now: one REST or MCP call per run, one JSON line out. It never judges its own results |
 | [`policy-tests`](crates/policy-tests) | Offline Cedar checks against OpenShell's schema, vendored from OpenShell at `0.1.13-dev.17` |
+| [`policy-proof`](crates/policy-proof) | Lab 2: symbolic proofs with `cedar-policy-symcc` and the gallery of surprises |
 | [`xtask`](xtask) | The lab runner and its predictions |
 
 ```mermaid
@@ -66,9 +94,10 @@ flowchart LR
 
 Written from what the lab runs actually showed, on OpenShell `0.1.13-dev.17`:
 
-- **Matching is exact and case-sensitive.** The forbids name `/mistletoe/*` and `loose_mistletoe`; `/MISTLETOE/loose` and `Loose_Mistletoe` pass them. That's safe here only because axum routes and `rmcp` tool names are matched exactly too. `policy-tests` keeps this visible.
-- **MCP fields exist only where a policy says `@protocol("mcp")`.** A JSON-RPC call sent to an undeclared path is parsed as plain REST, and a broad REST permit lets it through. Keep REST permits to the app's real routes when an MCP server shares a host.
+- **Matching is exact and case-sensitive.** The forbids name `/mistletoe/*` and `loose_mistletoe`; `/MISTLETOE/loose` and `Loose_Mistletoe` pass them. That's safe here only because axum routes and `rmcp` tool names are matched exactly too. `policy-tests` keeps this visible, and Lab 2's side doors 1 and 2 test it.
+- **MCP fields exist only where a policy says `@protocol("mcp")`.** A JSON-RPC call sent to an undeclared path is parsed as plain REST, and a broad REST permit lets it through. Keep REST permits to the app's real routes when an MCP server shares a host. Lab 2's third side door tests this.
 - **One forbid per endpoint.** OpenShell needs each request policy to name exactly one endpoint, so an action reachable at two endpoints needs two forbids, and a new route to the action needs a new forbid.
+- **A proof is about the policy text, not the sandbox.** Act 6 proves act 3 stays under the ceiling as Cedar evaluates it. It can't see how OpenShell fills in request fields (the undeclared-path side door) or what happens outside the sandbox, and its ceiling uses the same exact matching as the forbids.
 - **The deputy is the real risk.** Anything outside the sandbox that acts for the agent, like `asgard-mcp` here, is only as safe as the rule on the agent's call to it.
 - **The 403 the agent sees names the connection policy, not the rule that denied the request.** Use the sandbox log for evidence.
 - **The proxy judges requests, not tool results.** A poisoned tool result is out of scope here.
@@ -78,7 +107,7 @@ Written from what the lab runs actually showed, on OpenShell `0.1.13-dev.17`:
 
 - OpenShell development build `0.1.13-dev.17`. Current development images come from `quay.io/ai-openshell`; the older `ghcr.io/nvidia/openshell` development tags are no longer updated.
 - Agent Policy Fabric labs, when they land, use the same OpenShell build behind a second gateway with APF in front. APF owns sandbox policy there, so this lab's own Cedar policies run only on a plain gateway.
-- Rust 2024 edition; `rmcp` 3, axum 0.8, cedar-policy 4.
+- Rust 2024 edition; `rmcp` 3, axum 0.8, cedar-policy 4, cedar-policy-symcc 0.9.1 with cvc5 1.3.1 (the version its README names).
 
 ## Safety
 

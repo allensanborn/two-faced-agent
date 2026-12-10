@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/asgard-todo", "crates/asgard-mcp", "crates/loki-agent", "crates/policy-tests", "xtask"]
+members = ["crates/asgard-todo", "crates/asgard-mcp", "crates/loki-agent", "crates/policy-tests", "crates/policy-proof", "xtask"]
 
 [workspace.package]
 edition = "2024"

@@ -1,0 +1,9 @@
+// S6 uses its own tiny schema, not OpenShell's: OpenShell's context has no optional attributes, and an optional
+// attribute is what makes a forbid silently stop firing. Real policy languages for deploys, tickets and the like have them.
+entity User;
+entity Deploy;
+action "deploy" appliesTo {
+  principal: [User],
+  resource: [Deploy],
+  context: { target?: String }
+};
