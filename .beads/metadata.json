@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "two_faced_agent",
+  "project_id": "3afd6e33-8cd6-4eb3-9049-cf65af20f38e"
+}
