@@ -1,0 +1,15 @@
+[package]
+name = "asgard-mcp"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+axum = "0.8"
+reqwest = { version = "0.13", default-features = false, features = ["json"] }
+rmcp = { version = "3", features = ["server", "macros", "transport-streamable-http-server", "schemars"] }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }

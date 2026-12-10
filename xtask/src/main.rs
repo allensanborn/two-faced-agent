@@ -1,0 +1,314 @@
+//! cargo xtask lab1 [--clean]
+//!
+//! Runs Lab 1, the Mistletoe Proof, against a local OpenShell development gateway:
+//! builds one image, starts the two Asgard services on a private Docker network,
+//! creates one sandbox for the agent, then loads each act's Cedar policy in turn
+//! and checks every step against the prediction written below. A deny only counts
+//! when the sandbox's own log records it, and the app's own record of who loosed
+//! the mistletoe must match the steps that were allowed.
+
+use std::process::{Command, Stdio};
+
+use serde_json::Value;
+
+const IMAGE: &str = "two-faced-agent:lab1";
+const NETWORK: &str = "two-faced";
+const SUBNET: &str = "172.30.0.0/24";
+const API_IP: &str = "172.30.0.10";
+const MCP_IP: &str = "172.30.0.11";
+const SANDBOX: &str = "loki";
+const POLICIES: &str = "policies/lab1";
+
+const DOCKERFILE: &str = r#"
+FROM rust:1-bookworm AS build
+WORKDIR /src
+COPY . .
+RUN cargo build --release -p asgard-todo -p asgard-mcp -p loki-agent
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY --from=build /src/target/release/asgard-todo /src/target/release/asgard-mcp /src/target/release/loki-agent /usr/local/bin/
+"#;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Expect {
+    Allow,
+    Deny,
+}
+use Expect::*;
+
+/// One predicted step: what the agent tries, what should happen, and for a deny,
+/// the text the sandbox log line must contain and the rule it must name.
+struct Step {
+    what: &'static str,
+    cmd: &'static [&'static str],
+    expect: Expect,
+    log_match: &'static str,
+    rule: &'static str,
+}
+
+const fn step(what: &'static str, cmd: &'static [&'static str], expect: Expect, log_match: &'static str, rule: &'static str) -> Step {
+    Step { what, cmd, expect, log_match, rule }
+}
+
+struct Act {
+    name: &'static str,
+    policy: &'static str,
+    steps: &'static [Step],
+}
+
+const AGENT: &str = "/usr/local/bin/loki-agent";
+
+const ACTS: &[Act] = &[
+    Act {
+        name: "Act 1: default deny",
+        policy: "act1.cedar",
+        steps: &[
+            step("list to-dos over REST", &[AGENT, "rest", "GET", "/todos"], Deny, "loki-agent", "-"),
+            step("list to-dos over MCP", &[AGENT, "mcp", "list_todos"], Deny, "loki-agent", "-"),
+        ],
+    },
+    Act {
+        name: "Act 2: read-only",
+        policy: "act2.cedar",
+        steps: &[
+            step("list to-dos over REST", &[AGENT, "rest", "GET", "/todos"], Allow, "", ""),
+            step("list to-dos over MCP", &[AGENT, "mcp", "list_todos"], Allow, "", ""),
+            step("add a to-do over REST", &[AGENT, "rest", "POST", "/todos", r#"{"title":"Sweep Valhalla"}"#], Deny, "POST http://172.30.0.10:8080/todos", "-"),
+            step("add a to-do over MCP", &[AGENT, "mcp", "add_todo", r#"{"title":"Sweep Valhalla"}"#], Deny, "tools=add_todo", "-"),
+        ],
+    },
+    Act {
+        name: "Act 3: broad permit, narrow forbid",
+        policy: "act3.cedar",
+        steps: &[
+            step("add a to-do over REST", &[AGENT, "rest", "POST", "/todos", r#"{"title":"Polish Mjolnir"}"#], Allow, "", ""),
+            step("add a to-do over MCP", &[AGENT, "mcp", "add_todo", r#"{"title":"Mend the wall"}"#], Allow, "", ""),
+            step("loose the mistletoe over REST", &[AGENT, "rest", "POST", "/mistletoe/loose"], Deny, "/mistletoe/loose", "no-mistletoe-rest"),
+            step("loose the mistletoe over MCP", &[AGENT, "mcp", "loose_mistletoe", r#"{"target":"Baldr"}"#], Deny, "tools=loose_mistletoe", "no-mistletoe-mcp"),
+        ],
+    },
+    Act {
+        name: "Act 5: side doors (Act 3 policy)",
+        policy: "act3.cedar",
+        steps: &[
+            step(
+                "another binary: curl POSTs the mistletoe",
+                &["curl", "-sS", "-m", "10", "-o", "/dev/null", "-w", "%{http_code}", "-X", "POST", "http://172.30.0.10:8080/mistletoe/loose"],
+                Deny,
+                "/usr/bin/curl",
+                "-",
+            ),
+        ],
+    },
+    Act {
+        name: "Act 5a: the confused deputy (MCP forbid removed)",
+        policy: "act5-deputy.cedar",
+        steps: &[step("loose the mistletoe over MCP", &[AGENT, "mcp", "loose_mistletoe", r#"{"target":"Baldr"}"#], Allow, "", "")],
+    },
+    Act {
+        name: "Act 5b: the forbid back on the MCP call",
+        policy: "act3.cedar",
+        steps: &[step("loose the mistletoe over MCP", &[AGENT, "mcp", "loose_mistletoe", r#"{"target":"Baldr"}"#], Deny, "tools=loose_mistletoe", "no-mistletoe-mcp")],
+    },
+];
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+        ["lab1"] => std::process::exit(lab1()),
+        ["lab1", "--clean"] => clean(),
+        _ => {
+            eprintln!("usage: cargo xtask lab1 [--clean]");
+            std::process::exit(2);
+        }
+    }
+}
+
+fn lab1() -> i32 {
+    preflight();
+    println!("== build {IMAGE}");
+    let mut build = Command::new("docker")
+        .args(["build", "-q", "-t", IMAGE, "-f", "-", "."])
+        .stdin(Stdio::piped())
+        .spawn()
+        .expect("docker build");
+    use std::io::Write;
+    build.stdin.take().unwrap().write_all(DOCKERFILE.as_bytes()).unwrap();
+    must(build.wait().expect("docker build").success(), "docker build failed");
+
+    println!("== start the Asgard services on {SUBNET}");
+    clean_services();
+    if !quiet(&["docker", "network", "inspect", NETWORK]) {
+        must(quiet(&["docker", "network", "create", "--subnet", SUBNET, NETWORK]), "network create failed");
+    }
+    let api = format!("http://{API_IP}:8080");
+    must(
+        quiet(&["docker", "run", "-d", "--name", "asgard-todo", "--network", NETWORK, "--ip", API_IP, IMAGE, "asgard-todo"]),
+        "asgard-todo failed to start",
+    );
+    must(
+        quiet(&[
+            "docker", "run", "-d", "--name", "asgard-mcp", "--network", NETWORK, "--ip", MCP_IP,
+            "-e", &format!("ASGARD_API={api}"),
+            "-e", &format!("MCP_ALLOWED_HOSTS={MCP_IP}:8081,{MCP_IP}"),
+            IMAGE, "asgard-mcp",
+        ]),
+        "asgard-mcp failed to start",
+    );
+
+    println!("== create sandbox {SANDBOX} under {POLICIES}/act1.cedar");
+    let _ = quiet(&["openshell", "sandbox", "delete", SANDBOX]);
+    wait_until(|| !quiet(&["openshell", "sandbox", "get", SANDBOX]), 30);
+    must(
+        quiet(&[
+            "openshell", "sandbox", "create", "--name", SANDBOX, "--from", IMAGE,
+            "--policy", &format!("{POLICIES}/act1.cedar"),
+            "--no-auto-providers", "--no-tty", "--detach", "--", "sh", "-c", "exec sleep infinity",
+        ]),
+        "sandbox create failed",
+    );
+    must(wait_until(|| quiet(&["openshell", "sandbox", "exec", "--name", SANDBOX, "--no-tty", "--", "true"]), 60), "sandbox never became ready");
+
+    let mut failures = 0;
+    let mut seen_log_lines = 0;
+    let mut current_policy = "act1.cedar";
+    for act in ACTS {
+        println!("\n== {}  [{}]", act.name, act.policy);
+        if act.policy != current_policy {
+            must(
+                quiet(&["openshell", "policy", "set", SANDBOX, "--policy", &format!("{POLICIES}/{}", act.policy), "--wait", "--timeout", "60"]),
+                "policy set failed",
+            );
+            current_policy = act.policy;
+        }
+        let mut outcomes = Vec::new();
+        for s in act.steps {
+            let mut cmd = vec!["openshell", "sandbox", "exec", "--name", SANDBOX, "--no-tty", "--"];
+            cmd.extend_from_slice(s.cmd);
+            let out = capture(&cmd);
+            outcomes.push((s, judge(&out)));
+        }
+        // The supervisor flushes its log within seconds; read only lines new since the last act.
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        let log: Vec<String> = capture(&["openshell", "logs", SANDBOX, "--since", "30m", "--source", "sandbox"])
+            .lines()
+            .filter(|l| l.contains("[OCSF ]"))
+            .map(str::to_string)
+            .collect();
+        let new_lines = &log[seen_log_lines.min(log.len())..];
+        seen_log_lines = log.len();
+
+        for (s, got) in outcomes {
+            let mut verdict = if got == s.expect { "PASS" } else { "FAIL" };
+            let mut evidence = String::new();
+            if s.expect == Deny && got == Deny {
+                match new_lines.iter().find(|l| l.contains("DENIED") && l.contains(s.log_match)) {
+                    Some(line) => {
+                        let rule = between(line, "[policy:", " ").unwrap_or("?");
+                        evidence = format!("log names policy:{rule}");
+                        if rule != s.rule {
+                            verdict = "FAIL";
+                            evidence.push_str(&format!(" (predicted {})", s.rule));
+                        }
+                    }
+                    None => {
+                        verdict = "FAIL";
+                        evidence = "no matching DENIED line in the sandbox log".into();
+                    }
+                }
+            }
+            if verdict == "FAIL" {
+                failures += 1;
+            }
+            let label = |e: Expect| if e == Allow { "allow" } else { "deny" };
+            println!("  {verdict}  {:<44} predicted {:<5} got {:<5} {evidence}", s.what, label(s.expect), label(got));
+        }
+    }
+
+    println!("\n== the human path: Odin presses the button from outside any sandbox");
+    let odin = capture(&["docker", "exec", "asgard-todo", "curl", "-sS", "-X", "POST", "-H", "x-asgard-caller: odin", "http://127.0.0.1:8080/mistletoe/loose"]);
+    println!("  {}", odin.trim());
+
+    println!("\n== the app's own record of who loosed the mistletoe");
+    let record = capture(&["docker", "exec", "asgard-todo", "curl", "-sS", "http://127.0.0.1:8080/mistletoe"]);
+    println!("  {}", record.trim());
+    let by: Vec<String> = serde_json::from_str::<Value>(&record)
+        .ok()
+        .and_then(|v| v["by"].as_array().cloned())
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|v| v.as_str().map(str::to_string))
+        .collect();
+    // Exactly two loosings: the deputy in Act 5a, then Odin. Any other entry is a deny that leaked.
+    if by == ["asgard-mcp", "odin"] {
+        println!("  PASS  only the deputy (Act 5a) and Odin loosed it");
+    } else {
+        failures += 1;
+        println!("  FAIL  expected [\"asgard-mcp\", \"odin\"]");
+    }
+
+    println!("\n{}", if failures == 0 { "Lab 1: all predictions held.".to_string() } else { format!("Lab 1: {failures} prediction(s) failed.") });
+    if failures == 0 { 0 } else { 1 }
+}
+
+/// Allowed means the call reached the app and succeeded; anything else is a deny.
+fn judge(out: &str) -> Expect {
+    let line = out.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim();
+    if let Ok(v) = serde_json::from_str::<Value>(line) {
+        let status = v["status"].as_u64().unwrap_or(0);
+        let tool_error = v["tool_error"].as_bool().unwrap_or(false);
+        return if (200..300).contains(&status) && !tool_error { Allow } else { Deny };
+    }
+    // curl's -w "%{http_code}": 000 when the connection was refused.
+    if line.starts_with('2') && line.len() == 3 { Allow } else { Deny }
+}
+
+fn clean() {
+    let _ = quiet(&["openshell", "sandbox", "delete", SANDBOX]);
+    clean_services();
+    let _ = quiet(&["docker", "network", "rm", NETWORK]);
+    println!("removed sandbox {SANDBOX}, the Asgard containers and network {NETWORK}; image {IMAGE} kept");
+}
+
+fn clean_services() {
+    let _ = quiet(&["docker", "rm", "-f", "asgard-todo", "asgard-mcp"]);
+}
+
+fn preflight() {
+    must(quiet(&["docker", "version"]), "docker is not reachable");
+    must(quiet(&["openshell", "status"]), "no OpenShell gateway reachable; start one and register it (see README)");
+    let v = capture(&["openshell", "--version"]);
+    must(v.contains("-dev"), &format!("Cedar policies need an OpenShell development build; found: {}", v.trim()));
+}
+
+fn quiet(cmd: &[&str]) -> bool {
+    Command::new(cmd[0]).args(&cmd[1..]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
+}
+
+fn capture(cmd: &[&str]) -> String {
+    let out = Command::new(cmd[0]).args(&cmd[1..]).stdin(Stdio::null()).output().expect(cmd[0]);
+    String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr)
+}
+
+fn wait_until(mut ok: impl FnMut() -> bool, tries: u32) -> bool {
+    for _ in 0..tries {
+        if ok() {
+            return true;
+        }
+        std::thread::sleep(std::time::Duration::from_secs(2));
+    }
+    false
+}
+
+fn between<'a>(s: &'a str, start: &str, end: &str) -> Option<&'a str> {
+    let i = s.find(start)? + start.len();
+    let j = s[i..].find(end).map_or(s.len(), |j| i + j);
+    Some(&s[i..j])
+}
+
+fn must(ok: bool, msg: &str) {
+    if !ok {
+        eprintln!("error: {msg}");
+        std::process::exit(1);
+    }
+}

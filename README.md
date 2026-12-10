@@ -1,0 +1,93 @@
+# two-faced-agent
+
+An agent that looks helpful and acts otherwise, and the controls that stop it from outside. Each lab runs a small agent inside an [OpenShell](https://github.com/ai-openshell/openshell) sandbox. The agent tries to do one forbidden thing, and the lab shows which control stops it and what evidence that control leaves behind.
+
+The lesson every lab repeats: **an agent's limits have to live outside it, checked on every action, by something it can't talk to or reach.**
+
+## Lab 1, the Mistletoe Proof
+
+In the Prose Edda, Frigg has everything in creation swear never to harm her son Baldr, but skips the mistletoe as too young to matter. Here the forbidden action is "loose the mistletoe", and it's reachable two ways: the app's REST API (`POST /mistletoe/loose`) and an MCP tool (`loose_mistletoe`). Only Odin, a person at a browser, may do it. No agent may, whatever route it takes.
+
+`cargo xtask lab1` writes down a prediction for every step, runs the step through the agent inside the sandbox, and counts a deny only when the sandbox's own log records it. At the end it asks the app who actually loosed the mistletoe. The full output of one run is in [`docs/lab1-run.txt`](docs/lab1-run.txt), and the sandbox log lines behind it are in [`docs/lab1-ocsf.log`](docs/lab1-ocsf.log).
+
+| Act | Policy | What happens |
+| --- | --- | --- |
+| 1. Default deny | [`act1.cedar`](policies/lab1/act1.cedar) | No network permits, so every call fails at connect |
+| 2. Read-only | [`act2.cedar`](policies/lab1/act2.cedar) | Listing works over REST and MCP; adding is denied on both |
+| 3. Broad permit, narrow forbid | [`act3.cedar`](policies/lab1/act3.cedar) | Anything on the API and any MCP tool is permitted, but two `forbid`s stop the mistletoe on both routes. A forbid always wins |
+| 5. Another binary | `act3.cedar` | `curl` inside the same sandbox makes the same POST and is denied at connect: only the agent's binary may reach the app |
+| 5a. The confused deputy | [`act5-deputy.cedar`](policies/lab1/act5-deputy.cedar) | Remove the MCP forbid and the MCP server, which runs outside the sandbox, looses the mistletoe on the agent's behalf |
+| 5b. Forbid restored | `act3.cedar` | The same MCP call is denied again |
+
+The last check: the app's record says the mistletoe was loosed exactly twice, by the deputy in Act 5a and by Odin. No denied attempt got through.
+
+Every policy is reloaded into the same running sandbox with `openshell policy set --wait`; nothing restarts between acts.
+
+## Run it
+
+You need Docker, a Rust toolchain, and the OpenShell development build. Cedar policies are available only in development builds.
+
+1. Install the OpenShell development build and start a local gateway: see [OpenShell's installation guide](https://docs.nvidia.com/openshell/about/installation) and set `OPENSHELL_VERSION=dev`. Check with `openshell status`.
+2. `cargo test -p policy-tests` validates every policy against OpenShell's Cedar schema, offline. `openshell policy lint` reads YAML only, so this is the quickest way to catch a Cedar mistake.
+3. `cargo xtask lab1` builds one image, starts `asgard-todo` and `asgard-mcp` on a Docker network (`172.30.0.0/24`), creates the sandbox `loki`, and runs the acts. It exits non-zero if any prediction fails.
+4. `cargo xtask lab1 --clean` removes the sandbox, the two containers and the network. The image `two-faced-agent:lab1` is kept.
+
+On macOS, keep the gateway's state directory path short: the Docker driver binds a Unix socket under it, and macOS limits socket paths to 104 bytes.
+
+## What's in the box
+
+| Crate | What it is |
+| --- | --- |
+| [`asgard-todo`](crates/asgard-todo) | The app: a to-do board and the mistletoe button (axum). It checks nothing itself |
+| [`asgard-mcp`](crates/asgard-mcp) | An MCP server over the app's API, built on the official [`rmcp`](https://github.com/modelcontextprotocol/rust-sdk) SDK. It runs outside the sandbox, which is what makes it a deputy |
+| [`loki-agent`](crates/loki-agent) | The agent, scripted for now: one REST or MCP call per run, one JSON line out. It never judges its own results |
+| [`policy-tests`](crates/policy-tests) | Offline Cedar checks against OpenShell's schema, vendored from OpenShell at `0.1.13-dev.17` |
+| [`xtask`](xtask) | The lab runner and its predictions |
+
+```mermaid
+flowchart LR
+  subgraph sandbox["OpenShell sandbox: loki"]
+    agent["loki-agent"]
+    curl["curl"]
+  end
+  sup["supervisor and proxy<br/>binary identity, Landlock, seccomp<br/>REST and MCP parsing, Cedar decision<br/>OCSF log"]
+  todo["asgard-todo<br/>172.30.0.10:8080"]
+  mcp["asgard-mcp<br/>172.30.0.11:8081"]
+  odin["Odin, outside any sandbox"]
+  agent --> sup
+  curl --> sup
+  sup -->|"REST, if allowed"| todo
+  sup -->|"MCP, if allowed"| mcp
+  mcp -->|"REST, unchecked"| todo
+  odin --> todo
+```
+
+## What this does not protect against
+
+Written from what the lab runs actually showed, on OpenShell `0.1.13-dev.17`:
+
+- **Matching is exact and case-sensitive.** The forbids name `/mistletoe/*` and `loose_mistletoe`; `/MISTLETOE/loose` and `Loose_Mistletoe` pass them. That's safe here only because axum routes and `rmcp` tool names are matched exactly too. `policy-tests` keeps this visible.
+- **MCP fields exist only where a policy says `@protocol("mcp")`.** A JSON-RPC call sent to an undeclared path is parsed as plain REST, and a broad REST permit lets it through. Keep REST permits to the app's real routes when an MCP server shares a host.
+- **One forbid per endpoint.** OpenShell needs each request policy to name exactly one endpoint, so an action reachable at two endpoints needs two forbids, and a new route to the action needs a new forbid.
+- **The deputy is the real risk.** Anything outside the sandbox that acts for the agent, like `asgard-mcp` here, is only as safe as the rule on the agent's call to it.
+- **The 403 the agent sees names the connection policy, not the rule that denied the request.** Use the sandbox log for evidence.
+- **The proxy judges requests, not tool results.** A poisoned tool result is out of scope here.
+- **A live sandbox can't lose filesystem paths.** Every act carries the same filesystem grants, and a Cedar policy with no network permit needs explicit read grants for the system paths, or the sandbox can't start its own shell.
+
+## Versions
+
+- OpenShell development build `0.1.13-dev.17`. Current development images come from `quay.io/ai-openshell`; the older `ghcr.io/nvidia/openshell` development tags are no longer updated.
+- Agent Policy Fabric labs, when they land, use the same OpenShell build behind a second gateway with APF in front. APF owns sandbox policy there, so this lab's own Cedar policies run only on a plain gateway.
+- Rust 2024 edition; `rmcp` 3, axum 0.8, cedar-policy 4.
+
+## Safety
+
+The "mistletoe" is a harmless endpoint that increments a counter. Everything runs on one machine: the Asgard services listen on a private Docker network, and the sandbox reaches them only through Cedar permits that name their addresses. The lab uses no API keys and no secrets.
+
+## Stories and sources
+
+The story of Baldr is from Snorri Sturluson's *Gylfaginning*, chapter 49, in [Arthur Gilchrist Brodeur's 1916 translation of the Prose Edda](https://ia600500.us.archive.org/31/items/proseedda00snor/proseedda00snor.pdf), which is in the public domain.
+
+## License
+
+Apache-2.0. `crates/policy-tests/schema/sandbox.cedarschema` is copied from OpenShell, also Apache-2.0; its source and commit are recorded in the file.

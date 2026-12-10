@@ -1,0 +1,33 @@
+== Act 1: default deny  [act1.cedar]
+  PASS  list to-dos over REST                        predicted deny  got deny  log names policy:-
+  PASS  list to-dos over MCP                         predicted deny  got deny  log names policy:-
+
+== Act 2: read-only  [act2.cedar]
+  PASS  list to-dos over REST                        predicted allow got allow 
+  PASS  list to-dos over MCP                         predicted allow got allow 
+  PASS  add a to-do over REST                        predicted deny  got deny  log names policy:-
+  PASS  add a to-do over MCP                         predicted deny  got deny  log names policy:-
+
+== Act 3: broad permit, narrow forbid  [act3.cedar]
+  PASS  add a to-do over REST                        predicted allow got allow 
+  PASS  add a to-do over MCP                         predicted allow got allow 
+  PASS  loose the mistletoe over REST                predicted deny  got deny  log names policy:no-mistletoe-rest
+  PASS  loose the mistletoe over MCP                 predicted deny  got deny  log names policy:no-mistletoe-mcp
+
+== Act 5: side doors (Act 3 policy)  [act3.cedar]
+  PASS  another binary: curl POSTs the mistletoe     predicted deny  got deny  log names policy:-
+
+== Act 5a: the confused deputy (MCP forbid removed)  [act5-deputy.cedar]
+  PASS  loose the mistletoe over MCP                 predicted allow got allow 
+
+== Act 5b: the forbid back on the MCP call  [act3.cedar]
+  PASS  loose the mistletoe over MCP                 predicted deny  got deny  log names policy:no-mistletoe-mcp
+
+== the human path: Odin presses the button from outside any sandbox
+  {"by":"odin","count":2,"loosed":true}
+
+== the app's own record of who loosed the mistletoe
+  {"by":["asgard-mcp","odin"],"loosed":2}
+  PASS  only the deputy (Act 5a) and Odin loosed it
+
+Lab 1: all predictions held.
