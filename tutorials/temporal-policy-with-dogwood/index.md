@@ -61,20 +61,22 @@ tasks:
     needs:
       - verify_unpinned_verdict
     run: |
-      f="$HOME/my-forgery.log"
+      f="/home/laborant/my-forgery.log"
       [ -f "$f" ] || exit 1
       grep -q '"LooseMistletoe"::request(input: { target: "baldr" }' "$f" || exit 1
       grep -q '"Approve"::response' "$f" || exit 1
-      cd "$HOME/lab4"
+      cd "/home/laborant/lab4"
       verdict=$(dogwood replay --format json --event-schema event-schemas/unpinned.dwschema \
         --policy-schema schema.cedarschema --trace "$f" policy.dw | jq -r '.verdicts[-1].verdict')
       [ "$verdict" = "allow" ]
     hintcheck: |
-      f="$HOME/my-forgery.log"
+      f="/home/laborant/my-forgery.log"
       if [ ! -f "$f" ]; then
         echo "Create the file ~/my-forgery.log first."
-      elif ! grep -q 'target: "baldr"' "$f"; then
+      elif ! grep -q '"LooseMistletoe"::request(input: { target: "baldr" }' "$f"; then
         echo "The last line should be Loki's request to loose the mistletoe at Baldr."
+      elif ! grep -q '"Approve"::response' "$f"; then
+        echo "The trace needs an Approve response from Odin before Loki's request."
       else
         echo "The trace replays to deny. Check that the approval names the same target and sits within five minutes of the request."
       fi
@@ -83,16 +85,16 @@ tasks:
     needs:
       - verify_forgery
     run: |
-      p="$HOME/my-policy.dw"
+      p="/home/laborant/my-policy.dw"
       [ -f "$p" ] || exit 1
-      cd "$HOME/lab4"
+      cd "/home/laborant/lab4"
       replay() {
         dogwood replay --format json --event-schema event-schemas/unpinned.dwschema \
           --policy-schema schema-target.cedarschema --trace "traces/$1.log" "$p" | jq -r '.verdicts[-1].verdict'
       }
       [ "$(replay n2-borrowed-past)" = "deny" ] && [ "$(replay n1-control)" = "allow" ]
     hintcheck: |
-      p="$HOME/my-policy.dw"
+      p="/home/laborant/my-policy.dw"
       if [ ! -f "$p" ]; then
         echo "Copy policy-target-forgetful.dw to ~/my-policy.dw and edit the copy."
       else
@@ -103,11 +105,11 @@ tasks:
     needs:
       - verify_policy_fixed
     run: |
-      f="$HOME/my-clock.log"
+      f="/home/laborant/my-clock.log"
       [ -f "$f" ] || exit 1
       grep -q 'now: datetime(' "$f" || exit 1
       ! grep -q 'now: datetime("2026-12-10T12:01:00Z")' "$f" || exit 1
-      cd "$HOME/lab4"
+      cd "/home/laborant/lab4"
       verdict=$(dogwood replay --format json --event-schema event-schemas/unpinned.dwschema \
         --policy-schema schema.cedarschema --trace "$f" policy.dw | jq -r '.verdicts[-1].verdict')
       [ "$verdict" = "allow" ]
@@ -119,9 +121,9 @@ tasks:
       - verify_clock_claim
     timeout_seconds: 120
     run: |
-      "$HOME/lab4/check-all.sh" >/dev/null
+      "/home/laborant/lab4/check-all.sh" >/dev/null
     hintcheck: |
-      "$HOME/lab4/check-all.sh" | grep FAIL | head -3
+      "/home/laborant/lab4/check-all.sh" | grep FAIL | head -3
 ---
 
 Odin agrees to loose the mistletoe at Baldr only after he has approved it.

@@ -20,9 +20,11 @@
 //! (`TASK=VALUE` lines) or `--input`, which makes the tutorial an unattended demo.
 //!
 //! shortcut: every machine is this one, and VM paths map under
-//! `.scratch/tutorials/<slug>/root`, with `HOME` set to the mapped
-//! `/home/laborant`. Tasks should use `$HOME`, not absolute paths. `user`,
-//! `machine` and `helper` tasks are ignored; add them when a tutorial needs them.
+//! `.scratch/tutorials/<slug>/root`. Scripts name the learner's home as
+//! `/home/laborant` (tasks run as root on the platform, so `$HOME` is not it),
+//! and the runner rewrites that path to the mapped directory. `HOME` itself is
+//! left alone, because tools such as mise shims read their state from it.
+//! `user`, `machine` and `helper` tasks are ignored; add them when a tutorial needs them.
 
 use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, Write};
@@ -160,9 +162,10 @@ pub fn cards(body: &str) -> Vec<Card> {
     out
 }
 
-/// Replaces `x(.input)` and `x(.needs.T.stdout)` in a script or env value.
-pub fn substitute(text: &str, input: Option<&str>, outputs: &HashMap<String, String>) -> String {
-    let mut s = text.replace("x(.input)", input.unwrap_or(""));
+/// Replaces `x(.input)` and `x(.needs.T.stdout)` in a script or env value, and
+/// maps the learner's home onto this machine.
+pub fn substitute(text: &str, input: Option<&str>, outputs: &HashMap<String, String>, home: &Path) -> String {
+    let mut s = text.replace("x(.input)", input.unwrap_or("")).replace(LAB_HOME, &home.to_string_lossy());
     for (name, out) in outputs {
         s = s.replace(&format!("x(.needs.{name}.stdout)"), out.trim_end());
     }
@@ -196,7 +199,6 @@ fn sh(script: &str, home: &Path, env: &[(String, String)], timeout: u64) -> Outc
     let mut child = match Command::new("bash")
         .args(["-c", script])
         .current_dir(home)
-        .env("HOME", home)
         .envs(env.iter().cloned())
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -313,7 +315,7 @@ pub fn run(args: &[&str]) -> i32 {
             let t = &fm.tasks[&name];
             let deadline = Instant::now() + Duration::from_secs(t.timeout_seconds.unwrap_or(DEFAULT_TIMEOUT));
             let s = loop {
-                let o = sh(&substitute(&t.run, None, &outputs), &home, &task_env(t, &outputs), t.timeout_seconds.unwrap_or(DEFAULT_TIMEOUT));
+                let o = sh(&substitute(&t.run, None, &outputs, &home), &home, &task_env(t, &outputs, &home), t.timeout_seconds.unwrap_or(DEFAULT_TIMEOUT));
                 if o.code == Some(0) {
                     break State::Completed(o.stdout);
                 }
@@ -336,9 +338,9 @@ pub fn run(args: &[&str]) -> i32 {
 
     if solve {
         let script = dir.join(".solution.sh");
-        let script = script.canonicalize().unwrap_or(script);
         println!("\n== solving with {}", script.display());
-        let o = sh(&format!("bash {}", shell_quote(&script.to_string_lossy())), &home, &[], 300);
+        let text = std::fs::read_to_string(&script).unwrap_or_default();
+        let o = sh(&substitute(&text, None, &outputs, &home), &home, &[], 300);
         print!("{}", indent(&o.stdout));
         if o.code != Some(0) {
             eprintln!("the solution script failed:\n{}", o.stderr);
@@ -356,7 +358,8 @@ pub fn run(args: &[&str]) -> i32 {
                 }
             }
         });
-        println!("\nWork in another terminal (your $HOME for this tutorial is {}). Ctrl-C stops.", home.display());
+        println!("\nWork in another terminal. Where the tutorial says ~ or /home/laborant, use {}", home.display());
+        println!("(for example: cd {}). Ctrl-C stops.", shell_quote(&home.to_string_lossy()));
     }
     let order: Vec<String> = cards.iter().map(|c| c.name.clone()).chain(fm.tasks.keys().filter(|k| !cards.iter().any(|c| &c.name == *k)).cloned()).collect();
     let by_name: HashMap<&str, &Card> = cards.iter().map(|c| (c.name.as_str(), c)).collect();
@@ -403,17 +406,17 @@ pub fn run(args: &[&str]) -> i32 {
                 }
             }
             let input = inputs.get(name).map(String::as_str);
-            let env = task_env(t, &outputs);
+            let env = task_env(t, &outputs, &home);
             let timeout = t.timeout_seconds.unwrap_or(DEFAULT_TIMEOUT);
             if let Some(fc) = &t.failcheck {
-                let o = sh(&substitute(fc, input, &outputs), &home, &env, timeout);
+                let o = sh(&substitute(fc, input, &outputs, &home), &home, &env, timeout);
                 if o.code != Some(0) {
                     println!("  [x] {}", first_lines(&o.stdout, &o.stderr));
                     state.insert(name.clone(), State::Failed(o.stdout));
                     continue;
                 }
             }
-            let o = sh(&substitute(&t.run, input, &outputs), &home, &env, timeout);
+            let o = sh(&substitute(&t.run, input, &outputs, &home), &home, &env, timeout);
             if o.code == Some(0) {
                 let text = card.map_or(name.as_str(), |c| c.completed.as_str());
                 println!("  [v] {text}");
@@ -421,7 +424,7 @@ pub fn run(args: &[&str]) -> i32 {
                 state.insert(name.clone(), State::Completed(o.stdout));
                 continue;
             }
-            let hint = t.hintcheck.as_ref().map(|hc| sh(&substitute(hc, input, &outputs), &home, &env, timeout).stdout).unwrap_or_default();
+            let hint = t.hintcheck.as_ref().map(|hc| sh(&substitute(hc, input, &outputs, &home), &home, &env, timeout).stdout).unwrap_or_default();
             if solve && started.elapsed() > Duration::from_secs(20) {
                 println!("  [x] {name}: {}", first_lines(&hint, &format!("{}{}", o.stdout, o.stderr)));
                 state.insert(name.clone(), State::Failed(o.stdout));
@@ -450,8 +453,8 @@ pub fn run(args: &[&str]) -> i32 {
     }
 }
 
-fn task_env(t: &Task, outputs: &HashMap<String, String>) -> Vec<(String, String)> {
-    t.env.iter().filter_map(|kv| kv.split_once('=')).map(|(k, v)| (k.to_string(), substitute(v, None, outputs))).collect()
+fn task_env(t: &Task, outputs: &HashMap<String, String>, home: &Path) -> Vec<(String, String)> {
+    t.env.iter().filter_map(|kv| kv.split_once('=')).map(|(k, v)| (k.to_string(), substitute(v, None, outputs, home))).collect()
 }
 
 fn startup_file(dir: &Path, root: &Path, f: &StartupFile) -> Result<(), String> {
@@ -520,7 +523,8 @@ mod tests {
     #[test]
     fn substitutes_input_and_needs_output() {
         let outputs = HashMap::from([("verify_c".to_string(), "loki\n".to_string())]);
-        assert_eq!(substitute("[x(.input)] x(.needs.verify_c.stdout)", Some("deny"), &outputs), "[deny] loki");
+        assert_eq!(substitute("[x(.input)] x(.needs.verify_c.stdout)", Some("deny"), &outputs, Path::new("/h")), "[deny] loki");
+        assert_eq!(substitute("cd /home/laborant/lab4", None, &outputs, Path::new("/r/h")), "cd /r/h/lab4");
     }
 
     #[test]
