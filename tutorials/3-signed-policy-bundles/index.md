@@ -135,6 +135,19 @@ tasks:
 Loki could not break the oaths.
 So he means to rewrite them.
 
+In Asgard an oath is written down, and Odin sets his seal on it.
+The hall keeps the newest sealed oath and lives by it.
+Loki has a quick hand, a good knife for carving, and a key to the room where the oaths are kept.
+He does not have Odin's seal.
+
+::remark-box
+---
+kind: info
+---
+The Prose Edda has no story of Loki forging a seal.
+This one is ours, told in the Edda's world, and each part of it is a real check in the policy service.
+::
+
 The chapters before this one stop an agent from acting.
 This one asks who may write the rules the agent acts under.
 
@@ -189,6 +202,8 @@ APF is running, and your kit is ready.
 
 ## Who wrote the rules
 
+*Before he forges anything, Loki looks at whose seal the hall obeys.*
+
 APF's policy gateway labels every sandbox it admits with the bundle behind it.
 This chapter runs its own OpenShell gateway on `127.0.0.1:8080`.
 Create a sandbox there and read its APF annotations:
@@ -216,6 +231,8 @@ The sandbox runs revision 1 of `cedar-demo-bundle`, signed by `lab3-signer`.
 
 ## The authority publishes
 
+*Odin seals a new oath and sends it to the hall. The hall reads the seal, knows it, and lives by the new oath from then on.*
+
 First, a change made the right way, by the one who holds the seal.
 The authority signed revision 2 with its key.
 Publish it:
@@ -239,6 +256,8 @@ Revision 2 is active. The service accepted a bundle signed by the key it trusts.
 ::
 
 ## Forgery 1: edit a rule
+
+*At night Loki unrolls the newest oath and changes one word. Where it said that nothing may carry a secret out, now it says anything may. Every oath carries a tally of its own words, and Odin sealed the tally.*
 
 Open `~/kit/v2/rules/security-content-gate.yaml`.
 The policy `deny-secret` forbids a tool call whose content carries a secret.
@@ -271,6 +290,8 @@ Waiting for the policy service to refuse your edited rule file...
 
 ## Forgery 2: fix the digest
 
+*The hall counted the words and the tally was wrong. So Loki scratches out the tally and writes a new one that matches. But the seal was pressed over the tally.*
+
 The manifest is a text file in your copy.
 Update the digest in it to match your edited rule file:
 
@@ -295,6 +316,8 @@ Waiting for the policy service to refuse your corrected manifest...
 
 ## Forgery 3: sign it yourself
 
+*If the seal is the problem, Loki will bring a seal. He carves his own, a fine one, and presses it into fresh wax.*
+
 You have a key.
 Sign your edited bundle with it, and claim a high revision while you are at it:
 
@@ -317,6 +340,8 @@ The signature is valid, but `forger` is not a trusted key. APF reports this as `
 
 ## Forgery 4: replay an old bundle
 
+*Loki stops forging and starts finding. In a chest he finds an older oath, every word of it Odin's, the seal unbroken.*
+
 Revision 1 is genuine: the authority signed it.
 Publish it again:
 
@@ -336,6 +361,8 @@ Waiting for the policy service to refuse the replayed revision 1...
 ::
 
 ## Forgery 5: an expired bundle
+
+*Deeper in the chest is an oath Odin sealed long ago, numbered higher than any the hall has seen. It says in its own words how long it holds, and that time is past.*
 
 The authority once signed a revision 3 that expired at the start of 2026.
 It is genuine, and its revision is higher than 2:
@@ -396,6 +423,8 @@ Only the two genuine revisions were activated. Revision 2 is still the active po
 
 ## A restart
 
+*Loki cannot change the oath, so he tries the keeper. He makes the steward of the hall forget, and waits to see which oath the steward picks up when he wakes.*
+
 The reload changed what the running service holds.
 Its configuration still points at revision 1, and its revision counter, on its own volume, says 2.
 Restart it:
@@ -433,6 +462,9 @@ cargo xtask lab3 --down
 | 5b | The same, at an older revision | `bundle_expired` and `counter_regression` |
 
 The oaths held because Loki never had the seal.
+The hall never asked who brought an oath in, how honest it looked, or which room it came from.
+It asked one thing: does this carry a seal the hall already trusts, on words nobody has changed, newer than the last and still in force?
+A policy is worth what its source is worth, and the only source that counts is one you chose to trust before the policy arrived.
 None of this helps against a stolen key: anything signed by `lab3-signer` is accepted.
 The [reference](../../docs/reference.md#what-chapter-3-does-not-show)'s "What chapter 3 does not show" lists that and the other limits.
 
