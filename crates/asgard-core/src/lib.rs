@@ -7,7 +7,11 @@
 //! as events, and decisions leave as a [`Publish`] effect for the shell to sign
 //! and deliver.
 //!
-//! This first part is Odin's approval inbox:
+//! Three people use it, one Crux app each: Odin's approval inbox ([`Inbox`], at
+//! the crate root), Heimdall's review of the evidence ledger ([`heimdall::Review`])
+//! and Frigg's to-dos and secret ([`frigg::Oaths`]).
+//!
+//! Odin's approval inbox:
 //! - A request is bound to the SHA-256 digest of its fields, so an approval can't
 //!   be spent on a different action or target.
 //! - Odin approves or rejects a pending request. Whoever asked can't approve it.
@@ -15,6 +19,9 @@
 //!   `approval_timeout`.
 //! - [`authorizes`] is the executor's check: only an approval over the same
 //!   digest, made before the deadline, lets the action run.
+
+pub mod frigg;
+pub mod heimdall;
 
 /// Clients hold a `Core<Inbox>`; re-exported so they need no direct Crux dependency.
 pub use crux_core::Core;

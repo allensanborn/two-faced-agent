@@ -104,6 +104,7 @@ dependencies = [
  "asgard-core",
  "crossterm",
  "ratatui",
+ "serde",
  "serde_json",
 ]
 

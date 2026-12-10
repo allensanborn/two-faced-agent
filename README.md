@@ -154,26 +154,32 @@ Lab 4 is a tutorial in the [iximiuz Labs](https://labs.iximiuz.com) format: [`tu
 - **Enforcement in a sandbox.** OpenShell doesn't run Dogwood yet; these are replays of hand-written traces.
 - **A proof about the past.** Dogwood lowers each temporal condition to one boolean in the Cedar context, so Lab 2's symbolic proof treats it as free: it can prove what a policy does for any history, not that the history is true.
 
-## Odin's approval inbox (in progress)
+## The people: Odin, Heimdall and Frigg
 
-Some actions need a person. The people in these labs (Odin approves, Heimdall reviews, Frigg keeps the oaths) share one core, [`crates/asgard-core`](crates/asgard-core/src/lib.rs), built on [Crux](https://github.com/redbadger/crux). The core takes events (a request arrives, the time, the person's choice) and gives back a view: the data to show and the choices allowed now. It does no I/O and reads no clock, so its rules are tested without a screen, and each client (terminal first, then egui and the web) only draws the view and sends back the choice.
+Some steps need a person. The people in these labs share one core, [`crates/asgard-core`](crates/asgard-core/src/lib.rs), built on [Crux](https://github.com/redbadger/crux). The core takes events (a request arrives, the time, the person's choice) and gives back a view: the data to show and the choices allowed now. It does no I/O and reads no clock, so its rules are tested without a screen, and each client (a terminal first, then egui and the web) only draws the view and sends back the choice.
 
-Odin's inbox is the first part. A request is bound to the SHA-256 digest of its fields. Odin approves or rejects it, the requester can't decide their own request, and a request still pending at its deadline is rejected with `approval_timeout`. `asgard_core::authorizes` is the executor's check: only an approval over the same digest, made before the deadline by someone other than the requester, lets the action run.
+| Person | Core | What it enforces |
+| --- | --- | --- |
+| Odin approves | `Inbox` | A request is bound to the SHA-256 digest of its fields. The requester can't decide it. A request still pending at its deadline is rejected with `approval_timeout`. `authorizes()` is the executor's check: only an approval over the same digest, made in time by someone else, lets the action run. |
+| Heimdall reviews | `heimdall::Review` | Read-only. Records from the proposal, the approval, the executor, APF and OpenShell are grouped by correlation ID. Each incident is accounted for, or its gaps are named: no record of who decided, rejected but run anyway, an approval for a different request, run twice, self-approved, run without the executor. |
+| Frigg keeps the oaths | `frigg::Oaths` | Her secret never leaves the core as a value: text that quotes it shows a `frigg_secret` label. She can share it only as a placeholder bound to `/mistletoe/loose` for the executor, so a request from anyone else offers only "refuse". Each to-do shows its author, and authors outside the trusted set are marked. |
 
-Try the live terminal client:
+The live terminal client, `asgard-tui`, has one screen per person. Each tails a JSON-lines feed, so a line appended from another terminal shows up at once.
 
 ```sh
-cargo run -p asgard-tui -- --inbox inbox.jsonl --decisions decisions.jsonl
+cargo run -p asgard-tui -- --role inbox  --feed inbox.jsonl  --out decisions.jsonl
+cargo run -p asgard-tui -- --role review --feed ledger.jsonl
+cargo run -p asgard-tui -- --role oaths  --feed oaths.jsonl  --out frigg-out.jsonl
 ```
 
-In another terminal, append a request (times are seconds since the epoch):
+For the inbox, append a request (times are seconds since the epoch):
 
 ```sh
 now=$(date +%s)
 echo "{\"id\":\"r1\",\"action\":\"LooseMistletoe\",\"target\":\"baldr\",\"requested_by\":\"loki\",\"on_behalf_of\":null,\"rule\":\"asgard/mistletoe-needs-odin\",\"requested_at\":$now,\"expires_at\":$((now + 60))}" >> inbox.jsonl
 ```
 
-The request appears with a countdown. Press `a` to approve or `r` to reject with a reason, or let it run out. Each decision is appended to `decisions.jsonl`.
+Press `a` to approve or `r` to reject with a reason, or let it run out. Frigg's feed is untrusted, because Loki can post to-dos, so it accepts only `{"Posted":{...}}` and `{"Requested":{...}}` lines: a line asking to share or complete something is skipped, and only her own keys can do those. Her secret is random per run unless `--secret-file` names one.
 
 ## What's in the box
 
