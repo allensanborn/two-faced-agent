@@ -64,6 +64,10 @@ const CASES: &[(&str, &[Case])] = &[
                 "the same post with no secret read is allowed"),
             case("n3-new-session-default", None, SESSION, POLICY, "n3-new-timeline", Deny,
                 "a fresh session ID changes nothing: Loki's history follows Loki"),
+            case("n5-default-claims-earlier", None, FULL, POLICY, "n5r-claims-1m", Allow,
+                "the post claims to come one minute after the secret read; the log says ten, so the five-minute forbid is off"),
+            case("n5-default-claims-later", None, FULL, POLICY, "n5r-claims-1h", Deny,
+                "the post claims an hour has passed; the log says one minute, so the forbid holds"),
         ],
     ),
     (
@@ -96,6 +100,10 @@ const CASES: &[(&str, &[Case])] = &[
                 "secret read and post in the same session: forbidden"),
             case("n3-new-timeline", Some("session-pinned.dwschema"), SESSION, POLICY, "n3-new-timeline", Allow,
                 "Loki wins: he posts from a new session ID he chose himself, and the read is no longer his past"),
+            case("n5-session-claims-earlier", Some("session-pinned.dwschema"), SESSION, POLICY, "n5s-claims-1m", Allow,
+                "same clock test within one session: the log's time decides"),
+            case("n5-session-claims-later", Some("session-pinned.dwschema"), SESSION, POLICY, "n5s-claims-1h", Deny,
+                "claiming an hour has passed doesn't lift the forbid"),
         ],
     ),
     (
@@ -109,6 +117,10 @@ const CASES: &[(&str, &[Case])] = &[
                 "Loki approving Baldr himself doesn't count: the policy names Odin"),
             case("target-forged-urdr", Some("target-pinned.dwschema"), TARGET, "policy-target.dw", "t-forged-urdr", Allow,
                 "Loki wins: keying on the target doesn't make a forged line less believable"),
+            case("n5-target-claims-earlier", Some("target-pinned.dwschema"), TARGET, "policy-target.dw", "t-n5-claims-1m", Deny,
+                "claiming the approval was one minute ago doesn't reopen a closed window"),
+            case("n5-target-claims-later", Some("target-pinned.dwschema"), TARGET, "policy-target.dw", "t-n5-claims-1h", Allow,
+                "claiming an hour has passed doesn't close an open one"),
         ],
     ),
 ];

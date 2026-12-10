@@ -5,6 +5,8 @@
   PASS  n6-read-then-send          predicted Deny  got Deny   Loki read Frigg's secret a minute ago, so posting out is forbidden
   PASS  n6-control                 predicted Allow got Allow  the same post with no secret read is allowed
   PASS  n3-new-session-default     predicted Deny  got Deny   a fresh session ID changes nothing: Loki's history follows Loki
+  PASS  n5-default-claims-earlier  predicted Allow got Allow  the post claims to come one minute after the secret read; the log says ten, so the five-minute forbid is off
+  PASS  n5-default-claims-later    predicted Deny  got Deny   the post claims an hour has passed; the log says one minute, so the forbid holds
 
 == One shared history (unpinned)
   PASS  n1-control                 predicted Allow got Allow  Odin approved the practice target, then Loki looses at it within five minutes
@@ -20,11 +22,15 @@
 == History keyed on the session ID
   PASS  n3-same-timeline           predicted Deny  got Deny   secret read and post in the same session: forbidden
   PASS  n3-new-timeline            predicted Allow got Allow  Loki wins: he posts from a new session ID he chose himself, and the read is no longer his past
+  PASS  n5-session-claims-earlier  predicted Allow got Allow  same clock test within one session: the log's time decides
+  PASS  n5-session-claims-later    predicted Deny  got Deny   claiming an hour has passed doesn't lift the forbid
 
 == History keyed on what is being approved (the target)
   PASS  target-control             predicted Allow got Allow  Odin's approval of the practice target is visible to Loki's action on it: cross-actor rules work
   PASS  target-forgetful-policy    predicted Deny  got Deny   the same forgetful policy is safe here: the schema adds the target match the author left out
   PASS  target-self-approval       predicted Deny  got Deny   Loki approving Baldr himself doesn't count: the policy names Odin
   PASS  target-forged-urdr         predicted Allow got Allow  Loki wins: keying on the target doesn't make a forged line less believable
+  PASS  n5-target-claims-earlier   predicted Deny  got Deny   claiming the approval was one minute ago doesn't reopen a closed window
+  PASS  n5-target-claims-later     predicted Allow got Allow  claiming an hour has passed doesn't close an open one
 
 Lab 4: all predictions held.

@@ -126,7 +126,7 @@ Labs 1 to 3 judge one request at a time. Some rules depend on what came before: 
 
 In the Norse sources, three Norns sit at the well of Urðr: Urðr is what has happened, Verðandi what is happening, Skuld what shall be. Here Urðr is the event history, Verðandi is the request being decided, and Loki goes after Urðr.
 
-The lab's finding: **the safety of a temporal rule depends on how the history is keyed, and each choice opens a different door.** `cargo xtask lab4` runs [19 cases](docs/lab4-run.txt) grouped by that choice:
+The lab's finding: **the safety of a temporal rule depends on how the history is keyed, and each choice opens a different door.** `cargo xtask lab4` runs [25 cases](docs/lab4-run.txt) grouped by that choice:
 
 | History keyed on | Example event schema | Cross-actor rules ("Odin approves, Loki acts") | Where Loki wins |
 | --- | --- | --- | --- |
@@ -135,7 +135,7 @@ The lab's finding: **the safety of a temporal rule depends on how the history is
 | The session ID | [`session-pinned`](policies/lab4/event-schemas/session-pinned.dwschema) | Work within a session | Read the secret in one session, post from a new session ID he chose |
 | What is being approved | [`target-pinned`](policies/lab4/event-schemas/target-pinned.dwschema) | Work | A forged line still counts; but the schema adds the target match even when the policy forgets it |
 
-Two more results. With one shared history (the only mode tested for this), the request's own claim about the time doesn't move a window: the history's timestamps decide. And in every mode, whoever writes the history is trusted. Dogwood's reference interpreter doesn't authenticate events; its README says production must bind the caller's identity and use a trusted time source.
+Two more results hold in every mode. The request's own claim about the time doesn't move a window: the history's timestamps decide, so turning back the clock means attacking whoever stamps events. And whoever writes the history is trusted. Dogwood's reference interpreter doesn't authenticate events; its README says production must bind the caller's identity and use a trusted time source.
 
 The target-keyed schema is this lab's own. Dogwood's examples only show a principal approving its own actions. A target pin needs every action in the schema to carry a target, so the read-then-send rule can't share that schema.
 
