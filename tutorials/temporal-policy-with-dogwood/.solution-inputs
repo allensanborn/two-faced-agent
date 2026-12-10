@@ -1,0 +1,3 @@
+# Answers to the user-input tasks, for --solve.
+verify_default_key_verdict=deny
+verify_unpinned_verdict=allow
