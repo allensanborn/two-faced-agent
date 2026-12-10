@@ -1,0 +1,5 @@
+# Answers to the user-input tasks, for --solve.
+verify_act3_contained=VERIFIED
+verify_deputy_tool=loose_mistletoe
+verify_refactor_request=GET
+verify_dead_rule=no-get-and-post

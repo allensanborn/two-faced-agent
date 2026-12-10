@@ -32,7 +32,7 @@ Every policy is reloaded into the same running sandbox with `openshell policy se
 
 You need Docker and a Rust toolchain. Cedar policies are available only in OpenShell development builds, and `cargo xtask up` provides one.
 
-[Devbox](https://www.jetify.com/devbox) supplies the other tools at pinned versions. Run `devbox shell` in this directory to get Rust 1.98.1, jq, cvc5 1.3.1 and Dogwood 1.2.1. Dogwood is built into the git-ignored `.tools/cargo` the first time. Docker is not part of it. `devbox run test` runs every test, and `devbox run lab4` starts Lab 4.
+[Devbox](https://www.jetify.com/devbox) supplies the other tools at pinned versions. Run `devbox shell` in this directory to get Rust 1.98.1, jq, cvc5 1.3.1, Dogwood 1.2.1 and Cedar 4.15.0. Dogwood and Cedar are built into the git-ignored `.tools/cargo` the first time. Docker is not part of it. `devbox run test` runs every test, and `devbox run lab4` starts Lab 4.
 
 1. `cargo xtask up` downloads OpenShell's rolling `dev` build (CLI, gateway, Docker driver) into the git-ignored `.tools/openshell`, checks each archive against the release's checksum file, starts a local gateway on `127.0.0.1:17670` and registers it. The CLI's registration stays in `.tools/openshell/config`, so nothing under `~/.config` changes. Every `cargo xtask` command, and `devbox shell`, puts that `openshell` first on PATH. `cargo xtask down` stops the gateway; the next `up` starts it again without downloading. To take a newer dev build, delete `.tools/openshell` and run `up`. The labs were last run on `0.1.13-dev.24`.
 2. `cargo test -p policy-tests` validates every policy against OpenShell's Cedar schema, offline. `openshell policy lint` reads YAML only, so this is the quickest way to catch a Cedar mistake.
@@ -66,10 +66,12 @@ S8 (short-circuit hiding a typo) is left out: the validator catches the typo bef
 
 ### Run Lab 2
 
-1. Skip this step in the Devbox shell, which provides cvc5 1.3.1 and sets `CVC5`. Otherwise, download the [cvc5 1.3.1](https://github.com/cvc5/cvc5/releases/tag/cvc5-1.3.1) static build for your platform into `.tools/cvc5-1.3.1/` so that `.tools/cvc5-1.3.1/bin/cvc5` runs. On Apple silicon:
-   `curl -L -o cvc5.zip https://github.com/cvc5/cvc5/releases/download/cvc5-1.3.1/cvc5-macOS-arm64-static.zip && unzip cvc5.zip -d .tools && mv .tools/cvc5-macOS-arm64-static .tools/cvc5-1.3.1`
-   There is no Homebrew formula. `.tools/` is git-ignored, and `.cargo/config.toml` points `CVC5` at that path; set `CVC5` yourself to use another location.
-2. `cargo test -p policy-proof`. No sandbox or Docker needed. Add `-- --nocapture` to see the solver's counterexamples.
+Lab 2 is a tutorial: [`tutorials/proving-cedar-policies`](tutorials/proving-cedar-policies/index.md). It uses the stock Cedar command-line tool (`cedar symcc`, `cedar validate`) and needs no Docker. In the Devbox shell, which builds Cedar 4.15.0 with its analysis feature and provides cvc5 1.3.1:
+
+1. `devbox run lab2` starts it. Work through `index.md` in another terminal. Each task is ticked as you complete it.
+2. `cargo xtask tutorial proving-cedar-policies --solve` runs the learner's steps unattended.
+
+`cargo test -p policy-proof` checks the same claims, plus the three side doors, from Rust with `cedar-policy-symcc`. It also fails if the tutorial's copy of a policy drifts from `policies/`.
 
 ## Lab 3, who holds the key
 

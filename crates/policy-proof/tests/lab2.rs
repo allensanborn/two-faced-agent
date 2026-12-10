@@ -237,3 +237,37 @@ fn side_door_undeclared_mcp_path_arrives_as_rest_with_no_tool_name() {
     // On an undeclared path OpenShell parses the same JSON-RPC body as REST: no tool name, so nothing to forbid.
     assert_eq!(decide(&set, MCP, json!({ "method": "POST", "path": "/rpc" })), Decision::Allow);
 }
+
+// ---- The tutorial's copies ----
+
+fn without_comments(s: &str) -> String {
+    s.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n").trim().to_string()
+}
+
+/// The tutorial ships copies of these policies without their comments, so a learner meets each surprise unspoiled.
+/// Every copy must still say what the original says.
+#[test]
+fn the_tutorial_copies_match_the_policies() {
+    let dir = root().join("tutorials/proving-cedar-policies/__static__/lab2");
+    let dead_rules = without_comments(&read("policies/lab2/s15-dead-rules.cedar"));
+    let mut checked = 0;
+    for entry in fs::read_dir(&dir).unwrap() {
+        let name = entry.unwrap().file_name().into_string().unwrap();
+        if !(name.ends_with(".cedar") || name.ends_with(".cedarschema")) {
+            continue;
+        }
+        let copy = without_comments(&read(&format!("tutorials/proving-cedar-policies/__static__/lab2/{name}")));
+        if name.starts_with("s15-") {
+            assert!(dead_rules.contains(&copy), "{name} is not a rule of s15-dead-rules.cedar");
+        } else {
+            let original = ["policies/lab2", "policies/lab1", "crates/policy-tests/schema"]
+                .iter()
+                .map(|d| format!("{d}/{name}"))
+                .find(|p| root().join(p).exists())
+                .unwrap_or_else(|| panic!("{name} has no original"));
+            assert_eq!(copy, without_comments(&read(&original)), "{name} differs from {original}");
+        }
+        checked += 1;
+    }
+    assert_eq!(checked, 13);
+}

@@ -16,13 +16,15 @@
       "export PATH=\"$PWD/.tools/cargo/bin:$PATH\"",
       "export PATH=\"$PWD/.tools/openshell/bin:$PATH\"",
       "export CVC5=\"$(command -v cvc5)\"",
-      "command -v dogwood >/dev/null || cargo install --locked dogwood-cli --version 1.2.1"
+      "command -v dogwood >/dev/null || cargo install --locked dogwood-cli --version 1.2.1",
+      "command -v cedar >/dev/null || cargo install --locked cedar-policy-cli --version 4.15.0 --features analyze"
     ],
     "scripts": {
       "up": "cargo xtask up",
       "down": "cargo xtask down",
       "test": "cargo test --workspace",
-      "lab4": "cargo xtask tutorial temporal-policy-with-dogwood"
+      "lab4": "cargo xtask tutorial temporal-policy-with-dogwood",
+      "lab2": "cargo xtask tutorial proving-cedar-policies"
     }
   }
 }

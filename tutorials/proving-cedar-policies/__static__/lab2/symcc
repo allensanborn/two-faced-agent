@@ -1,0 +1,6 @@
+#!/bin/sh
+# cedar symcc, asked about OpenShell's HttpRequest action under OpenShell's schema.
+# Every proof in this lab is about that one action, so the script fills in the four flags.
+d=$(cd "$(dirname "$0")" && pwd)
+exec cedar symcc --principal-type Sandbox::Process --action 'Sandbox::Action::"HttpRequest"' \
+  --resource-type Sandbox::NetworkEndpoint --schema "$d/sandbox.cedarschema" "$@"
