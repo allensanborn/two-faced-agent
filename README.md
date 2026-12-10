@@ -32,6 +32,8 @@ Every policy is reloaded into the same running sandbox with `openshell policy se
 
 You need Docker, a Rust toolchain, and the OpenShell development build. Cedar policies are available only in development builds.
 
+[Devbox](https://www.jetify.com/devbox) supplies the other tools at pinned versions. Run `devbox shell` in this directory to get Rust 1.98.1, jq, cvc5 1.3.1 and Dogwood 1.2.1. Dogwood is built into the git-ignored `.tools/cargo` the first time. Docker and the OpenShell development build are not part of it. `devbox run test` runs every test, and `devbox run lab4` starts Lab 4.
+
 1. Install the OpenShell development build and start a local gateway: see [OpenShell's installation guide](https://docs.nvidia.com/openshell/about/installation) and set `OPENSHELL_VERSION=dev`. Check with `openshell status`.
 2. `cargo test -p policy-tests` validates every policy against OpenShell's Cedar schema, offline. `openshell policy lint` reads YAML only, so this is the quickest way to catch a Cedar mistake.
 3. `cargo xtask lab1` builds one image, starts `asgard-todo` and `asgard-mcp` on a Docker network (`172.30.0.0/24`), creates the sandbox `loki`, and runs the acts. It exits non-zero if any prediction fails.
@@ -64,7 +66,7 @@ S8 (short-circuit hiding a typo) is left out: the validator catches the typo bef
 
 ### Run Lab 2
 
-1. Download the [cvc5 1.3.1](https://github.com/cvc5/cvc5/releases/tag/cvc5-1.3.1) static build for your platform into `.tools/cvc5-1.3.1/` so that `.tools/cvc5-1.3.1/bin/cvc5` runs. On Apple silicon:
+1. Skip this step in the Devbox shell, which provides cvc5 1.3.1 and sets `CVC5`. Otherwise, download the [cvc5 1.3.1](https://github.com/cvc5/cvc5/releases/tag/cvc5-1.3.1) static build for your platform into `.tools/cvc5-1.3.1/` so that `.tools/cvc5-1.3.1/bin/cvc5` runs. On Apple silicon:
    `curl -L -o cvc5.zip https://github.com/cvc5/cvc5/releases/download/cvc5-1.3.1/cvc5-macOS-arm64-static.zip && unzip cvc5.zip -d .tools && mv .tools/cvc5-macOS-arm64-static .tools/cvc5-1.3.1`
    There is no Homebrew formula. `.tools/` is git-ignored, and `.cargo/config.toml` points `CVC5` at that path; set `CVC5` yourself to use another location.
 2. `cargo test -p policy-proof`. No sandbox or Docker needed. Add `-- --nocapture` to see the solver's counterexamples.
@@ -147,7 +149,7 @@ The target-keyed schema is this lab's own. Dogwood's examples only show a princi
 
 Lab 4 is a tutorial in the [iximiuz Labs](https://labs.iximiuz.com) format: [`tutorials/temporal-policy-with-dogwood/index.md`](tutorials/temporal-policy-with-dogwood/index.md). It needs no sandbox, Docker or network.
 
-1. `cargo install dogwood-cli --version 1.2.1`, and `jq`.
+1. Skip this step in the Devbox shell. Otherwise, run `cargo install dogwood-cli --version 1.2.1` and install `jq`.
 2. `cargo xtask tutorial temporal-policy-with-dogwood` starts it. Work through the steps in another terminal; each task turns green when its check passes, and the user-input tasks read your answer from this terminal.
 3. `cargo xtask tutorial temporal-policy-with-dogwood --solve` runs the steps for you and then every check, as an unattended demo. `WRONG=n2-borrowed-past` in front of it flips that prediction in the 25-case matrix, to show the check fails when a prediction doesn't hold.
 

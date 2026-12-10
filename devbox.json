@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.23.0/.schema/devbox.schema.json",
+  "packages": [
+    "rustc@1.98.1",
+    "cargo@1.98.1",
+    "clippy@1.98.1",
+    "rustfmt@1.98.1",
+    "jq@1.8.2",
+    "cvc5@1.3.1"
+  ],
+  "env": {
+    "CARGO_INSTALL_ROOT": "$PWD/.tools/cargo"
+  },
+  "shell": {
+    "init_hook": [
+      "export PATH=\"$PWD/.tools/cargo/bin:$PATH\"",
+      "export CVC5=\"$(command -v cvc5)\"",
+      "command -v dogwood >/dev/null || cargo install --locked dogwood-cli --version 1.2.1"
+    ],
+    "scripts": {
+      "test": "cargo test --workspace",
+      "lab4": "cargo xtask tutorial temporal-policy-with-dogwood"
+    }
+  }
+}
