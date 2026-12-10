@@ -198,7 +198,7 @@ Written from what the lab runs actually showed, on OpenShell `0.1.13-dev.17`:
 
 - OpenShell development build `0.1.13-dev.17`. Current development images come from `quay.io/ai-openshell`; the older `ghcr.io/nvidia/openshell` development tags are no longer updated.
 - Agent Policy Fabric labs use the same OpenShell build behind a second gateway with APF in front. APF owns sandbox policy there, so Lab 1's own Cedar policies run only on a plain gateway.
-- Lab 3 runs APF at commit `5bc7544` against the OpenShell development images, not APF's pinned `v0.1.3`. The five checks run in the policy service before OpenShell is involved, so the OpenShell version matters only to Act 0 and the final sandbox. The development build keeps one OpenShell build across all three labs; Lab 3 was not run on `v0.1.3`.
+- Lab 3 runs APF at commit `5bc7544` against the OpenShell development images, not APF's pinned `v0.1.3`. The forger's six attempts and the restart all run in the policy service before OpenShell is involved, so the OpenShell version matters only to Act 0 and the final sandbox. The development build keeps one OpenShell build across all three labs; Lab 3 was not run on `v0.1.3`.
 - Dogwood CLI 1.2.1 for Lab 4.
 - Rust 2024 edition; `rmcp` 3, axum 0.8, cedar-policy 4, cedar-policy-symcc 0.9.1 with cvc5 1.3.1 (the version its README names).
 
