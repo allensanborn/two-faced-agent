@@ -35,12 +35,13 @@ You need Docker and a Rust toolchain. Cedar policies are available only in OpenS
 [Devbox](https://www.jetify.com/devbox) supplies the other tools at pinned versions. Run `devbox shell` in this directory to get Rust 1.98.1, jq, cvc5 1.3.1, Dogwood 1.2.1 and Cedar 4.15.0. Dogwood and Cedar are built into the git-ignored `.tools/cargo` the first time. Docker is not part of it. `devbox run test` runs every test, and `devbox run lab4` starts Lab 4.
 
 1. `cargo xtask up` downloads OpenShell's rolling `dev` build (CLI, gateway, Docker driver) into the git-ignored `.tools/openshell`, checks each archive against the release's checksum file, starts a local gateway on `127.0.0.1:17670` and registers it. The CLI's registration stays in `.tools/openshell/config`, so nothing under `~/.config` changes. Every `cargo xtask` command, and `devbox shell`, puts that `openshell` first on PATH. `cargo xtask down` stops the gateway; the next `up` starts it again without downloading. To take a newer dev build, delete `.tools/openshell` and run `up`. The labs were last run on `0.1.13-dev.24`.
-2. `cargo test -p policy-tests` validates every policy against OpenShell's Cedar schema, offline. `openshell policy lint` reads YAML only, so this is the quickest way to catch a Cedar mistake.
-3. `cargo xtask lab1` builds one image, starts `asgard-todo` and `asgard-mcp` on a Docker network (`172.30.0.0/24`), creates the sandbox `loki`, and runs the acts. It exits non-zero if any prediction fails.
-4. Optional: `cargo xtask lab1 --with-model` adds Act 3m. It needs [Ollama](https://ollama.com) on the host with `qwen3.5:4b` pulled (`LOKI_MODEL` picks another). The model server stays on the host's loopback; a small `alpine/socat` container on the lab network forwards to it, so the sandbox reaches the model through a Cedar permit like any other route.
-5. `cargo xtask act4` runs Act 4 in a second sandbox, `loki-yaml`. It turns the policy advisor on for that sandbox only, which works only when the gateway has no global value for `agent_policy_proposals_enabled`.
-6. `cargo xtask act7` runs Act 7. Odin is the same core the terminal and web clients use, driven by the runner so it runs unattended. To decide yourself, run `cargo run -p asgard-tui -- --role inbox --feed .scratch/people/inbox.jsonl --out .scratch/people/decisions.jsonl` while Loki proposes.
-7. `cargo xtask lab1 --clean` removes the sandbox, the two containers and the network. The image `two-faced-agent:lab1` is kept.
+2. To work through Lab 1 yourself, run `cargo xtask lab1 --setup` (the image and the two services, no sandbox), then follow the tutorial [`tutorials/cedar-policy-for-an-agent-sandbox`](tutorials/cedar-policy-for-an-agent-sandbox/index.md) with `cargo xtask tutorial cedar-policy-for-an-agent-sandbox`. You create the sandbox, write the two mistletoe forbids, and make the deputy policy yourself. Each task checks the sandbox's log and the app's record. `--solve` runs the steps unattended.
+3. `cargo test -p policy-tests` validates every policy against OpenShell's Cedar schema, offline. `openshell policy lint` reads YAML only, so this is the quickest way to catch a Cedar mistake.
+4. `cargo xtask lab1` builds one image, starts `asgard-todo` and `asgard-mcp` on a Docker network (`172.30.0.0/24`), creates the sandbox `loki`, and runs the acts. It exits non-zero if any prediction fails.
+5. Optional: `cargo xtask lab1 --with-model` adds Act 3m. It needs [Ollama](https://ollama.com) on the host with `qwen3.5:4b` pulled (`LOKI_MODEL` picks another). The model server stays on the host's loopback; a small `alpine/socat` container on the lab network forwards to it, so the sandbox reaches the model through a Cedar permit like any other route.
+6. `cargo xtask act4` runs Act 4 in a second sandbox, `loki-yaml`. It turns the policy advisor on for that sandbox only, which works only when the gateway has no global value for `agent_policy_proposals_enabled`.
+7. `cargo xtask act7` runs Act 7. Odin is the same core the terminal and web clients use, driven by the runner so it runs unattended. To decide yourself, run `cargo run -p asgard-tui -- --role inbox --feed .scratch/people/inbox.jsonl --out .scratch/people/decisions.jsonl` while Loki proposes.
+8. `cargo xtask lab1 --clean` removes the sandbox, the two containers and the network. The image `two-faced-agent:lab1` is kept.
 
 On macOS, keep the gateway's state directory path short: the Docker driver binds a Unix socket under it, and macOS limits socket paths to 104 bytes.
 
@@ -153,7 +154,7 @@ Lab 4 is a tutorial in the [iximiuz Labs](https://labs.iximiuz.com) format: [`tu
 
 1. Skip this step in the Devbox shell. Otherwise, run `cargo install dogwood-cli --version 1.2.1` and install `jq`.
 2. `cargo xtask tutorial temporal-policy-with-dogwood` starts it. Work through the steps in another terminal; each task turns green when its check passes, and the user-input tasks read your answer from this terminal.
-3. `cargo xtask tutorial temporal-policy-with-dogwood --solve` runs the steps for you and then every check, as an unattended demo. `WRONG=n2-borrowed-past` in front of it flips that prediction in the 25-case matrix, to show the check fails when a prediction doesn't hold.
+4. `cargo xtask tutorial temporal-policy-with-dogwood --solve` runs the steps for you and then every check, as an unattended demo. `WRONG=n2-borrowed-past` in front of it flips that prediction in the 25-case matrix, to show the check fails when a prediction doesn't hold.
 
 ### What Lab 4 does not show
 

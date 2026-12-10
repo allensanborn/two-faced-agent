@@ -124,4 +124,18 @@ mod tests {
         assert_eq!(decide(&set, API, rest("POST", "/MISTLETOE/loose")).0, Decision::Allow);
         assert_eq!(decide(&set, MCP, mcp_call("Loose_Mistletoe")).0, Decision::Allow);
     }
+
+    /// The Lab 1 tutorial ships act1 and act2 as they are, and act3 with its forbids cut off for the learner to write.
+    #[test]
+    fn the_tutorial_copies_match_the_policies() {
+        let read = |p: &str| fs::read_to_string(root().join(p)).unwrap_or_else(|e| panic!("{p}: {e}"));
+        let copy = |f: &str| read(&format!("tutorials/cedar-policy-for-an-agent-sandbox/__static__/lab1/{f}"));
+        for f in ["act1.cedar", "act2.cedar"] {
+            assert_eq!(copy(f), read(&format!("policies/lab1/{f}")), "{f} differs from policies/lab1");
+        }
+        let body = |s: &str| s.split_once('\n').map(|(_, rest)| rest.trim_end().to_string()).unwrap_or_default();
+        let (start, act3) = (body(&copy("act3-start.cedar")), body(&read("policies/lab1/act3.cedar")));
+        assert!(act3.starts_with(&start), "act3-start.cedar is not act3.cedar up to its forbids");
+        assert!(!start.contains("forbid") && act3[start.len()..].matches("forbid (").count() == 2);
+    }
 }

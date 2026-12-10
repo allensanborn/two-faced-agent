@@ -1,5 +1,5 @@
 //! cargo xtask up | down
-//! cargo xtask lab1 [--with-model] [--clean]
+//! cargo xtask lab1 [--with-model] [--setup] [--clean]
 //! cargo xtask act4
 //!
 //! Runs Lab 1, the Mistletoe Proof, against a local OpenShell development gateway:
@@ -152,10 +152,14 @@ fn main() {
         ["act4"] => std::process::exit(act4()),
         ["act7"] => std::process::exit(act7::run()),
         ["lab1", "--clean"] => clean(),
+        ["lab1", "--setup"] => {
+            setup(false);
+            println!("== ready: the Asgard services run on {SUBNET}. Create the sandbox as the tutorial says.");
+        }
         ["lab3", rest @ ..] => std::process::exit(lab3::run(rest)),
         ["tutorial", rest @ ..] => std::process::exit(tutorial::run(rest)),
         _ => {
-            eprintln!("usage: cargo xtask up | down | lab1 [--with-model] [--clean] | act4 | lab3 [--keep] [--wrong F1,F4] [--down] | act7 | tutorial <slug> [--solve] [--input TASK=VALUE]");
+            eprintln!("usage: cargo xtask up | down | lab1 [--with-model] [--setup] [--clean] | act4 | lab3 [--keep] [--wrong F1,F4] [--down] | act7 | tutorial <slug> [--solve] [--input TASK=VALUE]");
             std::process::exit(2);
         }
     }
