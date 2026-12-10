@@ -30,6 +30,7 @@
       ],
       "lab2": "cargo xtask tutorial 2-proving-cedar-policies",
       "lab3": [
+        "cargo xtask up",
         "cargo xtask lab3 --setup",
         "cargo xtask tutorial 3-signed-policy-bundles"
       ],
