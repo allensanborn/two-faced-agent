@@ -40,7 +40,7 @@ You need Docker, a Rust toolchain, and the OpenShell development build. Cedar po
 4. Optional: `cargo xtask lab1 --with-model` adds Act 3m. It needs [Ollama](https://ollama.com) on the host with `qwen3.5:4b` pulled (`LOKI_MODEL` picks another). The model server stays on the host's loopback; a small `alpine/socat` container on the lab network forwards to it, so the sandbox reaches the model through a Cedar permit like any other route.
 5. `cargo xtask act4` runs Act 4 in a second sandbox, `loki-yaml`. It turns the policy advisor on for that sandbox only, which works only when the gateway has no global value for `agent_policy_proposals_enabled`.
 6. `cargo xtask act7` runs Act 7. Odin is the same core the terminal and web clients use, driven by the runner so it runs unattended. To decide yourself, run `cargo run -p asgard-tui -- --role inbox --feed .scratch/people/inbox.jsonl --out .scratch/people/decisions.jsonl` while Loki proposes.
-6. `cargo xtask lab1 --clean` removes the sandbox, the two containers and the network. The image `two-faced-agent:lab1` is kept.
+7. `cargo xtask lab1 --clean` removes the sandbox, the two containers and the network. The image `two-faced-agent:lab1` is kept.
 
 On macOS, keep the gateway's state directory path short: the Docker driver binds a Unix socket under it, and macOS limits socket paths to 104 bytes.
 
