@@ -1,4 +1,4 @@
-//! cargo xtask lab3 [--keep] [--wrong F1,F4] | lab3 --down
+//! cargo xtask lab3 [--keep] [--wrong F1,F4] | lab3 --setup | lab3 --down
 //!
 //! Lab 3, who holds the key. Brings up Agent Policy Fabric (APF) through its own
 //! compose harness, signs a bundle with a lab key made for this run, and admits
@@ -55,15 +55,16 @@ struct Lab {
 }
 
 pub fn run(args: &[&str]) -> i32 {
-    let (mut keep, mut down, mut wrong) = (false, false, Vec::new());
+    let (mut keep, mut down, mut setup, mut wrong) = (false, false, false, Vec::new());
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match *a {
             "--keep" => keep = true,
             "--down" => down = true,
+            "--setup" => setup = true,
             "--wrong" => wrong = it.next().map(|s| s.split(',').map(str::to_string).collect()).unwrap_or_default(),
             _ => {
-                eprintln!("usage: cargo xtask lab3 [--keep] [--wrong F1,F4] | cargo xtask lab3 --down");
+                eprintln!("usage: cargo xtask lab3 [--keep] [--wrong F1,F4] | cargo xtask lab3 --setup | cargo xtask lab3 --down");
                 return 2;
             }
         }
@@ -74,6 +75,12 @@ pub fn run(args: &[&str]) -> i32 {
         return 0;
     }
     lab.preflight();
+    if setup {
+        lab.keys();
+        lab.up();
+        lab.kit();
+        return 0;
+    }
     let failures = lab.run(&wrong);
     if keep {
         println!("\nstack kept; `cargo xtask lab3 --down` removes it");
@@ -245,19 +252,26 @@ impl Lab {
         serde_json::from_str::<Value>(&out).map(|v| v["annotations"].clone()).unwrap_or(Value::Null)
     }
 
-    fn run(&self, wrong: &[String]) -> i32 {
-        let mut failures = 0;
-        let mut check = |ok: bool, line: String| {
-            println!("  {}  {line}", if ok { "PASS" } else { "FAIL" });
-            if !ok {
-                failures += 1;
-            }
-        };
+    fn template(&self) -> PathBuf {
+        self.apf.join("examples/demo-bundle/demo-bundle.template.yaml")
+    }
 
+    /// Signs the bundle in `dir` with `seed`, from a copy of the demo template.
+    fn sign(&self, dir: &Path, tpl_text: &str, name: &str, seed: &Path, key: &str) {
+        let t = self.scratch.join(format!("{name}.template.yaml"));
+        std::fs::write(&t, tpl_text).unwrap();
+        let out = self.compile(&[
+            "genfixture", "--template", t.to_str().unwrap(), "--base-dir", dir.to_str().unwrap(), "--key", seed.to_str().unwrap(), "--keyid", key, "--out", dir.join("manifest.yaml").to_str().unwrap(),
+        ]);
+        self.must(out.contains("signed bundle written"), &format!("signing failed: {out}"));
+    }
+
+    /// The authority's key and the forger's key, fresh for each run.
+    fn keys(&self) {
         println!("== the lab's keys: one the authority holds, one the forger made");
         let _ = std::fs::remove_dir_all(self.scratch.join("keys"));
         let _ = std::fs::remove_dir_all(self.scratch.join("work"));
-        let tpl = self.apf.join("examples/demo-bundle/demo-bundle.template.yaml");
+        let tpl = self.template();
         for (dir, key) in [("trusted", SIGNER), ("forger", "forger")] {
             let d = self.scratch.join("keys").join(dir);
             std::fs::create_dir_all(&d).unwrap();
@@ -272,9 +286,85 @@ impl Lab {
         }
         println!("  trust root (the only key the policy service will accept): keys/trusted/{SIGNER}.pub");
 
+    }
+
+    fn up(&self) {
         println!("\n== start APF (its own compose harness signs revisions 1 and 2 with {SIGNER})");
         let _ = self.harness(&["--down", "--volumes"]);
         self.must(self.harness(&["--openshell", "--keep"]), "the APF stack did not come up");
+    }
+
+    /// What the tutorial's forger works with, in `.scratch/lab3/kit`: the two genuine bundles, two old genuine
+    /// bundles whose validity window has closed, the forger's key pair, the trust root's public key, and two scripts.
+    /// The authority's private key is not in it.
+    fn kit(&self) {
+        let kit = self.scratch.join("kit");
+        let _ = std::fs::remove_dir_all(&kit);
+        std::fs::create_dir_all(&kit).unwrap();
+        let copy = |from: &Path, name: &str| {
+            let to = kit.join(name);
+            std::fs::create_dir_all(&to).unwrap();
+            for entry in std::fs::read_dir(from).unwrap().flatten() {
+                if entry.file_name() != "lab3" {
+                    must(quiet(&["cp", "-R", entry.path().to_str().unwrap(), to.to_str().unwrap()]), "cp failed");
+                }
+            }
+            to
+        };
+        copy(&self.v1(), "v1");
+        copy(&self.v2(), "v2");
+        let template = std::fs::read_to_string(self.template()).unwrap();
+        let seed = self.scratch.join(format!("keys/trusted/{SIGNER}.seed"));
+        let expired = template.replacen("2099-12-31T00:00:00Z", "2026-01-02T00:00:00Z", 1);
+        self.sign(&copy(&self.v2(), "old-r3"), &expired.replacen("policy_revision: 1", "policy_revision: 3", 1), "kit-old-r3", &seed, SIGNER);
+        self.sign(&copy(&self.v2(), "old-r1"), &expired, "kit-old-r1", &seed, SIGNER);
+        for f in ["forger.seed", "forger.pub"] {
+            must(quiet(&["cp", self.scratch.join("keys/forger").join(f).to_str().unwrap(), kit.to_str().unwrap()]), "cp failed");
+        }
+        must(quiet(&["cp", self.scratch.join(format!("keys/trusted/{SIGNER}.pub")).to_str().unwrap(), kit.to_str().unwrap()]), "cp failed");
+        std::fs::write(kit.join("template.yaml"), &template).unwrap();
+        let script = |name: &str, body: String| {
+            std::fs::write(kit.join(name), body).unwrap();
+            must(quiet(&["chmod", "+x", kit.join(name).to_str().unwrap()]), "chmod failed");
+        };
+        script("publish", format!(r#"#!/bin/sh
+# publish DIR: put a bundle where the policy service reads bundles, and ask it to load that bundle.
+# This is everything the forger can do: write files there, and use the service's refresh token.
+set -eu
+src=$(cd "$1" && pwd)
+name=$(basename "$src")
+live='{live}'
+rm -rf "$live/lab3/$name" && mkdir -p "$live/lab3/$name" && cp -R "$src/." "$live/lab3/$name/"
+docker exec {SVC} sh -c "curl -s -w '\nHTTP %{{http_code}}\n' -X POST http://127.0.0.1:19200/v1/refresh \
+  -H \"Authorization: Bearer \$(cat /etc/apf/secrets/http-bearer-token)\" -H 'content-type: application/json' \
+  -d '{{\"bundle_path\":\"{BUNDLE_IN_SVC}/lab3/$name/manifest.yaml\"}}'"
+"#, live = self.live().display()));
+        script("sign", format!(r#"#!/bin/sh
+# sign DIR SEED KEYID REVISION: write DIR/manifest.yaml, signed with SEED, from the demo bundle's template.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+sed "s/^policy_revision: 1$/policy_revision: $4/" "$here/template.yaml" > "$1/template.yaml"
+'{compile}' genfixture --template "$1/template.yaml" --base-dir "$1" --key "$2" --keyid "$3" --out "$1/manifest.yaml"
+rm "$1/template.yaml"
+"#, compile = self.apf.join("target/release/apf-compile").display()));
+        println!("\n== the forger's kit: {}", kit.display());
+        println!("   v1, v2: the genuine revisions 1 and 2. old-r1, old-r3: genuine bundles past their expiry.");
+        println!("   forger.seed, forger.pub: the forger's own key. {SIGNER}.pub: the only key the service trusts.");
+        println!("   publish DIR, sign DIR SEED KEYID REVISION. The policy service holds revision 1.");
+        println!("   For the tutorial signed-policy-bundles, copy it to the tutorial's home: cp -R {} ~/kit", kit.display());
+    }
+
+    fn run(&self, wrong: &[String]) -> i32 {
+        let mut failures = 0;
+        let mut check = |ok: bool, line: String| {
+            println!("  {}  {line}", if ok { "PASS" } else { "FAIL" });
+            if !ok {
+                failures += 1;
+            }
+        };
+
+        self.keys();
+        self.up();
 
         println!("\n== Act 0: who wrote the rules");
         let manifest = self.v1().join("manifest.yaml");
@@ -302,15 +392,8 @@ impl Lab {
         let tampered = original.replacen("@id(\"deny-secret\")\n    forbid", "@id(\"deny-secret\")\n    permit", 1);
         self.must(tampered != original, "the tamper did not change the rule file");
         let tamper = |dir: &Path| std::fs::write(dir.join(MEMBER), &tampered).unwrap();
-        let template = std::fs::read_to_string(&tpl).unwrap();
-        let sign = |dir: &Path, tpl_text: &str, name: &str, seed: &Path, key: &str| {
-            let t = self.scratch.join(format!("{name}.template.yaml"));
-            std::fs::write(&t, tpl_text).unwrap();
-            let out = self.compile(&[
-                "genfixture", "--template", t.to_str().unwrap(), "--base-dir", dir.to_str().unwrap(), "--key", seed.to_str().unwrap(), "--keyid", key, "--out", dir.join("manifest.yaml").to_str().unwrap(),
-            ]);
-            self.must(out.contains("signed bundle written"), &format!("signing failed: {out}"));
-        };
+        let template = std::fs::read_to_string(self.template()).unwrap();
+        let sign = |dir: &Path, tpl_text: &str, name: &str, seed: &Path, key: &str| self.sign(dir, tpl_text, name, seed, key);
 
         for a in ATTACKS {
             let dir = match a.id {

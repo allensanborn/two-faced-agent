@@ -119,6 +119,8 @@ Prerequisites, none of which `cargo xtask lab3` builds for you:
 
 Then `cargo xtask lab3` takes about two and a half minutes: it generates a fresh signing key and a fresh forger key under `.scratch/lab3/` (git-ignored, never committed), starts the stack, runs the steps, and tears the stack down with its volumes. `--keep` leaves the stack up, `cargo xtask lab3 --down` removes it. `--wrong F1,F4` predicts a wrong reason code for those attacks, to show the check can fail: the run then reports `FAIL` for them and exits non-zero.
 
+To be the forger yourself, run `cargo xtask lab3 --setup` instead. It makes the keys, starts the stack with revision 1, and prepares a kit in `.scratch/lab3/kit`: the genuine revisions, two old genuine bundles past their expiry, the forger's key pair, the trust root's public key, and the `publish` and `sign` scripts. The tutorial [`tutorials/signed-policy-bundles`](tutorials/signed-policy-bundles/index.md) walks through each forgery, and its tasks read the policy service's audit log: `cargo xtask tutorial signed-policy-bundles`. `cargo xtask lab3 --down` removes the stack afterwards.
+
 ### What Lab 3 does not show
 
 - **A stolen key.** Anything signed by `lab3-signer` is accepted; F5 is exactly that, a genuine bundle that is simply old. APF has no revocation list: the fix is a new key, a higher revision, and removing the old trust root on every host.
