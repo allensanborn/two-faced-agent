@@ -49,7 +49,7 @@ struct Prover {
 
 impl Prover {
     fn new(schema: Schema, action: &str) -> Self {
-        let solver = LocalSolver::cvc5().expect("cvc5 not found: see README.md, Lab 2, for CVC5=");
+        let solver = LocalSolver::cvc5().expect("cvc5 not found: put it on PATH (devbox shell does) or set CVC5 to its path");
         Prover {
             env: env_for(&schema, action),
             schema: CompiledSchema::new(&schema).unwrap(),
