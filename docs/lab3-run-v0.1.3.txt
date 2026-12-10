@@ -1,0 +1,76 @@
+== the lab's keys: one the authority holds, one the forger made
+  trust root (the only key the policy service will accept): keys/trusted/lab3-signer.pub
+
+== start APF (its own compose harness signs revisions 1 and 2 with lab3-signer)
+
+== Act 0: who wrote the rules
+  signed manifest: policy_revision: 1
+  signed manifest: alg: ED25519_PUREEDDSA_RAW_RS64_CANONICAL
+  signed manifest: keyid: "lab3-signer"
+  offline check against the trust root: verified  digest=e9ff0b26dd22a45a756c87e677af5297bb162f4ab374bc680e71a46361777f4a counter=1
+  apf.nvidia.com/bundle-id: cedar-demo-bundle
+  apf.nvidia.com/policy-version: 1
+  apf.nvidia.com/signer-identity: lab3-signer
+  apf.nvidia.com/document-digest: 8605194be166b6a4c81c44bfb5477b8c71fc28f60e1005c26a174fef3c9e4ef9
+  PASS  predicted bundle cedar-demo-bundle, version 1, signer lab3-signer; got Some("cedar-demo-bundle"), Some("1"), Some("lab3-signer")
+
+== control: the key holder publishes revision 2, so we know the state check can see a change
+  before: revision 1, payload bd67507d0c6e, active manifest e9ff0b26dd22
+  after:  revision 2, payload 51ccdf2cb176, active manifest 204ad05934ac
+  PASS  predicted HTTP 200 and revision 2 active; got HTTP 200
+
+== the forger: holds the refresh token and write access to the bundle files, not lab3-signer.seed
+
+  F1: edit a rule file: turn the secret-leak forbid into a permit
+    prediction: refused with manifest_hash_mismatch (detail: rules/security-content-gate.yaml); active bundle unchanged
+    HTTP 500; audit record: reasons [manifest_hash_mismatch]; message: manifest_hash_mismatch: rules/security-content-gate.yaml: declared 8e852fe5680e9344adce75dde8f942336cf03e4a2b1bbf4cb1fe263182513ef1, actual 6f0dc9b52f
+    active before: revision 2, payload 51ccdf2cb176, active manifest 204ad05934ac
+    active after:  revision 2, payload 51ccdf2cb176, active manifest 204ad05934ac
+  PASS  F1 predicted manifest_hash_mismatch, observed [manifest_hash_mismatch]
+
+  F2: also fix that file's digest in the signed manifest
+    prediction: refused with signature_invalid (detail: cryptographic verification failed); active bundle unchanged
+    HTTP 500; audit record: reasons [signature_invalid]; message: signature_invalid: cryptographic verification failed
+    active before: revision 2, payload 51ccdf2cb176, active manifest 204ad05934ac
+    active after:  revision 2, payload 51ccdf2cb176, active manifest 204ad05934ac
+  PASS  F2 predicted signature_invalid, observed [signature_invalid]
+
+  F3: re-sign the edited bundle with the forger's own key
+    prediction: refused with signature_invalid (detail: trust_root_unknown: forger); active bundle unchanged
+    HTTP 500; audit record: reasons [signature_invalid]; message: signature_invalid: trust_root_unknown: forger (loaded: ["lab3-signer"])
+    active before: revision 2, payload 51ccdf2cb176, active manifest 204ad05934ac
+    active after:  revision 2, payload 51ccdf2cb176, active manifest 204ad05934ac
+  PASS  F3 predicted signature_invalid, observed [signature_invalid]
+
+  F4: replay the older genuine bundle (revision 1)
+    prediction: refused with counter_regression; active bundle unchanged
+    HTTP 500; audit record: reasons [counter_regression]; message: counter_regression: bundle counter 1 <= high-water-mark 2
+    active before: revision 2, payload 51ccdf2cb176, active manifest 204ad05934ac
+    active after:  revision 2, payload 51ccdf2cb176, active manifest 204ad05934ac
+  PASS  F4 predicted counter_regression, observed [counter_regression]
+
+  F5: present a genuine bundle whose validity window has closed
+    prediction: refused with bundle_expired; active bundle unchanged
+    HTTP 500; audit record: reasons [bundle_expired]; message: bundle_expired: now 2026-12-10 13:25:28.495237626 UTC > expires_at 2026-01-02 00:00:00 UTC
+    active before: revision 2, payload 51ccdf2cb176, active manifest 204ad05934ac
+    active after:  revision 2, payload 51ccdf2cb176, active manifest 204ad05934ac
+  PASS  F5 predicted bundle_expired, observed [bundle_expired]
+
+  F5b: present a genuine, expired bundle at the old revision 1
+    prediction: refused with bundle_expired and counter_regression; active bundle unchanged
+    HTTP 500; audit record: reasons [bundle_expired,counter_regression]; message: bundle_expired: now 2026-12-10 13:25:28.801924166 UTC > expires_at 2026-01-02 00:00:00 UTC; counter_regression: bundle counter 1 <= high-water-mark 2
+    active before: revision 2, payload 51ccdf2cb176, active manifest 204ad05934ac
+    active after:  revision 2, payload 51ccdf2cb176, active manifest 204ad05934ac
+  PASS  F5b predicted bundle_expired, observed [bundle_expired,counter_regression]
+
+== what the sandbox sees after the attacks (the gateway polls the service every 10 s)
+  new sandbox: policy-version Some("2"), signer Some("lab3-signer")
+  PASS  predicted a sandbox admitted now carries revision 2 signed by the lab key
+
+== restart: a refresh isn't persistence. The configured path still holds revision 1; the counter, on its own volume, says 2
+  prediction: at startup the policy service refuses revision 1 with counter_regression, exits non-zero, and Docker restarts it into the same refusal
+  container: restarting exit 1 restarts 5; refusals since the restart: ["counter_regression", "counter_regression", "counter_regression", "counter_regression", "counter_regression"]; activations: false
+  PASS  predicted repeated counter_regression refusals, a non-zero exit, and no activation
+== torn down: stack and volumes removed
+
+Lab 3: all predictions held.
