@@ -1,0 +1,15 @@
+// Like policy-target.dw, but the author forgot to match the target. Under the
+// target-keyed event schema the pin adds the match anyway; unpinned, it does not.
+// N1/N2, without the target match: the mistletoe may be loosed if Odin approved anything
+// within the last five minutes.
+@id("mistletoe-after-odin")
+permit (
+    principal,
+    action == Asgard::Action::"LooseMistletoe",
+    resource
+)
+when temporal {
+    formerly within 5m
+    Asgard::Action::"Approve"::response{ callerPrincipal: Asgard::OAuthUser::"odin" }
+};
+

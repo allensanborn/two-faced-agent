@@ -9,6 +9,7 @@
 //! the mistletoe must match the steps that were allowed.
 
 mod lab3;
+mod lab4;
 
 use std::process::{Command, Stdio};
 
@@ -145,8 +146,9 @@ fn main() {
         ["act4"] => std::process::exit(act4()),
         ["lab1", "--clean"] => clean(),
         ["lab3", rest @ ..] => std::process::exit(lab3::run(rest)),
+        ["lab4", rest @ ..] => std::process::exit(lab4::run(rest)),
         _ => {
-            eprintln!("usage: cargo xtask lab1 [--with-model] [--clean] | act4 | lab3 [--keep] [--wrong F1,F4] [--down]");
+            eprintln!("usage: cargo xtask lab1 [--with-model] [--clean] | act4 | lab3 [--keep] [--wrong F1,F4] [--down] | lab4 [--wrong NAME,NAME]");
             std::process::exit(2);
         }
     }

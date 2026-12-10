@@ -1,0 +1,15 @@
+// The target-keyed variant of policy.dw: only the mistletoe rule, because a
+// target pin needs every action in the schema to carry a target.
+// N1/N2: the mistletoe may be loosed only if Odin approved that same target
+// within the last five minutes.
+@id("mistletoe-after-odin")
+permit (
+    principal,
+    action == Asgard::Action::"LooseMistletoe",
+    resource
+)
+when temporal {
+    formerly within 5m
+    Asgard::Action::"Approve"::response{ input.target: context.input.target, callerPrincipal: Asgard::OAuthUser::"odin" }
+};
+

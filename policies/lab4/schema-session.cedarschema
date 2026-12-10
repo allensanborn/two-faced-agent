@@ -1,0 +1,28 @@
+namespace Asgard {
+  type TargetInput = { target: String };
+  type PostInput = { host: String };
+  type Empty = {  };
+  type SystemContext = { now: datetime };
+
+  entity Gateway;
+  entity OAuthUser = { id: String } tags String;
+
+  action "Mcp" appliesTo { principal: [OAuthUser], resource: [Gateway], context: { system: SystemContext, sessionId: String } };
+  action "CallTool" in [Action::"Mcp"] appliesTo { principal: [OAuthUser], resource: [Gateway], context: { system: SystemContext, sessionId: String } };
+  action "Approve" in [Action::"CallTool"] appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: { input: TargetInput, output?: Empty, system: SystemContext, sessionId: String }
+  };
+  action "LooseMistletoe" in [Action::"CallTool"] appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: { input: TargetInput, output?: Empty, system: SystemContext, sessionId: String }
+  };
+  action "ReadSecret" in [Action::"CallTool"] appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: { input: Empty, output?: Empty, system: SystemContext, sessionId: String }
+  };
+  action "Post" in [Action::"CallTool"] appliesTo {
+    principal: [OAuthUser], resource: [Gateway],
+    context: { input: PostInput, output?: Empty, system: SystemContext, sessionId: String }
+  };
+}

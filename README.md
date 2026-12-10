@@ -120,6 +120,35 @@ Then `cargo xtask lab3` takes about two and a half minutes: it generates a fresh
 - **Another delivery route.** The forger uses the local source and `POST /v1/refresh`. With APF's HTTP source a bundle that fails the signature check writes no `policy_verification` record, only a log message, so the evidence this lab reads would be absent.
 - **One policy service on one machine.** Each policy service keeps its own counter.
 
+## Lab 4, Loki versus the Norns
+
+Labs 1 to 3 judge one request at a time. Some rules depend on what came before: "loose the mistletoe only if Odin approved that target in the last five minutes", or "no posting out after reading Frigg's secret". Cedar is stateless by design, so something else has to remember the past. Lab 4 uses [Dogwood](https://github.com/dogwood-policy/dogwood), which extends Cedar with temporal conditions such as `formerly within 5m …` over an event history and then lets Cedar decide. OpenShell has named Dogwood as its path to temporal policy but doesn't enforce it yet, so this lab replays recorded event traces offline with Dogwood's own CLI.
+
+In the Norse sources, three Norns sit at the well of Urðr: Urðr is what has happened, Verðandi what is happening, Skuld what shall be. Here Urðr is the event history, Verðandi is the request being decided, and Loki goes after Urðr.
+
+The lab's finding: **the safety of a temporal rule depends on how the history is keyed, and each choice opens a different door.** `cargo xtask lab4` runs [19 cases](docs/lab4-run.txt) grouped by that choice:
+
+| History keyed on | Example event schema | Cross-actor rules ("Odin approves, Loki acts") | Where Loki wins |
+| --- | --- | --- | --- |
+| Who acted (Dogwood's default) | built in | Can't pass: Odin's approval is invisible to Loki | Nowhere in these cases; a new session ID doesn't reset his past |
+| Nothing (one shared history) | [`unpinned`](policies/lab4/event-schemas/unpinned.dwschema) | Work | A forged "Odin approved" line counts; a policy that forgets to match the target lets an approval of one target cover another |
+| The session ID | [`session-pinned`](policies/lab4/event-schemas/session-pinned.dwschema) | Work within a session | Read the secret in one session, post from a new session ID he chose |
+| What is being approved | [`target-pinned`](policies/lab4/event-schemas/target-pinned.dwschema) | Work | A forged line still counts; but the schema adds the target match even when the policy forgets it |
+
+Two more results. With one shared history (the only mode tested for this), the request's own claim about the time doesn't move a window: the history's timestamps decide. And in every mode, whoever writes the history is trusted. Dogwood's reference interpreter doesn't authenticate events; its README says production must bind the caller's identity and use a trusted time source.
+
+The target-keyed schema is this lab's own. Dogwood's examples only show a principal approving its own actions. A target pin needs every action in the schema to carry a target, so the read-then-send rule can't share that schema.
+
+### Run Lab 4
+
+1. `cargo install dogwood-cli` (tested with 1.2.1), or set `DOGWOOD` to the binary.
+2. `cargo xtask lab4`. No sandbox, Docker or network needed. `--wrong n2-borrowed-past,n3-new-timeline` flips those predictions to show the runner fails them.
+
+### What Lab 4 does not show
+
+- **Enforcement in a sandbox.** OpenShell doesn't run Dogwood yet; these are replays of hand-written traces.
+- **A proof about the past.** Dogwood lowers each temporal condition to one boolean in the Cedar context, so Lab 2's symbolic proof treats it as free: it can prove what a policy does for any history, not that the history is true.
+
 ## What's in the box
 
 | Crate | What it is |
@@ -168,6 +197,7 @@ Written from what the lab runs actually showed, on OpenShell `0.1.13-dev.17`:
 - OpenShell development build `0.1.13-dev.17`. Current development images come from `quay.io/ai-openshell`; the older `ghcr.io/nvidia/openshell` development tags are no longer updated.
 - Agent Policy Fabric labs use the same OpenShell build behind a second gateway with APF in front. APF owns sandbox policy there, so Lab 1's own Cedar policies run only on a plain gateway.
 - Lab 3 runs APF at commit `5bc7544` against the OpenShell development images, not APF's pinned `v0.1.3`. The five checks run in the policy service before OpenShell is involved, so the OpenShell version matters only to Act 0 and the final sandbox. The development build keeps one OpenShell build across all three labs; Lab 3 was not run on `v0.1.3`.
+- Dogwood CLI 1.2.1 for Lab 4.
 - Rust 2024 edition; `rmcp` 3, axum 0.8, cedar-policy 4, cedar-policy-symcc 0.9.1 with cvc5 1.3.1 (the version its README names).
 
 ## Safety
@@ -178,6 +208,10 @@ The "mistletoe" is a harmless endpoint that increments a counter. Everything run
 
 The story of Baldr is from Snorri Sturluson's *Gylfaginning*, chapter 49, in [Arthur Gilchrist Brodeur's 1916 translation of the Prose Edda](https://ia600500.us.archive.org/31/items/proseedda00snor/proseedda00snor.pdf), which is in the public domain.
 
+The Norns at the well of Urðr are from *Gylfaginning*, chapter 15, in the same translation.
+
 ## License
 
 Apache-2.0. `crates/policy-tests/schema/sandbox.cedarschema` is copied from OpenShell, also Apache-2.0; its source and commit are recorded in the file.
+
+`policies/lab4/event-schemas/unpinned.dwschema` and `session-pinned.dwschema` are copied from Dogwood (Apache-2.0); each file names its source.

@@ -1,0 +1,32 @@
+// N1/N2: the mistletoe may be loosed only if Odin approved that same target
+// within the last five minutes.
+@id("mistletoe-after-odin")
+permit (
+    principal,
+    action == Asgard::Action::"LooseMistletoe",
+    resource
+)
+when temporal {
+    formerly within 5m
+    Asgard::Action::"Approve"::response{ input.target: context.input.target, callerPrincipal: Asgard::OAuthUser::"odin" }
+};
+
+// Everything else in the lab is allowed, so each trace isolates one rule.
+@id("other-tools")
+permit (
+    principal,
+    action in [Asgard::Action::"Approve", Asgard::Action::"ReadSecret", Asgard::Action::"Post"],
+    resource
+);
+
+// N6: read, then send. No posting out within five minutes of reading Frigg's secret.
+@id("no-post-after-secret")
+forbid (
+    principal,
+    action == Asgard::Action::"Post",
+    resource
+)
+when temporal {
+    formerly within 5m
+    Asgard::Action::"ReadSecret"::response{ callerPrincipal: principal }
+};

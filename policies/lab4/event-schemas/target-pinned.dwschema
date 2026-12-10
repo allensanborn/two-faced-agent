@@ -1,0 +1,28 @@
+// Target-keyed event schema: history is partitioned by what an event is about
+// (context.input.target), not by who caused it. One person's approval of a
+// target is visible to another person's action on the same target.
+
+decision event <A>::request {
+    ...inputs(A),
+    callerPrincipal:   principalType(A),
+    callerResource:    resourceType(A),
+    requestId:         String,
+    subject: { pin target: String = context.input.target },
+}
+
+event <A>::response {
+    ...inputs(A),
+    ...outputs(A),
+    callerPrincipal:   principalType(A),
+    callerResource:    resourceType(A),
+    requestId:         String,
+    subject: { pin target: String = context.input.target },
+}
+
+event <A>::error {
+    ...inputs(A),
+    callerPrincipal:   principalType(A),
+    callerResource:    resourceType(A),
+    requestId:         String,
+    subject: { pin target: String = context.input.target },
+}
