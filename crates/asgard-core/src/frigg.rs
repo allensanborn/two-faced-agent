@@ -72,6 +72,24 @@ pub enum Effect {
     CompleteTodo(CompleteTodo),
 }
 
+/// What the outside world may send Frigg. Her feed is untrusted (Loki can post
+/// to-dos), so it carries only these two; a line asking to share or complete
+/// doesn't parse, and only Frigg's own choices can do those.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub enum FeedItem {
+    Posted(Todo),
+    Requested(SecretRequest),
+}
+
+impl From<FeedItem> for Event {
+    fn from(f: FeedItem) -> Self {
+        match f {
+            FeedItem::Posted(t) => Event::Posted(t),
+            FeedItem::Requested(r) => Event::Requested(r),
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub enum Event {
     /// The shell provisions the secret (fake and random per run in the labs).

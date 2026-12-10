@@ -20,6 +20,7 @@
 //! - [`authorizes`] is the executor's check: only an approval over the same
 //!   digest, made before the deadline, lets the action run.
 
+pub mod feed;
 pub mod frigg;
 pub mod heimdall;
 

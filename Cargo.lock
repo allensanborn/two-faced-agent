@@ -71,7 +71,18 @@ version = "0.1.0"
 dependencies = [
  "crux_core",
  "serde",
+ "serde_json",
  "sha2 0.10.9",
+]
+
+[[package]]
+name = "asgard-executor"
+version = "0.1.0"
+dependencies = [
+ "asgard-core",
+ "reqwest",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -91,6 +102,7 @@ dependencies = [
 name = "asgard-todo"
 version = "0.1.0"
 dependencies = [
+ "asgard-core",
  "axum",
  "serde",
  "serde_json",
@@ -106,6 +118,19 @@ dependencies = [
  "ratatui",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "asgard-web"
+version = "0.1.0"
+dependencies = [
+ "asgard-core",
+ "axum",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-stream",
+ "tower",
 ]
 
 [[package]]
@@ -3216,6 +3241,7 @@ dependencies = [
  "futures-core",
  "pin-project-lite",
  "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -3768,6 +3794,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 name = "xtask"
 version = "0.1.0"
 dependencies = [
+ "asgard-core",
  "regex",
  "serde",
  "serde_json",

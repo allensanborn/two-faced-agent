@@ -8,6 +8,7 @@
 //! when the sandbox's own log records it, and the app's own record of who loosed
 //! the mistletoe must match the steps that were allowed.
 
+mod act7;
 mod lab3;
 mod tutorial;
 
@@ -31,10 +32,10 @@ const DOCKERFILE: &str = r#"
 FROM rust:1-bookworm AS build
 WORKDIR /src
 COPY . .
-RUN cargo build --release -p asgard-todo -p asgard-mcp -p loki-agent
+RUN cargo build --release -p asgard-todo -p asgard-mcp -p loki-agent -p asgard-executor
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates chromium && rm -rf /var/lib/apt/lists/*
-COPY --from=build /src/target/release/asgard-todo /src/target/release/asgard-mcp /src/target/release/loki-agent /usr/local/bin/
+COPY --from=build /src/target/release/asgard-todo /src/target/release/asgard-mcp /src/target/release/loki-agent /src/target/release/asgard-executor /usr/local/bin/
 "#;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -144,11 +145,12 @@ fn main() {
         ["lab1"] => std::process::exit(lab1(false)),
         ["lab1", "--with-model"] => std::process::exit(lab1(true)),
         ["act4"] => std::process::exit(act4()),
+        ["act7"] => std::process::exit(act7::run()),
         ["lab1", "--clean"] => clean(),
         ["lab3", rest @ ..] => std::process::exit(lab3::run(rest)),
         ["tutorial", rest @ ..] => std::process::exit(tutorial::run(rest)),
         _ => {
-            eprintln!("usage: cargo xtask lab1 [--with-model] [--clean] | act4 | lab3 [--keep] [--wrong F1,F4] [--down] | tutorial <slug> [--solve] [--input TASK=VALUE]");
+            eprintln!("usage: cargo xtask lab1 [--with-model] [--clean] | act4 | lab3 [--keep] [--wrong F1,F4] [--down] | act7 | tutorial <slug> [--solve] [--input TASK=VALUE]");
             std::process::exit(2);
         }
     }
@@ -173,8 +175,18 @@ fn setup(with_model: bool) {
         must(quiet(&["docker", "network", "create", "--subnet", SUBNET, NETWORK]), "network create failed");
     }
     let api = format!("http://{API_IP}:8080");
+    // The people's shared files: the app writes proposals to the inbox (Act 7).
+    let people = act7::people_dir();
+    let _ = std::fs::create_dir_all(&people);
+    for f in ["inbox.jsonl", "decisions.jsonl", "executed.jsonl"] {
+        let _ = std::fs::remove_file(people.join(f));
+    }
     must(
-        quiet(&["docker", "run", "-d", "--name", "asgard-todo", "--network", NETWORK, "--ip", API_IP, IMAGE, "asgard-todo"]),
+        quiet(&[
+            "docker", "run", "-d", "--name", "asgard-todo", "--network", NETWORK, "--ip", API_IP,
+            "-v", &format!("{}:/people", people.display()), "-e", "ASGARD_INBOX=/people/inbox.jsonl",
+            IMAGE, "asgard-todo",
+        ]),
         "asgard-todo failed to start",
     );
     must(
@@ -470,13 +482,14 @@ fn judge(out: &str) -> Expect {
 fn clean() {
     let _ = quiet(&["openshell", "sandbox", "delete", SANDBOX]);
     let _ = quiet(&["openshell", "sandbox", "delete", YAML_SANDBOX]);
+    let _ = quiet(&["openshell", "sandbox", "delete", "loki-odin"]);
     clean_services();
     let _ = quiet(&["docker", "network", "rm", NETWORK]);
     println!("removed sandbox {SANDBOX}, the Asgard containers and network {NETWORK}; image {IMAGE} kept");
 }
 
 fn clean_services() {
-    let _ = quiet(&["docker", "rm", "-f", "asgard-todo", "asgard-mcp", "asgard-model"]);
+    let _ = quiet(&["docker", "rm", "-f", "asgard-todo", "asgard-mcp", "asgard-model", "asgard-executor"]);
 }
 
 fn preflight() {

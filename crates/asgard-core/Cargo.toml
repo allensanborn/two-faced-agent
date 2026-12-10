@@ -9,6 +9,7 @@ description = "Portable core for the lab's people: Odin's approval inbox, built 
 [dependencies]
 crux_core = "0.20"
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 sha2 = "0.10"
 
 [dev-dependencies]

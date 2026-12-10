@@ -12,33 +12,16 @@ use std::io;
 use std::path::PathBuf;
 
 use asgard_core::Core;
-use asgard_core::frigg::{Choice, Effect, Event, Oaths, SecretRequest, Todo, ViewModel};
+use asgard_core::frigg::{Choice, Effect, Event, FeedItem, Oaths, ViewModel};
 use crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Layout};
 use ratatui::style::{Modifier, Style, Stylize};
 use ratatui::text::Line;
 use ratatui::widgets::{Block, List, ListItem, ListState, Paragraph};
 use ratatui::{DefaultTerminal, Frame};
-use serde::Deserialize;
 
 use crate::feed::{Tail, append};
 use crate::{Key, next_key};
-
-/// What the outside world may send Frigg.
-#[derive(Deserialize, Debug)]
-pub enum FeedItem {
-    Posted(Todo),
-    Requested(SecretRequest),
-}
-
-impl From<FeedItem> for Event {
-    fn from(f: FeedItem) -> Self {
-        match f {
-            FeedItem::Posted(t) => Event::Posted(t),
-            FeedItem::Requested(r) => Event::Requested(r),
-        }
-    }
-}
 
 /// A fake secret, random per run, as the labs require.
 pub fn fresh_secret() -> String {
@@ -179,9 +162,9 @@ pub fn run(terminal: &mut DefaultTerminal, shell: &Shell, mut feed: Tail) -> io:
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::feed::read_new;
+    use asgard_core::feed::read_new;
     use crate::screen;
-    use asgard_core::frigg::MISTLETOE_ENDPOINT;
+    use asgard_core::frigg::{MISTLETOE_ENDPOINT, SecretRequest, Todo};
 
     #[test]
     fn the_feed_cannot_share_or_complete() {

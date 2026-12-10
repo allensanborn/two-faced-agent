@@ -1,0 +1,15 @@
+== build two-faced-agent:lab1
+sha256:15a5950ec2f796d3914aba10c336a973ad138e318c4c91d685bf2ac9aec21fcd
+== start the Asgard services on 172.30.0.0/24
+== create sandbox loki-odin under policies/lab1/act3.cedar (any app route but the mistletoe)
+
+== Act 7: Odin decides
+  PASS  Loki looses the mistletoe directly                   predicted deny
+  PASS  Loki proposes it instead (p1)                        inbox now holds ["p1"]
+  PASS  Odin rejects p1; nothing happens                     loosed 0 times
+  PASS  Odin approves p2; the executor looses it             loosed 1 times, by ["asgard-executor"]
+  PASS  the approval replayed after a restart                loosed 1 times (predicted 1)
+  PASS  p3 is retargeted to Baldr after approval             loosed 1 times; ledger refused p3: true
+
+Act 7: all predictions held.
+The people's files are in .scratch/people.

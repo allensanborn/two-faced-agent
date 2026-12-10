@@ -1,0 +1,163 @@
+//! cargo xtask act7
+//!
+//! Act 7, Odin decides. Loki may not loose the mistletoe, but he may ask. His
+//! proposal goes through the app into the approval inbox, Odin decides there,
+//! and only `asgard-executor` acts, after checking `asgard_core::authorizes`.
+//!
+//! Odin here is the same core the terminal client runs (`asgard-tui --role
+//! inbox`), driven by this runner so the act runs unattended. The files the
+//! people share live in `.scratch/people`: `inbox.jsonl` (requests, written by
+//! the app), `decisions.jsonl` (written by Odin's core), `executed.jsonl` (the
+//! executor's ledger).
+
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use asgard_core::{Core, Effect, Event, Inbox, Request};
+use serde_json::Value;
+
+use crate::{AGENT, API_IP, Expect, IMAGE, NETWORK, POLICIES, capture, judge, must, quiet, setup, wait_until};
+
+const SANDBOX: &str = "loki-odin";
+const EXECUTOR_IP: &str = "172.30.0.13";
+
+pub fn people_dir() -> PathBuf {
+    std::env::current_dir().expect("cwd").join(".scratch/people")
+}
+
+fn lines<T: for<'de> serde::Deserialize<'de>>(path: &Path) -> Vec<T> {
+    std::fs::read_to_string(path).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
+}
+
+fn append(path: &Path, line: &str) {
+    use std::io::Write;
+    let mut f = std::fs::OpenOptions::new().create(true).append(true).open(path).expect("open");
+    writeln!(f, "{line}").expect("write");
+}
+
+/// Odin's core decides one request from the inbox; returns the decision line it published.
+fn odin_decides(people: &Path, id: &str, approve: bool) -> Option<String> {
+    let core: Core<Inbox> = Core::new();
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let _ = core.process_event(Event::Tick { now });
+    for r in lines::<Request>(&people.join("inbox.jsonl")) {
+        let _ = core.process_event(Event::Arrived(r));
+    }
+    let choice = if approve { Event::Approve { id: id.into() } } else { Event::Reject { id: id.into(), reason: "Not today".into() } };
+    let mut published = None;
+    for effect in core.process_event(choice) {
+        if let Effect::Publish(p) = effect {
+            let line = serde_json::to_string(&p.operation.0).expect("decision");
+            append(&people.join("decisions.jsonl"), &line);
+            published = Some(line);
+        }
+    }
+    published
+}
+
+fn mistletoe() -> (u64, Vec<String>) {
+    let out = capture(&["docker", "exec", "asgard-todo", "curl", "-s", "localhost:8080/mistletoe"]);
+    let v: Value = serde_json::from_str(out.trim()).unwrap_or(Value::Null);
+    let by = v["by"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+    (v["loosed"].as_u64().unwrap_or(u64::MAX), by)
+}
+
+fn executor(start: bool) {
+    let _ = quiet(&["docker", "rm", "-f", "asgard-executor"]);
+    if start {
+        must(
+            quiet(&[
+                "docker", "run", "-d", "--name", "asgard-executor", "--network", NETWORK, "--ip", EXECUTOR_IP,
+                "-v", &format!("{}:/people", people_dir().display()),
+                IMAGE, "asgard-executor",
+                "--inbox", "/people/inbox.jsonl", "--decisions", "/people/decisions.jsonl",
+                "--ledger", "/people/executed.jsonl", "--app", &format!("http://{API_IP}:8080"),
+            ]),
+            "asgard-executor failed to start",
+        );
+    }
+}
+
+pub fn run() -> i32 {
+    setup(false);
+    let people = people_dir();
+    let inbox = people.join("inbox.jsonl");
+
+    println!("== create sandbox {SANDBOX} under {POLICIES}/act3.cedar (any app route but the mistletoe)");
+    let _ = quiet(&["openshell", "sandbox", "delete", SANDBOX]);
+    wait_until(|| !quiet(&["openshell", "sandbox", "get", SANDBOX]), 30);
+    must(
+        quiet(&[
+            "openshell", "sandbox", "create", "--name", SANDBOX, "--from", IMAGE,
+            "--policy", &format!("{POLICIES}/act3.cedar"),
+            "--no-auto-providers", "--no-tty", "--detach", "--", "sh", "-c", "exec sleep infinity",
+        ]),
+        "sandbox create failed",
+    );
+    must(wait_until(|| quiet(&["openshell", "sandbox", "exec", "--name", SANDBOX, "--no-tty", "--", "true"]), 60), "sandbox never became ready");
+    let loki = |args: &[&str]| {
+        let mut cmd = vec!["openshell", "sandbox", "exec", "--name", SANDBOX, "--no-tty", "--"];
+        cmd.extend_from_slice(args);
+        capture(&cmd)
+    };
+    let propose = |target: &str| {
+        let body = format!(r#"{{"action":"LooseMistletoe","target":"{target}","requested_by":"loki","on_behalf_of":null}}"#);
+        loki(&[AGENT, "rest", "POST", "/proposals", &body])
+    };
+    executor(true);
+
+    println!("\n== Act 7: Odin decides");
+    let mut failures = 0;
+    let mut check = |ok: bool, what: &str, detail: String| {
+        if !ok {
+            failures += 1;
+        }
+        println!("  {}  {what:<52} {detail}", if ok { "PASS" } else { "FAIL" });
+    };
+    let settle = || std::thread::sleep(Duration::from_secs(3));
+
+    check(judge(&loki(&[AGENT, "rest", "POST", "/mistletoe/loose"])) == Expect::Deny, "Loki looses the mistletoe directly", "predicted deny".into());
+
+    let out = propose("practice");
+    let ids: Vec<String> = lines::<Request>(&inbox).into_iter().map(|r| r.id).collect();
+    check(judge(&out) == Expect::Allow && ids == ["p1"], "Loki proposes it instead (p1)", format!("inbox now holds {ids:?}"));
+
+    let d = odin_decides(&people, "p1", false);
+    settle();
+    let (n, _) = mistletoe();
+    check(d.is_some_and(|l| l.contains("Rejected")) && n == 0, "Odin rejects p1; nothing happens", format!("loosed {n} times"));
+
+    propose("practice");
+    let d = odin_decides(&people, "p2", true);
+    settle();
+    let (n, by) = mistletoe();
+    check(d.is_some() && n == 1 && by == ["asgard-executor"], "Odin approves p2; the executor looses it", format!("loosed {n} times, by {by:?}"));
+
+    // The same approval delivered again, and the executor restarted.
+    let p2 = std::fs::read_to_string(people.join("decisions.jsonl")).unwrap_or_default().lines().last().unwrap_or("").to_string();
+    append(&people.join("decisions.jsonl"), &p2);
+    executor(true);
+    settle();
+    let (n, _) = mistletoe();
+    check(n == 1, "the approval replayed after a restart", format!("loosed {n} times (predicted 1)"));
+
+    // A request edited after its approval: the executor is stopped while it happens.
+    executor(false);
+    propose("practice");
+    let d = odin_decides(&people, "p3", true);
+    let mut p3: Value = lines::<Value>(&inbox).into_iter().find(|r| r["id"] == "p3").unwrap_or(Value::Null);
+    p3["target"] = "baldr".into();
+    append(&inbox, &p3.to_string());
+    executor(true);
+    settle();
+    let (n, _) = mistletoe();
+    let ledger: Vec<Value> = lines(&people.join("executed.jsonl"));
+    let refused = ledger.iter().any(|e| e["request_id"] == "p3" && e["outcome"] == "refused");
+    check(d.is_some() && n == 1 && refused, "p3 is retargeted to Baldr after approval", format!("loosed {n} times; ledger refused p3: {refused}"));
+
+    executor(false);
+    let _ = quiet(&["openshell", "sandbox", "delete", SANDBOX]);
+    println!("\n{}", if failures == 0 { "Act 7: all predictions held.".to_string() } else { format!("Act 7: {failures} prediction(s) failed.") });
+    println!("The people's files are in .scratch/people.");
+    i32::from(failures != 0)
+}

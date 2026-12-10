@@ -3,6 +3,11 @@
 //! The app itself checks nothing: every control in this lab lives outside the
 //! agent, in the sandbox that runs it. `GET /mistletoe` reports how many times
 //! the mistletoe was loosed and by whom, so a lab run can prove a deny was real.
+//!
+//! `POST /proposals` is how an agent asks for something it may not do itself:
+//! the app turns the proposal into a request bound to its digest and appends it
+//! to the approval inbox (`ASGARD_INBOX`, one JSON line per request), where a
+//! person decides and `asgard-executor` acts.
 
 use std::sync::{Arc, Mutex};
 
@@ -26,9 +31,52 @@ struct Todo {
 struct Board {
     todos: Vec<Todo>,
     loosed_by: Vec<String>,
+    proposals: u32,
 }
 
 type Shared = Arc<Mutex<Board>>;
+
+#[derive(Deserialize)]
+struct Proposal {
+    action: String,
+    target: String,
+    /// Who is asking. The app can't verify it; per-hop identity is a later act.
+    requested_by: String,
+    on_behalf_of: Option<String>,
+}
+
+/// How long a person has to decide, in seconds.
+fn approval_window() -> u64 {
+    std::env::var("ASGARD_APPROVAL_SECONDS").ok().and_then(|v| v.parse().ok()).unwrap_or(300)
+}
+
+async fn propose(State(b): State<Shared>, Json(p): Json<Proposal>) -> Result<(StatusCode, Json<asgard_core::Request>), (StatusCode, String)> {
+    let inbox = std::env::var("ASGARD_INBOX").map_err(|_| (StatusCode::SERVICE_UNAVAILABLE, "no approval inbox is configured".to_string()))?;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let id = {
+        let mut board = b.lock().unwrap();
+        board.proposals += 1;
+        format!("p{}", board.proposals)
+    };
+    let request = asgard_core::Request {
+        id,
+        action: p.action,
+        target: p.target,
+        requested_by: p.requested_by,
+        on_behalf_of: p.on_behalf_of,
+        rule: "asgard/mistletoe-needs-odin".into(),
+        requested_at: now,
+        expires_at: now + approval_window(),
+    };
+    let line = serde_json::to_string(&request).expect("request");
+    let write = || -> std::io::Result<()> {
+        use std::io::Write;
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&inbox)?;
+        writeln!(f, "{line}")
+    };
+    write().map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("could not write the inbox: {e}")))?;
+    Ok((StatusCode::CREATED, Json(request)))
+}
 
 #[derive(Deserialize)]
 struct NewTodo {
@@ -47,6 +95,7 @@ async fn main() {
         .route("/todos/{id}/complete", post(complete))
         .route("/mistletoe", get(mistletoe_status))
         .route("/mistletoe/loose", post(loose))
+        .route("/proposals", post(propose))
         .route("/form/todos", post(add_form))
         .with_state(board);
 

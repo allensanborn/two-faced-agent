@@ -535,8 +535,8 @@ mod tests {
     #[test]
     fn scripts_report_exit_code_and_time_out() {
         let home = Path::new(".");
-        let o = sh("echo hi; exit 3", &home, &[], 5);
+        let o = sh("echo hi; exit 3", home, &[], 5);
         assert_eq!((o.code, o.stdout.as_str()), (Some(3), "hi\n"));
-        assert_eq!(sh("sleep 5", &home, &[], 1).code, None, "a task past its timeout is killed");
+        assert_eq!(sh("sleep 5", home, &[], 1).code, None, "a task past its timeout is killed");
     }
 }
