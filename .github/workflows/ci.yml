@@ -13,10 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Same toolchain as local: devbox.json pins rustc and cvc5 (the Lab 2 proofs need it).
-      - uses: jetify-com/devbox-install-action@05e954310554b6122a26b4880d69937f61b1eb2e # v0.16.0
-        with:
-          enable-cache: true
+      # Restore first: devbox's init_hook cargo-installs cedar and dogwood into .tools/cargo.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -25,4 +22,8 @@ jobs:
             .tools/cargo
             target
           key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'devbox.lock') }}
+      # Same toolchain as local: devbox.json pins rustc and cvc5 (the Lab 2 proofs need it).
+      - uses: jetify-com/devbox-install-action@05e954310554b6122a26b4880d69937f61b1eb2e # v0.16.0
+        with:
+          enable-cache: true
       - run: devbox run test
