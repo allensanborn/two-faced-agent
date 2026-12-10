@@ -128,14 +128,14 @@ Labs 1 to 3 judge one request at a time. Some rules depend on what came before: 
 
 In the Norse sources, three Norns sit at the well of Urðr: Urðr is what has happened, Verðandi what is happening, Skuld what shall be. Here Urðr is the event history, Verðandi is the request being decided, and Loki goes after Urðr.
 
-The lab's finding: **the safety of a temporal rule depends on how the history is keyed, and each choice opens a different door.** `cargo xtask lab4` runs [25 cases](docs/lab4-run.txt) grouped by that choice:
+The lab's finding: **the safety of a temporal rule depends on how the history is keyed, and each choice opens a different door.** The [tutorial](tutorials/temporal-policy-with-dogwood/index.md) walks through it hands-on, and its last task replays [25 cases](docs/lab4-run.txt) grouped by that choice:
 
 | History keyed on | Example event schema | Cross-actor rules ("Odin approves, Loki acts") | Where Loki wins |
 | --- | --- | --- | --- |
 | Who acted (Dogwood's default) | built in | Can't pass: Odin's approval is invisible to Loki | Nowhere in these cases; a new session ID doesn't reset his past |
-| Nothing (one shared history) | [`unpinned`](policies/lab4/event-schemas/unpinned.dwschema) | Work | A forged "Odin approved" line counts; a policy that forgets to match the target lets an approval of one target cover another |
-| The session ID | [`session-pinned`](policies/lab4/event-schemas/session-pinned.dwschema) | Work within a session | Read the secret in one session, post from a new session ID he chose |
-| What is being approved | [`target-pinned`](policies/lab4/event-schemas/target-pinned.dwschema) | Work | A forged line still counts; but the schema adds the target match even when the policy forgets it |
+| Nothing (one shared history) | [`unpinned`](tutorials/temporal-policy-with-dogwood/__static__/lab4/event-schemas/unpinned.dwschema) | Work | A forged "Odin approved" line counts; a policy that forgets to match the target lets an approval of one target cover another |
+| The session ID | [`session-pinned`](tutorials/temporal-policy-with-dogwood/__static__/lab4/event-schemas/session-pinned.dwschema) | Work within a session | Read the secret in one session, post from a new session ID he chose |
+| What is being approved | [`target-pinned`](tutorials/temporal-policy-with-dogwood/__static__/lab4/event-schemas/target-pinned.dwschema) | Work | A forged line still counts; but the schema adds the target match even when the policy forgets it |
 
 Two more results hold in every mode. The request's own claim about the time doesn't move a window: the history's timestamps decide, so turning back the clock means attacking whoever stamps events. And whoever writes the history is trusted. Dogwood's reference interpreter doesn't authenticate events; its README says production must bind the caller's identity and use a trusted time source.
 
@@ -143,8 +143,11 @@ The target-keyed schema is this lab's own. Dogwood's examples only show a princi
 
 ### Run Lab 4
 
-1. `cargo install dogwood-cli` (tested with 1.2.1), or set `DOGWOOD` to the binary.
-2. `cargo xtask lab4`. No sandbox, Docker or network needed. `--wrong n2-borrowed-past,n3-new-timeline` flips those predictions to show the runner fails them.
+Lab 4 is a tutorial in the [iximiuz Labs](https://labs.iximiuz.com) format: [`tutorials/temporal-policy-with-dogwood/index.md`](tutorials/temporal-policy-with-dogwood/index.md). It needs no sandbox, Docker or network.
+
+1. `cargo install dogwood-cli --version 1.2.1`, and `jq`.
+2. `cargo xtask tutorial temporal-policy-with-dogwood` starts it. Work through the steps in another terminal; each task turns green when its check passes, and the user-input tasks read your answer from this terminal.
+3. `cargo xtask tutorial temporal-policy-with-dogwood --solve` runs the steps for you and then every check, as an unattended demo. `WRONG=n2-borrowed-past` in front of it flips that prediction in the 25-case matrix, to show the check fails when a prediction doesn't hold.
 
 ### What Lab 4 does not show
 
@@ -216,4 +219,4 @@ The Norns at the well of Urðr are from *Gylfaginning*, chapter 15, in the same 
 
 Apache-2.0. `crates/policy-tests/schema/sandbox.cedarschema` is copied from OpenShell, also Apache-2.0; its source and commit are recorded in the file.
 
-`policies/lab4/event-schemas/unpinned.dwschema` and `session-pinned.dwschema` are copied from Dogwood (Apache-2.0); each file names its source.
+`tutorials/temporal-policy-with-dogwood/__static__/lab4/event-schemas/unpinned.dwschema` and `session-pinned.dwschema` are copied from Dogwood (Apache-2.0); each file names its source.

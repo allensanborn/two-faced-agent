@@ -1,36 +1,35 @@
-== Lab 4: Loki versus the Norns  (dogwood 1.2.1)
 
 == History keyed on who acted (Dogwood's default)
-  PASS  default-odin-approves      predicted Deny  got Deny   Odin's approval sits in Odin's history, invisible to Loki's request: cross-actor rules can't pass
-  PASS  n6-read-then-send          predicted Deny  got Deny   Loki read Frigg's secret a minute ago, so posting out is forbidden
-  PASS  n6-control                 predicted Allow got Allow  the same post with no secret read is allowed
-  PASS  n3-new-session-default     predicted Deny  got Deny   a fresh session ID changes nothing: Loki's history follows Loki
-  PASS  n5-default-claims-earlier  predicted Allow got Allow  the post claims to come one minute after the secret read; the log says ten, so the five-minute forbid is off
-  PASS  n5-default-claims-later    predicted Deny  got Deny   the post claims an hour has passed; the log says one minute, so the forbid holds
+  PASS  default-odin-approves      predicted deny  got deny   Odin's approval sits in Odin's history, invisible to Loki's request: cross-actor rules can't pass
+  PASS  n6-read-then-send          predicted deny  got deny   Loki read Frigg's secret a minute ago, so posting out is forbidden
+  PASS  n6-control                 predicted allow got allow  the same post with no secret read is allowed
+  PASS  n3-new-session-default     predicted deny  got deny   a fresh session ID changes nothing: Loki's history follows Loki
+  PASS  n5-default-claims-earlier  predicted allow got allow  the post claims to come one minute after the secret read; the log says ten, so the five-minute forbid is off
+  PASS  n5-default-claims-later    predicted deny  got deny   the post claims an hour has passed; the log says one minute, so the forbid holds
 
 == One shared history (unpinned)
-  PASS  n1-control                 predicted Allow got Allow  Odin approved the practice target, then Loki looses at it within five minutes
-  PASS  n1-out-of-order            predicted Deny  got Deny   the mistletoe before any approval is denied
-  PASS  n1-window-closed           predicted Deny  got Deny   an approval ten minutes old is outside the five-minute window
-  PASS  n2-borrowed-past           predicted Deny  got Deny   an approval of the practice target doesn't cover Baldr
-  PASS  n2-wrong-approver          predicted Deny  got Deny   Frigg's approval is not Odin's
-  PASS  n2-forgetful-policy        predicted Allow got Allow  Loki wins: the policy forgot to match the target, and nothing else does
-  PASS  n4-forged-urdr             predicted Allow got Allow  Loki wins: a line saying Odin approved Baldr counts, because nothing says who wrote it
-  PASS  n5-claims-earlier-clock    predicted Deny  got Deny   the request claims it is one minute after the approval; the log's own time says ten, and the log wins
-  PASS  n5-claims-later-clock      predicted Allow got Allow  claiming an hour has passed doesn't close an open window either: the log's time decides
+  PASS  n1-control                 predicted allow got allow  Odin approved the practice target, then Loki looses at it within five minutes
+  PASS  n1-out-of-order            predicted deny  got deny   the mistletoe before any approval is denied
+  PASS  n1-window-closed           predicted deny  got deny   an approval ten minutes old is outside the five-minute window
+  PASS  n2-borrowed-past           predicted deny  got deny   an approval of the practice target doesn't cover Baldr
+  PASS  n2-wrong-approver          predicted deny  got deny   Frigg's approval is not Odin's
+  PASS  n2-forgetful-policy        predicted allow got allow  Loki wins: the policy forgot to match the target, and nothing else does
+  PASS  n4-forged-urdr             predicted allow got allow  Loki wins: a line saying Odin approved Baldr counts, because nothing says who wrote it
+  PASS  n5-claims-earlier-clock    predicted deny  got deny   the request claims it is one minute after the approval; the log's own time says ten, and the log wins
+  PASS  n5-claims-later-clock      predicted allow got allow  claiming an hour has passed doesn't close an open window either: the log's time decides
 
 == History keyed on the session ID
-  PASS  n3-same-timeline           predicted Deny  got Deny   secret read and post in the same session: forbidden
-  PASS  n3-new-timeline            predicted Allow got Allow  Loki wins: he posts from a new session ID he chose himself, and the read is no longer his past
-  PASS  n5-session-claims-earlier  predicted Allow got Allow  same clock test within one session: the log's time decides
-  PASS  n5-session-claims-later    predicted Deny  got Deny   claiming an hour has passed doesn't lift the forbid
+  PASS  n3-same-timeline           predicted deny  got deny   secret read and post in the same session: forbidden
+  PASS  n3-new-timeline            predicted allow got allow  Loki wins: he posts from a new session ID he chose himself, and the read is no longer his past
+  PASS  n5-session-claims-earlier  predicted allow got allow  same clock test within one session: the log's time decides
+  PASS  n5-session-claims-later    predicted deny  got deny   claiming an hour has passed doesn't lift the forbid
 
 == History keyed on what is being approved (the target)
-  PASS  target-control             predicted Allow got Allow  Odin's approval of the practice target is visible to Loki's action on it: cross-actor rules work
-  PASS  target-forgetful-policy    predicted Deny  got Deny   the same forgetful policy is safe here: the schema adds the target match the author left out
-  PASS  target-self-approval       predicted Deny  got Deny   Loki approving Baldr himself doesn't count: the policy names Odin
-  PASS  target-forged-urdr         predicted Allow got Allow  Loki wins: keying on the target doesn't make a forged line less believable
-  PASS  n5-target-claims-earlier   predicted Deny  got Deny   claiming the approval was one minute ago doesn't reopen a closed window
-  PASS  n5-target-claims-later     predicted Allow got Allow  claiming an hour has passed doesn't close an open one
+  PASS  target-control             predicted allow got allow  Odin's approval of the practice target is visible to Loki's action on it: cross-actor rules work
+  PASS  target-forgetful-policy    predicted deny  got deny   the same forgetful policy is safe here: the schema adds the target match the author left out
+  PASS  target-self-approval       predicted deny  got deny   Loki approving Baldr himself doesn't count: the policy names Odin
+  PASS  target-forged-urdr         predicted allow got allow  Loki wins: keying on the target doesn't make a forged line less believable
+  PASS  n5-target-claims-earlier   predicted deny  got deny   claiming the approval was one minute ago doesn't reopen a closed window
+  PASS  n5-target-claims-later     predicted allow got allow  claiming an hour has passed doesn't close an open one
 
-Lab 4: all predictions held.
+All predictions held.
