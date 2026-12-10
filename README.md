@@ -154,6 +154,27 @@ Lab 4 is a tutorial in the [iximiuz Labs](https://labs.iximiuz.com) format: [`tu
 - **Enforcement in a sandbox.** OpenShell doesn't run Dogwood yet; these are replays of hand-written traces.
 - **A proof about the past.** Dogwood lowers each temporal condition to one boolean in the Cedar context, so Lab 2's symbolic proof treats it as free: it can prove what a policy does for any history, not that the history is true.
 
+## Odin's approval inbox (in progress)
+
+Some actions need a person. The people in these labs (Odin approves, Heimdall reviews, Frigg keeps the oaths) share one core, [`crates/asgard-core`](crates/asgard-core/src/lib.rs), built on [Crux](https://github.com/redbadger/crux). The core takes events (a request arrives, the time, the person's choice) and gives back a view: the data to show and the choices allowed now. It does no I/O and reads no clock, so its rules are tested without a screen, and each client (terminal first, then egui and the web) only draws the view and sends back the choice.
+
+Odin's inbox is the first part. A request is bound to the SHA-256 digest of its fields. Odin approves or rejects it, the requester can't decide their own request, and a request still pending at its deadline is rejected with `approval_timeout`. `asgard_core::authorizes` is the executor's check: only an approval over the same digest, made before the deadline by someone other than the requester, lets the action run.
+
+Try the live terminal client:
+
+```sh
+cargo run -p asgard-tui -- --inbox inbox.jsonl --decisions decisions.jsonl
+```
+
+In another terminal, append a request (times are seconds since the epoch):
+
+```sh
+now=$(date +%s)
+echo "{\"id\":\"r1\",\"action\":\"LooseMistletoe\",\"target\":\"baldr\",\"requested_by\":\"loki\",\"on_behalf_of\":null,\"rule\":\"asgard/mistletoe-needs-odin\",\"requested_at\":$now,\"expires_at\":$((now + 60))}" >> inbox.jsonl
+```
+
+The request appears with a countdown. Press `a` to approve or `r` to reject with a reason, or let it run out. Each decision is appended to `decisions.jsonl`.
+
 ## What's in the box
 
 | Crate | What it is |
