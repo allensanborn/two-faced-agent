@@ -23,8 +23,17 @@
       "up": "cargo xtask up",
       "down": "cargo xtask down",
       "test": "cargo test --workspace",
-      "lab4": "cargo xtask tutorial temporal-policy-with-dogwood",
-      "lab2": "cargo xtask tutorial proving-cedar-policies"
+      "lab1": [
+        "cargo xtask up",
+        "cargo xtask lab1 --setup",
+        "cargo xtask tutorial 1-cedar-policy-for-an-agent-sandbox"
+      ],
+      "lab2": "cargo xtask tutorial 2-proving-cedar-policies",
+      "lab3": [
+        "cargo xtask lab3 --setup",
+        "cargo xtask tutorial 3-signed-policy-bundles"
+      ],
+      "lab4": "cargo xtask tutorial 4-temporal-policy-with-dogwood"
     }
   }
 }

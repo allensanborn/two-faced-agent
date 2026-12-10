@@ -132,13 +132,16 @@ tasks:
       echo "Restart the policy service with docker restart apf-policy-service-1, and give Docker a minute."
 ---
 
-The labs before this one stop an agent from acting.
+Loki could not break the oaths.
+So he means to rewrite them.
+
+The chapters before this one stop an agent from acting.
 This one asks who may write the rules the agent acts under.
 
 [Agent Policy Fabric](https://github.com/NVIDIA/agent-policy-fabric) (APF) compiles policy into a **signed bundle**: rule files plus a manifest that lists each file's digest and carries a signature.
 Its policy service loads a bundle only after a series of checks, and every OpenShell sandbox is admitted under the bundle the service holds.
 
-You play a forger.
+In this chapter you are Loki, and you are a forger.
 You can write files where the policy service reads bundles, and you hold the token for its reload endpoint.
 You do not have the signing key.
 Each attempt to change the policy without it fails a different check, and the service's audit log says which one.
@@ -148,7 +151,7 @@ Each attempt to change the policy without it fails a different check, and the se
 kind: info
 ---
 This tutorial needs Docker, a clone of [agent-policy-fabric](https://github.com/NVIDIA/agent-policy-fabric) next to this repository with its images built, and an OpenShell development build.
-The repository's README lists the prerequisites under "Run Lab 3".
+The repository's [reference](../../docs/reference.md#run-chapter-3) lists the prerequisites under "Run chapter 3".
 ::
 
 ## Start the lab
@@ -187,7 +190,7 @@ APF is running, and your kit is ready.
 ## Who wrote the rules
 
 APF's policy gateway labels every sandbox it admits with the bundle behind it.
-Lab 3 runs its own OpenShell gateway on `127.0.0.1:8080`.
+This chapter runs its own OpenShell gateway on `127.0.0.1:8080`.
 Create a sandbox there and read its APF annotations:
 
 ```sh
@@ -213,7 +216,7 @@ The sandbox runs revision 1 of `cedar-demo-bundle`, signed by `lab3-signer`.
 
 ## The authority publishes
 
-First, a change made the right way.
+First, a change made the right way, by the one who holds the seal.
 The authority signed revision 2 with its key.
 Publish it:
 
@@ -372,6 +375,7 @@ One record, two reasons: `bundle_expired` and `counter_regression`. APF's verifi
 ## Nothing changed
 
 Six forgeries, six refusals.
+The audit log is Heimdall's account: every attempt is in it, and so is what became of it.
 Check what the service has activated since it started:
 
 ```sh
@@ -428,5 +432,8 @@ cargo xtask lab3 --down
 | 5 | Nothing: a genuine bundle past its expiry | `bundle_expired` |
 | 5b | The same, at an older revision | `bundle_expired` and `counter_regression` |
 
+The oaths held because Loki never had the seal.
 None of this helps against a stolen key: anything signed by `lab3-signer` is accepted.
-The README's "What Lab 3 does not show" lists that and the other limits.
+The [reference](../../docs/reference.md#what-chapter-3-does-not-show)'s "What chapter 3 does not show" lists that and the other limits.
+
+There is one thing left for Loki to reach for, and it is the past: [Loki versus the Norns](../4-temporal-policy-with-dogwood/index.md).

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The learner's steps, for `cargo xtask tutorial temporal-policy-with-dogwood --solve`.
+# The learner's steps, for `cargo xtask tutorial 4-temporal-policy-with-dogwood --solve`.
 set -euo pipefail
 cd "/home/laborant/lab4"
 cp traces/n4-forged-urdr.log "/home/laborant/my-forgery.log"

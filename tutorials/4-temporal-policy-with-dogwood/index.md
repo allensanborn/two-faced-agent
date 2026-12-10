@@ -133,6 +133,7 @@ This tutorial is about the rule in the middle: "the mistletoe may be loosed only
 A policy engine such as [Cedar](https://www.cedarpolicy.com/) judges one request at a time.
 It knows nothing about earlier requests.
 A rule that depends on the past therefore needs an **event history** kept by something outside the engine.
+In Asgard the Norns keep it, at the well of Urðr, and what is written there is believed.
 [Dogwood](https://github.com/dogwood-policy/dogwood) adds temporal conditions such as `formerly within 5m` to Cedar and evaluates them against such a history.
 
 You will replay short event traces against a Dogwood policy and watch three things decide the outcome:
@@ -236,7 +237,8 @@ Odin's approval is now visible to Loki's request, so the request is allowed.
 
 ## Forging Urðr
 
-The Norns keep the well of Urðr, where the past is recorded.
+Loki can't make Odin say yes.
+He can try to make it so that Odin already did.
 With one shared history, anything that can write an event can also write an approval.
 Dogwood's reference interpreter does not check who wrote an event.
 
@@ -349,3 +351,7 @@ Each key closes one door and opens another:
 
 In every mode, the time a request claims does not move a window.
 Whatever records the events and stamps their time is the root of trust, in the same way as a signing key for signed policy.
+
+Loki has now tried the wall, the proof, the seal and the past.
+Each held exactly as far as its keeper was out of his reach.
+Baldr is still standing, and the mistletoe is still growing west of Valhalla.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The learner's steps, for `cargo xtask tutorial cedar-policy-for-an-agent-sandbox --solve`.
+# The learner's steps, for `cargo xtask tutorial 1-cedar-policy-for-an-agent-sandbox --solve`.
 # Needs `cargo xtask up` and `cargo xtask lab1 --setup` first.
 set -euo pipefail
 cd "/home/laborant/lab1"

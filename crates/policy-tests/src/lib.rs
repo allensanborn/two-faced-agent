@@ -129,7 +129,7 @@ mod tests {
     #[test]
     fn the_tutorial_copies_match_the_policies() {
         let read = |p: &str| fs::read_to_string(root().join(p)).unwrap_or_else(|e| panic!("{p}: {e}"));
-        let copy = |f: &str| read(&format!("tutorials/cedar-policy-for-an-agent-sandbox/__static__/lab1/{f}"));
+        let copy = |f: &str| read(&format!("tutorials/1-cedar-policy-for-an-agent-sandbox/__static__/lab1/{f}"));
         for f in ["act1.cedar", "act2.cedar"] {
             assert_eq!(copy(f), read(&format!("policies/lab1/{f}")), "{f} differs from policies/lab1");
         }

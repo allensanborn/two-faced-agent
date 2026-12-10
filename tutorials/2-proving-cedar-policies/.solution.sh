@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The learner's steps, for `cargo xtask tutorial proving-cedar-policies --solve`.
+# The learner's steps, for `cargo xtask tutorial 2-proving-cedar-policies --solve`.
 set -euo pipefail
 cd "/home/laborant/lab2"
 sed 's/when { context.method == "DELETE" || context.method == "PUT" \&\& context.path like "\/admin\/\*" };/when { (context.method == "DELETE" || context.method == "PUT") \&\& context.path like "\/admin\/*" };/' \

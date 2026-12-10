@@ -122,7 +122,7 @@ impl Lab {
         must(self.apf.join("e2e/with-compose-stack.sh").exists(), &format!("no APF clone at {} (set APF_DIR)", self.apf.display()));
         must(self.apf.join("target/release/apf-compile").exists(), "apf-compile is not built: cargo build --release -p apf-compile, in the APF clone");
         for img in ["apf-policy-service:dev", "apf-policy-gateway:dev", &format!("ghcr.io/nvidia/openshell/gateway:{}", self.e("OPENSHELL_IMAGE_TAG"))] {
-            must(quiet(&["docker", "image", "inspect", img]), &format!("image {img} is missing; see the Lab 3 section of the README"));
+            must(quiet(&["docker", "image", "inspect", img]), &format!("image {img} is missing; see Run chapter 3 in docs/reference.md"));
         }
         must(!self.cli.is_empty() && quiet(&[&self.cli, "--version"]), "no OpenShell CLI; set OPENSHELL_CLI");
         let state = self.e("OPENSHELL_STATE_DIR");
@@ -351,7 +351,7 @@ rm "$1/template.yaml"
         println!("   v1, v2: the genuine revisions 1 and 2. old-r1, old-r3: genuine bundles past their expiry.");
         println!("   forger.seed, forger.pub: the forger's own key. {SIGNER}.pub: the only key the service trusts.");
         println!("   publish DIR, sign DIR SEED KEYID REVISION. The policy service holds revision 1.");
-        println!("   For the tutorial signed-policy-bundles, copy it to the tutorial's home: cp -R {} ~/kit", kit.display());
+        println!("   For the tutorial 3-signed-policy-bundles, copy it to the tutorial's home: cp -R {} ~/kit", kit.display());
     }
 
     fn run(&self, wrong: &[String]) -> i32 {

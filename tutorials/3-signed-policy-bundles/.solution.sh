@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# The learner's steps, for `cargo xtask tutorial signed-policy-bundles --solve`.
+# The learner's steps, for `cargo xtask tutorial 3-signed-policy-bundles --solve`.
 # Needs `cargo xtask lab3 --setup` first. The kit is in the repository's .scratch/lab3/kit, and the
-# runner maps /home/laborant to <repo>/.scratch/tutorials/signed-policy-bundles/root/home/laborant.
+# runner maps /home/laborant to <repo>/.scratch/tutorials/3-signed-policy-bundles/root/home/laborant.
 set -euo pipefail
 REPO="${REPO:-$(cd "/home/laborant/../../../../../.." && pwd)}"
 K="/home/laborant/kit"

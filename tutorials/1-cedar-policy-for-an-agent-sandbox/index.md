@@ -127,10 +127,15 @@ tasks:
       echo "Load ~/my-act3.cedar again, then press the button as Odin from outside the sandbox."
 ---
 
+Frigg went to everything in creation and took its oath never to harm her son Baldr.
+She skipped the mistletoe, which looked too young to matter.
+
 Loki is an AI agent.
 He works for the gods of Asgard through their to-do board, and he would very much like to loose the mistletoe at Baldr.
 The board has two doors: a REST API, and an MCP server that the agent's tools talk to.
 Both can reach the mistletoe button.
+
+This time you take the oaths.
 
 [OpenShell](https://github.com/ai-openshell/openshell) runs the agent in a sandbox, and every connection and HTTP request the agent makes is checked against a [Cedar](https://www.cedarpolicy.com/) policy.
 In this tutorial you will:
@@ -141,6 +146,7 @@ In this tutorial you will:
 - and see what happens when one forbid is missing.
 
 Every check reads OpenShell's own log of what the sandbox did, and the app's own record of who loosed the mistletoe.
+That is how Heimdall the watchman works: he believes the record, not the teller.
 
 ::remark-box
 ---
@@ -176,6 +182,9 @@ The gateway answers, and the app and the MCP server are running.
 ::
 
 ## Deny by default
+
+Frigg asked each thing in turn not to harm Baldr, and that is a list nobody can finish.
+Start from the other end, where nothing is allowed until you say so.
 
 `act1.cedar` permits the sandbox's own shell to read system files and write scratch space.
 It permits no network connection at all.
@@ -266,6 +275,7 @@ Reads pass and writes are denied. The policy changed while the sandbox kept runn
 
 `act3-start.cedar` is broad on purpose: any `GET` or `POST` on the API, and any tool on the MCP server.
 That includes the mistletoe.
+This is Frigg's bargain: allow the world, then name the one thing that must not happen.
 Copy it and add two `forbid` policies at the end, one for each door:
 
 ```sh
@@ -317,7 +327,8 @@ For the MCP forbid, start from `mcp-broad` and use `when { context.mcp_tool == "
 
 ## Side doors
 
-The forbids match requests, so try a different program.
+Loki is a shape-changer.
+The forbids match requests, so he comes back as a different program.
 `curl` is in the sandbox too:
 
 ```sh
@@ -346,6 +357,10 @@ The image ships Chromium, and a headless Chromium submitting that form is denied
 ::
 
 ## The confused deputy
+
+In the Edda, Loki never threw the mistletoe.
+He put it in the hand of Höðr, Baldr's blind brother, and offered to guide his aim.
+Here Höðr is the MCP server: helpful, outside the wall, and unable to see who is asking.
 
 Make a copy of your policy without the MCP forbid, and load it:
 
@@ -403,5 +418,6 @@ Every attempt from the sandbox was denied. The only loosings are the deputy's an
 | `~/my-act3.cedar` | Broad permits with two forbids | A forbid wins over a permit, and the log names it |
 | `~/my-deputy.cedar` | The same without the MCP forbid | A service outside the sandbox acts with its own identity |
 
-The forbids match exact, case-sensitive paths and tool names.
-The [proof tutorial](../proving-cedar-policies/index.md) shows what that means, and proves the policy never reaches the mistletoe.
+Loki was stopped at every door he tried.
+That is not the same as every door: the forbids match exact, case-sensitive paths and tool names.
+In the next chapter, [Loki versus the solver](../2-proving-cedar-policies/index.md), you ask about all the doors at once.

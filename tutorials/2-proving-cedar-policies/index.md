@@ -139,7 +139,10 @@ tasks:
       echo "Run never-matches on each of the three s15 files and look for VERIFIED."
 ---
 
-In the [Mistletoe Proof](../../README.md#lab-1-the-mistletoe-proof) lab, Loki is denied every route to the mistletoe that the lab tried.
+Frigg asked everything she could think of.
+The mistletoe was the thing she didn't think of.
+
+In the [Mistletoe Proof](../../docs/reference.md#chapter-1-the-mistletoe-proof) lab, Loki is denied every route to the mistletoe that the lab tried.
 That is a test, and a test only covers the requests someone thought of.
 This tutorial asks a stronger question: is there **any** request the policy allows that reaches the mistletoe?
 
@@ -220,7 +223,7 @@ Proven: no request that `act3.cedar` allows reaches the mistletoe, whatever its 
 
 ## Let the solver find the deputy
 
-In Act 5a of the Mistletoe Proof, the MCP forbid was removed and the MCP server loosed the mistletoe on Loki's behalf.
+In Act 5a of the Mistletoe Proof, the MCP forbid was removed and the MCP server, this story's Höðr, loosed the mistletoe on Loki's behalf.
 That policy is `act5-deputy.cedar`.
 Ask the same question about it:
 
@@ -254,6 +257,9 @@ Those are safe in this lab only because the app and the MCP server match routes 
 ::
 
 ## A refactor that changes meaning
+
+Not every gap is left by forgetting.
+Some are made by tidying, and the next four policies each hide a mistletoe of their own.
 
 `s5-original.cedar` allows every `GET`, and anything outside `/admin`.
 Someone tidied it into a broad permit and a forbid for `/admin`: `s5-split.cedar`.
@@ -394,3 +400,6 @@ Deleting `read-todos` would change nothing.
 
 A proof covers every request, and it is only as good as the claim you wrote down.
 The ceiling here is exact and case-sensitive, so it says nothing about a route that differs only in case.
+
+A proof is an oath about the rules as they are written.
+So Loki's next question is who gets to write them: [Loki versus the seal](../3-signed-policy-bundles/index.md).
