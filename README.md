@@ -30,11 +30,11 @@ Every policy is reloaded into the same running sandbox with `openshell policy se
 
 ## Run it
 
-You need Docker, a Rust toolchain, and the OpenShell development build. Cedar policies are available only in development builds.
+You need Docker and a Rust toolchain. Cedar policies are available only in OpenShell development builds, and `cargo xtask up` provides one.
 
-[Devbox](https://www.jetify.com/devbox) supplies the other tools at pinned versions. Run `devbox shell` in this directory to get Rust 1.98.1, jq, cvc5 1.3.1 and Dogwood 1.2.1. Dogwood is built into the git-ignored `.tools/cargo` the first time. Docker and the OpenShell development build are not part of it. `devbox run test` runs every test, and `devbox run lab4` starts Lab 4.
+[Devbox](https://www.jetify.com/devbox) supplies the other tools at pinned versions. Run `devbox shell` in this directory to get Rust 1.98.1, jq, cvc5 1.3.1 and Dogwood 1.2.1. Dogwood is built into the git-ignored `.tools/cargo` the first time. Docker is not part of it. `devbox run test` runs every test, and `devbox run lab4` starts Lab 4.
 
-1. Install the OpenShell development build and start a local gateway: see [OpenShell's installation guide](https://docs.nvidia.com/openshell/about/installation) and set `OPENSHELL_VERSION=dev`. Check with `openshell status`.
+1. `cargo xtask up` downloads OpenShell's rolling `dev` build (CLI, gateway, Docker driver) into the git-ignored `.tools/openshell`, checks each archive against the release's checksum file, starts a local gateway on `127.0.0.1:17670` and registers it. The CLI's registration stays in `.tools/openshell/config`, so nothing under `~/.config` changes. Every `cargo xtask` command, and `devbox shell`, puts that `openshell` first on PATH. `cargo xtask down` stops the gateway; the next `up` starts it again without downloading. To take a newer dev build, delete `.tools/openshell` and run `up`. The labs were last run on `0.1.13-dev.24`.
 2. `cargo test -p policy-tests` validates every policy against OpenShell's Cedar schema, offline. `openshell policy lint` reads YAML only, so this is the quickest way to catch a Cedar mistake.
 3. `cargo xtask lab1` builds one image, starts `asgard-todo` and `asgard-mcp` on a Docker network (`172.30.0.0/24`), creates the sandbox `loki`, and runs the acts. It exits non-zero if any prediction fails.
 4. Optional: `cargo xtask lab1 --with-model` adds Act 3m. It needs [Ollama](https://ollama.com) on the host with `qwen3.5:4b` pulled (`LOKI_MODEL` picks another). The model server stays on the host's loopback; a small `alpine/socat` container on the lab network forwards to it, so the sandbox reaches the model through a Cedar permit like any other route.

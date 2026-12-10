@@ -1,3 +1,4 @@
+//! cargo xtask up | down
 //! cargo xtask lab1 [--with-model] [--clean]
 //! cargo xtask act4
 //!
@@ -9,6 +10,7 @@
 //! the mistletoe must match the steps that were allowed.
 
 mod act7;
+mod gateway;
 mod lab3;
 mod tutorial;
 
@@ -140,8 +142,11 @@ const ACTS: &[Act] = &[
 ];
 
 fn main() {
+    gateway::use_local();
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+        ["up"] => std::process::exit(gateway::up()),
+        ["down"] => std::process::exit(gateway::down()),
         ["lab1"] => std::process::exit(lab1(false)),
         ["lab1", "--with-model"] => std::process::exit(lab1(true)),
         ["act4"] => std::process::exit(act4()),
@@ -150,7 +155,7 @@ fn main() {
         ["lab3", rest @ ..] => std::process::exit(lab3::run(rest)),
         ["tutorial", rest @ ..] => std::process::exit(tutorial::run(rest)),
         _ => {
-            eprintln!("usage: cargo xtask lab1 [--with-model] [--clean] | act4 | lab3 [--keep] [--wrong F1,F4] [--down] | act7 | tutorial <slug> [--solve] [--input TASK=VALUE]");
+            eprintln!("usage: cargo xtask up | down | lab1 [--with-model] [--clean] | act4 | lab3 [--keep] [--wrong F1,F4] [--down] | act7 | tutorial <slug> [--solve] [--input TASK=VALUE]");
             std::process::exit(2);
         }
     }
@@ -494,7 +499,7 @@ fn clean_services() {
 
 fn preflight() {
     must(quiet(&["docker", "version"]), "docker is not reachable");
-    must(quiet(&["openshell", "status"]), "no OpenShell gateway reachable; start one and register it (see README)");
+    must(quiet(&["openshell", "status"]), "no OpenShell gateway reachable; run `cargo xtask up`");
     let v = capture(&["openshell", "--version"]);
     must(v.contains("-dev"), &format!("Cedar policies need an OpenShell development build; found: {}", v.trim()));
 }

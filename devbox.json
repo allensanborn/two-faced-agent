@@ -14,10 +14,13 @@
   "shell": {
     "init_hook": [
       "export PATH=\"$PWD/.tools/cargo/bin:$PATH\"",
+      "export PATH=\"$PWD/.tools/openshell/bin:$PATH\"",
       "export CVC5=\"$(command -v cvc5)\"",
       "command -v dogwood >/dev/null || cargo install --locked dogwood-cli --version 1.2.1"
     ],
     "scripts": {
+      "up": "cargo xtask up",
+      "down": "cargo xtask down",
       "test": "cargo test --workspace",
       "lab4": "cargo xtask tutorial temporal-policy-with-dogwood"
     }
