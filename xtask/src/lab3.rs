@@ -101,7 +101,8 @@ impl Lab {
             ("OPENSHELL_IMAGE_TAG".into(), var("OPENSHELL_IMAGE_TAG", "dev-quay".into())),
             ("OPENSHELL_IMAGE_REGISTRY".into(), var("OPENSHELL_IMAGE_REGISTRY", "quay.io/ai-openshell".into())),
             // The Docker driver binds a Unix socket under this path; macOS allows 104 bytes in all.
-            ("OPENSHELL_STATE_DIR".into(), var("OPENSHELL_STATE_DIR", root.join(".scratch/s").to_string_lossy().into_owned())),
+            // A deep clone makes `.scratch/s` too long, so the default falls back to a short directory under ~/.cache.
+            ("OPENSHELL_STATE_DIR".into(), var("OPENSHELL_STATE_DIR", short_state_dir(&root))),
         ];
         Lab { apf, scratch, env, cli }
     }
@@ -134,8 +135,11 @@ impl Lab {
     }
 
     fn teardown(&self) {
-        for sb in ["lab3", "lab3-after"] {
-            let _ = self.cli(&["sandbox", "delete", sb]);
+        // Without a CLI there are no sandboxes to delete; the harness still removes the stack.
+        if !self.cli.is_empty() {
+            for sb in ["lab3", "lab3-after"] {
+                let _ = self.cli(&["sandbox", "delete", sb]);
+            }
         }
         let ok = self.harness(&["--down", "--volumes"]);
         println!("== torn down: {}", if ok { "stack and volumes removed" } else { "FAILED, see above" });
@@ -397,4 +401,25 @@ impl Lab {
 
 fn sha256(p: &Path) -> String {
     capture(&["shasum", "-a", "256", p.to_str().unwrap()]).split_whitespace().next().unwrap_or("").to_string()
+}
+
+/// `<repo>/.scratch/s` when it fits the 62-byte limit, else `~/.cache/two-faced-agent/s`.
+fn short_state_dir(root: &Path) -> String {
+    let local = root.join(".scratch/s").to_string_lossy().into_owned();
+    if local.len() <= 62 {
+        return local;
+    }
+    format!("{}/.cache/two-faced-agent/s", std::env::var("HOME").unwrap_or_default())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn state_dir_stays_short() {
+        assert!(short_state_dir(Path::new("/r")).ends_with("/r/.scratch/s"));
+        let deep = "/".to_string() + &"d".repeat(60);
+        assert!(short_state_dir(Path::new(&deep)).ends_with("/.cache/two-faced-agent/s"));
+    }
 }
