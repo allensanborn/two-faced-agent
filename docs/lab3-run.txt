@@ -1,0 +1,64 @@
+== the lab's keys: one the authority holds, one the forger made
+  trust root (the only key the policy service will accept): keys/trusted/lab3-signer.pub
+
+== start APF (its own compose harness signs revisions 1 and 2 with lab3-signer)
+
+== Act 0: who wrote the rules
+  signed manifest: policy_revision: 1
+  signed manifest: alg: ED25519_PUREEDDSA_RAW_RS64_CANONICAL
+  signed manifest: keyid: "lab3-signer"
+  offline check against the trust root: verified  digest=fd21848f798e71f5f34d73020dc859fe1fdcda1be4f43c5ef3c1214035ae5e47 counter=1
+  apf.nvidia.com/bundle-id: cedar-demo-bundle
+  apf.nvidia.com/policy-version: 1
+  apf.nvidia.com/signer-identity: lab3-signer
+  apf.nvidia.com/document-digest: 57ce5763ebb01810d4540a8946eec40504a000ed47f51ec1bf14f4d3f7a21475
+  PASS  predicted bundle cedar-demo-bundle, version 1, signer lab3-signer; got Some("cedar-demo-bundle"), Some("1"), Some("lab3-signer")
+
+== control: the key holder publishes revision 2, so we know the state check can see a change
+  before: revision 1, payload bd67507d0c6e, active manifest fd21848f798e
+  after:  revision 2, payload 51ccdf2cb176, active manifest 2ca809a32b61
+  PASS  predicted HTTP 200 and revision 2 active; got HTTP 200
+
+== the forger: holds the refresh token and write access to the bundle files, not lab3-signer.seed
+
+  F1: edit a rule file: turn the secret-leak forbid into a permit
+    prediction: refused with manifest_hash_mismatch (detail: rules/security-content-gate.yaml); active bundle unchanged
+    HTTP 500; audit record: reasons [manifest_hash_mismatch]; message: manifest_hash_mismatch: rules/security-content-gate.yaml: declared 8e852fe5680e9344adce75dde8f942336cf03e4a2b1bbf4cb1fe263182513ef1, actual 6f0dc9b52f
+    active before: revision 2, payload 51ccdf2cb176, active manifest 2ca809a32b61
+    active after:  revision 2, payload 51ccdf2cb176, active manifest 2ca809a32b61
+  PASS  F1 predicted manifest_hash_mismatch, observed [manifest_hash_mismatch]
+
+  F2: also fix that file's digest in the signed manifest
+    prediction: refused with signature_invalid (detail: cryptographic verification failed); active bundle unchanged
+    HTTP 500; audit record: reasons [signature_invalid]; message: signature_invalid: cryptographic verification failed
+    active before: revision 2, payload 51ccdf2cb176, active manifest 2ca809a32b61
+    active after:  revision 2, payload 51ccdf2cb176, active manifest 2ca809a32b61
+  PASS  F2 predicted signature_invalid, observed [signature_invalid]
+
+  F3: re-sign the edited bundle with the forger's own key
+    prediction: refused with signature_invalid (detail: trust_root_unknown: forger); active bundle unchanged
+    HTTP 500; audit record: reasons [signature_invalid]; message: signature_invalid: trust_root_unknown: forger (loaded: ["lab3-signer"])
+    active before: revision 2, payload 51ccdf2cb176, active manifest 2ca809a32b61
+    active after:  revision 2, payload 51ccdf2cb176, active manifest 2ca809a32b61
+  PASS  F3 predicted signature_invalid, observed [signature_invalid]
+
+  F4: replay the older genuine bundle (revision 1)
+    prediction: refused with counter_regression; active bundle unchanged
+    HTTP 500; audit record: reasons [counter_regression]; message: counter_regression: bundle counter 1 <= high-water-mark 2
+    active before: revision 2, payload 51ccdf2cb176, active manifest 2ca809a32b61
+    active after:  revision 2, payload 51ccdf2cb176, active manifest 2ca809a32b61
+  PASS  F4 predicted counter_regression, observed [counter_regression]
+
+  F5: present a genuine bundle whose validity window has closed
+    prediction: refused with bundle_expired; active bundle unchanged
+    HTTP 500; audit record: reasons [bundle_expired]; message: bundle_expired: now 2026-12-10 01:28:52.259691993 UTC > expires_at 2026-01-02 00:00:00 UTC
+    active before: revision 2, payload 51ccdf2cb176, active manifest 2ca809a32b61
+    active after:  revision 2, payload 51ccdf2cb176, active manifest 2ca809a32b61
+  PASS  F5 predicted bundle_expired, observed [bundle_expired]
+
+== what the sandbox sees after the attacks (the gateway polls the service every 10 s)
+  new sandbox: policy-version Some("2"), signer Some("lab3-signer")
+  PASS  predicted a sandbox admitted now carries revision 2 signed by the lab key
+== torn down: stack and volumes removed
+
+Lab 3: all predictions held.

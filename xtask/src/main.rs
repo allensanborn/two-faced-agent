@@ -7,6 +7,8 @@
 //! when the sandbox's own log records it, and the app's own record of who loosed
 //! the mistletoe must match the steps that were allowed.
 
+mod lab3;
+
 use std::process::{Command, Stdio};
 
 use serde_json::Value;
@@ -120,8 +122,9 @@ fn main() {
         ["lab1"] => std::process::exit(lab1(false)),
         ["lab1", "--with-model"] => std::process::exit(lab1(true)),
         ["lab1", "--clean"] => clean(),
+        ["lab3", rest @ ..] => std::process::exit(lab3::run(rest)),
         _ => {
-            eprintln!("usage: cargo xtask lab1 [--with-model] [--clean]");
+            eprintln!("usage: cargo xtask lab1 [--with-model] [--clean] | lab3 [--keep] [--down]");
             std::process::exit(2);
         }
     }
