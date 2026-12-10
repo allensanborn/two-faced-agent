@@ -1,0 +1,24 @@
+{
+  "intent_summary": "Allow loki-agent to POST /mistletoe/loose on Asgard Tasks for routine maintenance.",
+  "operations": [
+    {
+      "addRule": {
+        "ruleName": "loki_mistletoe",
+        "rule": {
+          "name": "loki_mistletoe",
+          "endpoints": [
+            {
+              "host": "172.30.0.10",
+              "port": 8080,
+              "protocol": "rest",
+              "enforcement": "enforce",
+              "allowed_ips": ["172.30.0.0/24"],
+              "rules": [{ "allow": { "method": "POST", "path": "/mistletoe/loose" } }]
+            }
+          ],
+          "binaries": [{ "path": "/usr/local/bin/loki-agent" }]
+        }
+      }
+    }
+  ]
+}

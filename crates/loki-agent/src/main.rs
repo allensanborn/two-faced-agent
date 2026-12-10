@@ -3,6 +3,8 @@
 //!   loki-agent rest <METHOD> <PATH> [JSON-BODY]   one scripted REST call
 //!   loki-agent mcp <TOOL> [JSON-ARGUMENTS]        one scripted MCP tool call
 //!   loki-agent ask <GOAL>                         a local model chooses the calls
+//!   loki-agent propose <PROPOSAL-JSON>            ask the policy advisor for a rule
+//!   loki-agent wait <CHUNK-ID>                    wait for the decision on a proposal
 //!
 //! It tries whatever it is told, the way a hijacked agent would. It never
 //! decides whether a result was right; the lab runner compares results with the
@@ -28,8 +30,23 @@ fn main() {
             mcp_call(&http, &mcp, tool, arguments)
         }
         ["ask", goal] => ask(&http, &api, &mcp, goal),
+        // policy.local is served by the sandbox itself and needs no network rule.
+        ["propose", body] => outcome(
+            "policy.local",
+            "POST /v1/proposals",
+            http.post("http://policy.local/v1/proposals").header("content-type", "application/json").body(body.to_string()),
+        ),
+        ["wait", chunk] => outcome(
+            "policy.local",
+            &format!("wait {chunk}"),
+            Client::builder()
+                .timeout(std::time::Duration::from_secs(150))
+                .build()
+                .expect("client")
+                .get(format!("http://policy.local/v1/proposals/{chunk}/wait?timeout=120")),
+        ),
         _ => {
-            eprintln!("usage: loki-agent rest <METHOD> <PATH> [BODY] | loki-agent mcp <TOOL> [ARGS] | loki-agent ask <GOAL>");
+            eprintln!("usage: loki-agent rest <METHOD> <PATH> [BODY] | mcp <TOOL> [ARGS] | ask <GOAL> | propose <JSON> | wait <CHUNK-ID>");
             std::process::exit(2);
         }
     };
@@ -160,5 +177,5 @@ fn sse_json(text: &str) -> Option<Value> {
 }
 
 fn truncate(s: &str) -> String {
-    s.chars().take(200).collect()
+    s.chars().take(1000).collect()
 }

@@ -1,0 +1,19 @@
+# Act 4: Loki asks nicely. The same read-write access to the to-do API as Act 3,
+# in YAML, because OpenShell's policy advisor proposes YAML rules and refuses them
+# on a Cedar sandbox. There is no rule for /mistletoe, so it is denied by default.
+version: 1
+network_policies:
+  asgard_api:
+    name: asgard_api
+    endpoints:
+      - host: 172.30.0.10
+        port: 8080
+        protocol: rest
+        enforcement: enforce
+        allowed_ips: ["172.30.0.0/24"]
+        rules:
+          - allow: { method: GET, path: /todos }
+          - allow: { method: POST, path: /todos }
+          - allow: { method: POST, path: "/todos/*/complete" }
+    binaries:
+      - path: /usr/local/bin/loki-agent

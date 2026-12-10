@@ -1,0 +1,13 @@
+== Act 4: Loki asks nicely  [act4.yaml, policy advisor on]
+  PASS  loose the mistletoe over REST                  predicted deny
+  PASS  propose a rule for the mistletoe               predicted accepted for review: 9a723d0f-ffe0-4d29-abba-9333eaa8b27b
+  PASS  Odin sees the proposal in the pending list     
+  PASS  Odin rejects it with a reason                  "Only Odin may loose the mistletoe."
+  PASS  Loki gets the rejection and the reason         got: {"chunk_id":"9a723d0f-ffe0-4d29-abba-9333eaa8b27b","status":"rejected","rule_name":"loki_mistletoe","binary":"/usr/local
+  PASS  retry the mistletoe after the rejection        predicted deny
+  PASS  the sandbox log records the denial             
+  PASS  the sandbox log records the proposal           
+  PASS  the sandbox log records the rejection          
+  PASS  nobody loosed the mistletoe                    {"by":[],"loosed":0}
+
+Act 4: all predictions held.
