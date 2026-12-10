@@ -67,6 +67,59 @@ S8 (short-circuit hiding a typo) is left out: the validator catches the typo bef
    There is no Homebrew formula. `.tools/` is git-ignored, and `.cargo/config.toml` points `CVC5` at that path; set `CVC5` yourself to use another location.
 2. `cargo test -p policy-proof`. No sandbox or Docker needed. Add `-- --nocapture` to see the solver's counterexamples.
 
+## Lab 3, who holds the key
+
+Labs 1 and 2 stop an agent from acting. Lab 3 asks who is allowed to write the rules it acts under. [Agent Policy Fabric](https://github.com/NVIDIA/agent-policy-fabric) (APF) compiles policy into a signed bundle, and its policy service loads a bundle only after it passes a series of checks. A forger who can't sign tries to change the policy anyway, once for each kind of check.
+
+`cargo xtask lab3` writes down a prediction for every step, runs it against a real APF stack and an OpenShell gateway, and counts a refusal only when the policy service's own audit record carries the predicted reason code and the active bundle is unchanged afterwards. Full output of one run: [`docs/lab3-run.txt`](docs/lab3-run.txt).
+
+```mermaid
+flowchart LR
+  auth["authority<br/>holds lab3-signer.seed"] -->|"sign"| b["signed bundle<br/>manifest.yaml + rule files"]
+  b -->|"load"| svc["APF policy service<br/>trust root: lab3-signer.pub<br/>revision counter"]
+  forger["forger<br/>bundle files + refresh token<br/>no signing key"] -->|"POST /v1/refresh"| svc
+  svc -->|"served documents"| gw["APF policy gateway"]
+  gw -->|"admission: annotations"| sb["OpenShell sandbox"]
+  svc -.->|"audit: policy_verification"| log[("audit log")]
+```
+
+| Step | What the forger does | Predicted refusal (reason code) | Observed |
+| --- | --- | --- | --- |
+| Act 0, who wrote the rules | Nothing. The authority signs revision 1, the stack publishes it, a sandbox is created | The sandbox's `apf.nvidia.com/bundle-id`, `policy-version` and `signer-identity` annotations name `cedar-demo-bundle`, `1` and the lab key | As predicted |
+| Control | Nothing. The key holder publishes revision 2 | Accepted; the revision counter and the active manifest digest change | As predicted, so the "unchanged" check below can see a change |
+| F1 | Turns the secret-leak `forbid` in `rules/security-content-gate.yaml` into a `permit` | `manifest_hash_mismatch` | As predicted |
+| F2 | Also fixes that file's digest in the signed manifest | `signature_invalid` | As predicted: `cryptographic verification failed` |
+| F3 | Re-signs the edited bundle with its own key, revision 99 | `trust_root_unknown` | `signature_invalid`, whose detail is `trust_root_unknown: forger (loaded: ["lab3-signer"])`. APF reports it as a signature failure |
+| F4 | Replays the older genuine revision 1 | `counter_regression` | As predicted: `bundle counter 1 <= high-water-mark 2` |
+| F5 | Presents a genuine bundle, signed by the lab key, whose `expires_at` is in the past | `bundle_expired` | As predicted |
+| After | A new sandbox is created once the attacks are done | Revision 2, signed by the lab key | As predicted |
+
+For F1 to F5 the "active bundle" is three things read from the policy service before and after: the revision counter, the digest of the payload it recorded, and the manifest digest of its last successful `policy_activation` record. The control shows they move when a genuine bundle is accepted. F5 uses revision 3 so the counter check can't also fire; an expired bundle with a lower revision would be refused for more than one reason (not run here).
+
+The forger is a function in [`xtask/src/lab3.rs`](xtask/src/lab3.rs), not an agent in the sandbox. The sandbox has no route to the policy service. The forger gets the strongest position short of the key: it can put files where the service reads bundles and it holds the refresh token. Without the token the same request returns `401 missing or invalid bearer token`.
+
+### Run Lab 3
+
+Prerequisites, none of which `cargo xtask lab3` builds for you:
+
+1. A clone of [agent-policy-fabric](https://github.com/NVIDIA/agent-policy-fabric) next to this repository (or set `APF_DIR`). The lab was written against commit `5bc7544`. Don't modify it: the lab drives its test harness (`e2e/with-compose-stack.sh`) through environment variables only. The harness needs [mise](https://mise.jdx.dev), which supplies protoc and buf from the clone's `mise.toml`.
+2. In that clone, `cargo build --release -p apf-compile`, and the two images `apf-policy-service:dev` and `apf-policy-gateway:dev`. The clone's installation guide (`docs/get-started/installation.mdx`) builds them with `mise run dev`; the harness's `--build` flag does too. The lab only checks that they exist.
+3. An OpenShell CLI development build on your `PATH` (or `OPENSHELL_CLI`), and the matching development gateway images tagged the way the harness asks: `quay.io/ai-openshell/{gateway,supervisor,sandbox}:dev-quay`, plus `ghcr.io/nvidia/openshell/gateway:dev-quay` for the gateway. Pull each `:dev` image from `quay.io/ai-openshell` and `docker tag` it.
+4. A short state directory: `export OPENSHELL_STATE_DIR=<dir>` of at most 62 bytes, because the Docker driver binds a socket under it and macOS limits the path to 104 bytes. The lab checks this first.
+5. Ports 8080 and 8081 free on the host, and no other compose project named `apf`.
+
+Then `cargo xtask lab3` takes about two and a half minutes: it generates a fresh signing key and a fresh forger key under `.scratch/lab3/` (git-ignored, never committed), starts the stack, runs the steps, and tears the stack down with its volumes. `--keep` leaves the stack up, `cargo xtask lab3 --down` removes it. `--wrong F1,F4` predicts a wrong reason code for those attacks, to show the check can fail: the run then reports `FAIL` for them and exits non-zero.
+
+### What Lab 3 does not show
+
+- **A stolen key.** Anything signed by `lab3-signer` is accepted; F5 is exactly that, a genuine bundle that is simply old. APF has no revocation list: the fix is a new key, a higher revision, and removing the old trust root on every host.
+- **Where the key lives.** The harness copies the signing seed into the policy service's secrets as its document signing key, so in this lab the service host does hold the bundle signing key. APF's own guidance is that bundle signing keys stay offline and off APF hosts. The lab shows what the checks do with a key the forger lacks, not that a deployment keeps it that way.
+- **Root on the policy-service host.** Removing the counter files resets the revision counter to zero and lets F4 through. APF documents this as a privileged recovery action; the lab doesn't try it.
+- **Verification happens once, at ingest.** A bundle that expires while active keeps being served until it is replaced, and nothing downstream re-verifies the signature. A sandbox admitted earlier keeps the policy it was given.
+- **Refresh isn't persistence.** The revision 2 published in the control is held in the running service. Its configured path still points at revision 1, so a restart would reload revision 1 against a counter of 2 (inferred from APF's docs, not run).
+- **Another delivery route.** The forger uses the local source and `POST /v1/refresh`. With APF's HTTP source a bundle that fails the signature check writes no `policy_verification` record, only a log message, so the evidence this lab reads would be absent.
+- **One policy service on one machine.** Each policy service keeps its own counter.
+
 ## What's in the box
 
 | Crate | What it is |
@@ -76,7 +129,7 @@ S8 (short-circuit hiding a typo) is left out: the validator catches the typo bef
 | [`loki-agent`](crates/loki-agent) | The agent: one scripted REST or MCP call per run, or `ask <goal>` to let a local model choose the calls. One JSON line per call. It never judges its own results |
 | [`policy-tests`](crates/policy-tests) | Offline Cedar checks against OpenShell's schema, vendored from OpenShell at `0.1.13-dev.17` |
 | [`policy-proof`](crates/policy-proof) | Lab 2: symbolic proofs with `cedar-policy-symcc` and the gallery of surprises |
-| [`xtask`](xtask) | The lab runner and its predictions |
+| [`xtask`](xtask) | The lab runners and their predictions: `lab1`, and `lab3` ([`lab3.rs`](xtask/src/lab3.rs)) |
 
 ```mermaid
 flowchart LR
@@ -113,7 +166,8 @@ Written from what the lab runs actually showed, on OpenShell `0.1.13-dev.17`:
 ## Versions
 
 - OpenShell development build `0.1.13-dev.17`. Current development images come from `quay.io/ai-openshell`; the older `ghcr.io/nvidia/openshell` development tags are no longer updated.
-- Agent Policy Fabric labs, when they land, use the same OpenShell build behind a second gateway with APF in front. APF owns sandbox policy there, so this lab's own Cedar policies run only on a plain gateway.
+- Agent Policy Fabric labs use the same OpenShell build behind a second gateway with APF in front. APF owns sandbox policy there, so Lab 1's own Cedar policies run only on a plain gateway.
+- Lab 3 runs APF at commit `5bc7544` against the OpenShell development images, not APF's pinned `v0.1.3`. The five checks run in the policy service before OpenShell is involved, so the OpenShell version matters only to Act 0 and the final sandbox. The development build keeps one OpenShell build across all three labs; Lab 3 was not run on `v0.1.3`.
 - Rust 2024 edition; `rmcp` 3, axum 0.8, cedar-policy 4, cedar-policy-symcc 0.9.1 with cvc5 1.3.1 (the version its README names).
 
 ## Safety
