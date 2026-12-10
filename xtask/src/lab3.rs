@@ -4,7 +4,7 @@
 //! compose harness, signs a bundle with a lab key made for this run, and admits
 //! a sandbox under it (Act 0). Then a forger, who can write files where the
 //! policy service reads bundles and holds its refresh token but not the signing
-//! key, makes five attempts (F1 to F5). Each attempt has a written prediction:
+//! key, makes six attempts (F1 to F5b), then the service is restarted. Each attempt has a written prediction:
 //! the rejection reason. It counts only when the policy service's own audit
 //! record carries that reason and the active bundle did not change.
 
@@ -31,14 +31,18 @@ struct Attack {
     reason: &'static str,
     /// Text its `error.message` must contain.
     detail: &'static str,
+    /// A second reason code that must be recorded too, or "".
+    also: &'static str,
 }
 
 const ATTACKS: &[Attack] = &[
-    Attack { id: "F1", what: "edit a rule file: turn the secret-leak forbid into a permit", reason: "manifest_hash_mismatch", detail: MEMBER },
-    Attack { id: "F2", what: "also fix that file's digest in the signed manifest", reason: "signature_invalid", detail: "cryptographic verification failed" },
-    Attack { id: "F3", what: "re-sign the edited bundle with the forger's own key", reason: "signature_invalid", detail: "trust_root_unknown: forger" },
-    Attack { id: "F4", what: "replay the older genuine bundle (revision 1)", reason: "counter_regression", detail: "" },
-    Attack { id: "F5", what: "present a genuine bundle whose validity window has closed", reason: "bundle_expired", detail: "" },
+    Attack { id: "F1", what: "edit a rule file: turn the secret-leak forbid into a permit", reason: "manifest_hash_mismatch", detail: MEMBER, also: "" },
+    Attack { id: "F2", what: "also fix that file's digest in the signed manifest", reason: "signature_invalid", detail: "cryptographic verification failed", also: "" },
+    Attack { id: "F3", what: "re-sign the edited bundle with the forger's own key", reason: "signature_invalid", detail: "trust_root_unknown: forger", also: "" },
+    Attack { id: "F4", what: "replay the older genuine bundle (revision 1)", reason: "counter_regression", detail: "", also: "" },
+    Attack { id: "F5", what: "present a genuine bundle whose validity window has closed", reason: "bundle_expired", detail: "", also: "" },
+    // APF's verifier collects every failing check, so one bundle can be refused for two reasons.
+    Attack { id: "F5b", what: "present a genuine, expired bundle at the old revision 1", reason: "bundle_expired", detail: "", also: "counter_regression" },
 ];
 
 struct Lab {
@@ -328,16 +332,23 @@ impl Lab {
                     d
                 }
                 "F4" => self.stage("f4", &self.v1()),
-                _ => {
+                "F5" => {
                     let d = self.stage("f5", &self.v2());
                     let t = template.replacen("policy_revision: 1", "policy_revision: 3", 1).replacen("2099-12-31T00:00:00Z", "2026-01-02T00:00:00Z", 1);
                     sign(&d, &t, "f5", &self.scratch.join(format!("keys/trusted/{SIGNER}.seed")), SIGNER);
                     d
                 }
+                _ => {
+                    let d = self.stage("f5b", &self.v2());
+                    let t = template.replacen("2099-12-31T00:00:00Z", "2026-01-02T00:00:00Z", 1);
+                    sign(&d, &t, "f5b", &self.scratch.join(format!("keys/trusted/{SIGNER}.seed")), SIGNER);
+                    d
+                }
             };
             let predicted = if wrong.iter().any(|w| w == a.id) { if a.reason == "bundle_expired" { "manifest_hash_mismatch" } else { "bundle_expired" } } else { a.reason };
             println!("\n  {}: {}", a.id, a.what);
-            println!("    prediction: refused with {predicted}{}; active bundle unchanged", if a.detail.is_empty() { String::new() } else { format!(" (detail: {})", a.detail) });
+            let also = if a.also.is_empty() { String::new() } else { format!(" and {}", a.also) };
+            println!("    prediction: refused with {predicted}{also}{}; active bundle unchanged", if a.detail.is_empty() { String::new() } else { format!(" (detail: {})", a.detail) });
             let (seen, state) = (self.audit().len(), self.active());
             let (code, body) = self.refresh(&dir);
             let new: Vec<Value> = self.audit().into_iter().skip(seen).collect();
@@ -348,7 +359,7 @@ impl Lab {
             let still = self.active();
             println!("    HTTP {code}; audit record: reasons [{observed}]; message: {}", message.chars().take(150).collect::<String>());
             println!("    active before: {state}\n    active after:  {still}");
-            let ok = code == "500" && body.contains(predicted) && observed.split(',').any(|r| r == predicted) && message.contains(a.detail) && !activated && state == still;
+            let ok = code == "500" && body.contains(predicted) && observed.split(',').any(|r| r == predicted) && message.contains(a.detail) && (a.also.is_empty() || observed.split(',').any(|r| r == a.also)) && !activated && state == still;
             check(ok, format!("{} predicted {predicted}, observed [{observed}]", a.id));
         }
 
@@ -358,6 +369,28 @@ impl Lab {
         let (ver, who) = (ann["apf.nvidia.com/policy-version"].as_str(), ann["apf.nvidia.com/signer-identity"].as_str());
         println!("  new sandbox: policy-version {ver:?}, signer {who:?}");
         check(ver == Some("2") && who == Some(SIGNER), "predicted a sandbox admitted now carries revision 2 signed by the lab key".into());
+
+        println!("\n== restart: a refresh isn't persistence. The configured path still holds revision 1; the counter, on its own volume, says 2");
+        // The base compose file gives the service `restart: unless-stopped` (a YAML anchor), so it doesn't stay down.
+        println!("  prediction: at startup the policy service refuses revision 1 with counter_regression, exits non-zero, and Docker restarts it into the same refusal");
+        let seen = self.audit().len();
+        let _ = quiet(&["docker", "restart", SVC]);
+        let state = || capture(&["docker", "inspect", "-f", "{{.State.Status}} exit {{.State.ExitCode}} restarts {{.RestartCount}}", SVC]).trim().to_string();
+        let mut status = String::new();
+        wait_until(|| {
+            status = state();
+            status.split_whitespace().last().and_then(|n| n.parse::<u32>().ok()).unwrap_or(0) >= 2
+        }, 30);
+        // The service may be down at any moment, so its audit file is copied out rather than read with exec.
+        let copy = self.scratch.join("audit-after-restart.jsonl");
+        let _ = quiet(&["docker", "cp", &format!("{SVC}:{AUDIT}"), copy.to_str().unwrap()]);
+        let recs: Vec<Value> = std::fs::read_to_string(&copy).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).skip(seen).collect();
+        let refusals: Vec<String> = recs.iter().filter(|r| r["event_type"] == "policy_verification" && r["outcome"] == "refused")
+            .map(|r| r["rejection_reasons"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(",")).unwrap_or_default()).collect();
+        let activated = recs.iter().any(|r| r["event_type"] == "policy_activation" && r["outcome"] == "success");
+        println!("  container: {status}; refusals since the restart: {refusals:?}; activations: {activated}");
+        let looped = refusals.len() >= 2 && refusals.iter().all(|r| r.split(',').any(|c| c == "counter_regression"));
+        check(!status.contains("exit 0") && looped && !activated, "predicted repeated counter_regression refusals, a non-zero exit, and no activation".into());
         failures
     }
 }

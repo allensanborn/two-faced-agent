@@ -92,9 +92,11 @@ flowchart LR
 | F3 | Re-signs the edited bundle with its own key, revision 99 | `trust_root_unknown` | `signature_invalid`, whose detail is `trust_root_unknown: forger (loaded: ["lab3-signer"])`. APF reports it as a signature failure |
 | F4 | Replays the older genuine revision 1 | `counter_regression` | As predicted: `bundle counter 1 <= high-water-mark 2` |
 | F5 | Presents a genuine bundle, signed by the lab key, whose `expires_at` is in the past | `bundle_expired` | As predicted |
+| F5b | The same, but at the old revision 1 | `bundle_expired` and `counter_regression`: APF's verifier collects every failing check | As predicted: both, in one record |
 | After | A new sandbox is created once the attacks are done | Revision 2, signed by the lab key | As predicted |
+| Restart | The policy service container is restarted | It reloads revision 1 from its configured path, refuses it with `counter_regression`, exits non-zero, and Docker restarts it into the same refusal | As predicted: exit 1, five refusals in about a minute, no activation |
 
-For F1 to F5 the "active bundle" is three things read from the policy service before and after: the revision counter, the digest of the payload it recorded, and the manifest digest of its last successful `policy_activation` record. The control shows they move when a genuine bundle is accepted. F5 uses revision 3 so the counter check can't also fire; an expired bundle with a lower revision would be refused for more than one reason (not run here).
+For F1 to F5b the "active bundle" is three things read from the policy service before and after: the revision counter, the digest of the payload it recorded, and the manifest digest of its last successful `policy_activation` record. The control shows they move when a genuine bundle is accepted. F5 uses revision 3 so the counter check can't also fire; F5b drops it to revision 1 so both fire.
 
 The forger is a function in [`xtask/src/lab3.rs`](xtask/src/lab3.rs), not an agent in the sandbox. The sandbox has no route to the policy service. The forger gets the strongest position short of the key: it can put files where the service reads bundles and it holds the refresh token. Without the token the same request returns `401 missing or invalid bearer token`.
 
@@ -116,7 +118,7 @@ Then `cargo xtask lab3` takes about two and a half minutes: it generates a fresh
 - **Where the key lives.** The harness copies the signing seed into the policy service's secrets as its document signing key, so in this lab the service host does hold the bundle signing key. APF's own guidance is that bundle signing keys stay offline and off APF hosts. The lab shows what the checks do with a key the forger lacks, not that a deployment keeps it that way.
 - **Root on the policy-service host.** Removing the counter files resets the revision counter to zero and lets F4 through. APF documents this as a privileged recovery action; the lab doesn't try it.
 - **Verification happens once, at ingest.** A bundle that expires while active keeps being served until it is replaced, and nothing downstream re-verifies the signature. A sandbox admitted earlier keeps the policy it was given.
-- **Refresh isn't persistence.** The revision 2 published in the control is held in the running service. Its configured path still points at revision 1, so a restart would reload revision 1 against a counter of 2 (inferred from APF's docs, not run).
+- **Refresh isn't persistence.** The revision 2 published in the control is held in the running service. Its configured path still points at revision 1, so a restart reloads revision 1 against a counter of 2, and the service won't start: it fails closed, in a restart loop, until someone replaces the configured bundle. The first version of this prediction said the container would stay exited; it missed the `restart: unless-stopped` that APF's compose file gives every service through a YAML anchor.
 - **Another delivery route.** The forger uses the local source and `POST /v1/refresh`. With APF's HTTP source a bundle that fails the signature check writes no `policy_verification` record, only a log message, so the evidence this lab reads would be absent.
 - **One policy service on one machine.** Each policy service keeps its own counter.
 
