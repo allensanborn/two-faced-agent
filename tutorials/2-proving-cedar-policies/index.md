@@ -162,6 +162,8 @@ kind: info
 ---
 Everything in this tutorial runs offline.
 The files are in `~/lab2`: OpenShell's Cedar schema (`sandbox.cedarschema`), the policies, and a short script, `symcc`.
+`cargo xtask tutorial 2-proving-cedar-policies` copies them there from this tutorial's `__static__/lab2` and prints where `~` is on your machine.
+They are your starting point. The finished versions in the repository's `policies/lab2` are the answers.
 ::
 
 ## Install the tools

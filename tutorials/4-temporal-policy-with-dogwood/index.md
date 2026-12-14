@@ -148,6 +148,7 @@ kind: info
 ---
 Everything in this tutorial runs offline.
 The files are in `~/lab4`: a policy (`policy.dw`), Cedar schemas, event schemas, and traces under `traces/`.
+`cargo xtask tutorial 4-temporal-policy-with-dogwood` copies them there from this tutorial's `__static__/lab4` and prints where `~` is on your machine.
 ::
 
 ## Install Dogwood

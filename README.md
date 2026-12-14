@@ -63,6 +63,23 @@ flowchart LR
 
 Loki wants one thing, and he will ask everyone for it. The labs teach one lesson in return: **an agent's limits have to live outside it, checked on every action, by something it can't talk to or reach.**
 
+## Get started
+
+1. Install [Devbox](https://www.jetify.com/devbox). It brings Rust, Cedar, cvc5 and Dogwood at pinned versions.
+2. Install Docker and keep it running. Chapters 1 and 3 need it, and Devbox can't supply it. Chapter 3 also has [prerequisites of its own](docs/reference.md#run-chapter-3).
+3. Clone the repository and start the first chapter:
+
+   ```sh
+   git clone https://github.com/allensanborn/two-faced-agent
+   cd two-faced-agent
+   devbox run lab1
+   ```
+
+   The first run takes a while: it builds Cedar and Dogwood into `.tools/` and downloads an OpenShell development build.
+4. The tutorial prints the folder that stands for `~` on your machine. Work in another terminal and follow [Chapter 1](tutorials/1-cedar-policy-for-an-agent-sandbox/index.md). Each task is ticked when its check passes.
+
+Everything runs on your machine, with no API keys. `devbox run test` runs every test, and [`docs/reference.md`](docs/reference.md) says what each chapter ran and proved.
+
 ## Take part
 
 Each lab is a chapter, and the story goes on inside it. The folders in [`tutorials/`](tutorials) are numbered in the same order.
@@ -73,8 +90,6 @@ Each lab is a chapter, and the story goes on inside it. The folders in [`tutoria
 | 2 | [**Loki versus the solver.**](tutorials/2-proving-cedar-policies/index.md) He was stopped every time he tried. That is not the same as never. Ask a solver for the request you didn't think of. | `devbox run lab2` |
 | 3 | [**Loki versus the seal.**](tutorials/3-signed-policy-bundles/index.md) If he can't break the oaths, he can try to rewrite them. You play Loki, with everything but the signing key. | `devbox run lab3`, after its [prerequisites](docs/reference.md#run-chapter-3) |
 | 4 | [**Loki versus the Norns.**](tutorials/4-temporal-policy-with-dogwood/index.md) Some oaths depend on what came before. So Loki goes after the past. | `devbox run lab4` |
-
-All you install is [Devbox](https://www.jetify.com/devbox). It brings Rust, Cedar, cvc5 and Dogwood at pinned versions. Chapters 1 and 3 also need Docker running, which Devbox can't supply. Everything runs on your machine, with no API keys.
 
 When you want to sit in a god's chair, Odin's inbox, Heimdall's review and Frigg's oaths each have a live screen. See [the people](docs/reference.md#the-people-odin-heimdall-and-frigg).
 

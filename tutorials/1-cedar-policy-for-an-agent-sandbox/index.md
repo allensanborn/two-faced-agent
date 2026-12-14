@@ -155,6 +155,8 @@ kind: info
 Cedar policies need an OpenShell development build.
 Run this tutorial on a machine with Docker, from a clone of the repository.
 The policy files are in `~/lab1`.
+`cargo xtask tutorial 1-cedar-policy-for-an-agent-sandbox` copies them there from this tutorial's `__static__/lab1` and prints where `~` is on your machine.
+They are your starting point. The finished versions in the repository's `policies/lab1` are the answers.
 ::
 
 ## Start the lab

@@ -12,6 +12,7 @@
 mod act7;
 mod gateway;
 mod lab3;
+mod site;
 mod tutorial;
 
 use std::process::{Command, Stdio};
@@ -158,8 +159,9 @@ fn main() {
         }
         ["lab3", rest @ ..] => std::process::exit(lab3::run(rest)),
         ["tutorial", rest @ ..] => std::process::exit(tutorial::run(rest)),
+        ["site"] => std::process::exit(site::run()),
         _ => {
-            eprintln!("usage: cargo xtask up | down | lab1 [--with-model] [--setup] [--clean] | act4 | lab3 [--keep] [--wrong F1,F4] [--down] | act7 | tutorial <slug> [--solve] [--input TASK=VALUE]");
+            eprintln!("usage: cargo xtask up | down | lab1 [--with-model] [--setup] [--clean] | act4 | lab3 [--keep] [--wrong F1,F4] [--down] | act7 | tutorial <slug> [--solve] [--input TASK=VALUE] | site");
             std::process::exit(2);
         }
     }
