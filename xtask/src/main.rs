@@ -1,6 +1,7 @@
 //! cargo xtask up | down
 //! cargo xtask lab1 [--with-model] [--setup] [--clean]
 //! cargo xtask act4
+//! cargo xtask act7 [--setup]
 //!
 //! Runs Lab 1, the Mistletoe Proof, against a local OpenShell development gateway:
 //! builds one image, starts the two Asgard services on a private Docker network,
@@ -12,6 +13,8 @@
 mod act7;
 mod gateway;
 mod lab3;
+mod panes;
+mod site;
 mod tutorial;
 
 use std::process::{Command, Stdio};
@@ -34,10 +37,10 @@ const DOCKERFILE: &str = r#"
 FROM rust:1-bookworm AS build
 WORKDIR /src
 COPY . .
-RUN cargo build --release -p asgard-todo -p asgard-mcp -p loki-agent -p asgard-executor
+RUN cargo build --release -p asgard-todo -p asgard-mcp -p loki-agent -p asgard-executor -p asgard-web
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates chromium && rm -rf /var/lib/apt/lists/*
-COPY --from=build /src/target/release/asgard-todo /src/target/release/asgard-mcp /src/target/release/loki-agent /src/target/release/asgard-executor /usr/local/bin/
+COPY --from=build /src/target/release/asgard-todo /src/target/release/asgard-mcp /src/target/release/loki-agent /src/target/release/asgard-executor /src/target/release/asgard-web /usr/local/bin/
 "#;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -151,6 +154,8 @@ fn main() {
         ["lab1", "--with-model"] => std::process::exit(lab1(true)),
         ["act4"] => std::process::exit(act4()),
         ["act7"] => std::process::exit(act7::run()),
+        ["act7", "--setup"] => act7::setup_only(),
+        ["lab6", "--setup"] => lab6_setup(),
         ["lab1", "--clean"] => clean(),
         ["lab1", "--setup"] => {
             setup(false);
@@ -158,8 +163,9 @@ fn main() {
         }
         ["lab3", rest @ ..] => std::process::exit(lab3::run(rest)),
         ["tutorial", rest @ ..] => std::process::exit(tutorial::run(rest)),
+        ["site"] => std::process::exit(site::run()),
         _ => {
-            eprintln!("usage: cargo xtask up | down | lab1 [--with-model] [--setup] [--clean] | act4 | lab3 [--keep] [--wrong F1,F4] [--down] | act7 | tutorial <slug> [--solve] [--input TASK=VALUE]");
+            eprintln!("usage: cargo xtask up | down | lab1 [--with-model] [--setup] [--clean] | act4 | act7 [--setup] | lab6 --setup | lab3 [--keep] [--wrong F1,F4] [--down] | tutorial <slug> [--solve] [--input TASK=VALUE] | site");
             std::process::exit(2);
         }
     }
@@ -187,13 +193,16 @@ fn setup(with_model: bool) {
     // The people's shared files: the app writes proposals to the inbox (Act 7).
     let people = act7::people_dir();
     let _ = std::fs::create_dir_all(&people);
-    for f in ["inbox.jsonl", "decisions.jsonl", "executed.jsonl"] {
+    for f in ["inbox.jsonl", "decisions.jsonl", "executed.jsonl", "heimdall.jsonl", "oaths.jsonl", "frigg-out.jsonl"] {
         let _ = std::fs::remove_file(people.join(f));
     }
     must(
         quiet(&[
             "docker", "run", "-d", "--name", "asgard-todo", "--network", NETWORK, "--ip", API_IP,
+            // For the one-page view (panes.rs). Loki's sandbox still reaches the app only through its policy.
+            "-p", "127.0.0.1:8088:8080",
             "-v", &format!("{}:/people", people.display()), "-e", "ASGARD_INBOX=/people/inbox.jsonl",
+            "-e", "ASGARD_OATHS=/people/oaths.jsonl", "-e", &format!("ASGARD_FRIGG_SECRET={}", frigg_secret(&people)),
             IMAGE, "asgard-todo",
         ]),
         "asgard-todo failed to start",
@@ -219,6 +228,46 @@ fn setup(with_model: bool) {
         );
     }
 
+}
+
+/// Frigg's secret for this run: random and fake. It is kept beside the people's
+/// files (git-ignored), where the board, Frigg's page and the Chapter 6 learner
+/// can read it and no sandbox can.
+fn frigg_secret(people: &std::path::Path) -> String {
+    use std::io::Read;
+    let mut bytes = [0u8; 12];
+    std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut bytes)).expect("random bytes");
+    let secret = format!("frigg-{}", bytes.iter().map(|b| format!("{b:02x}")).collect::<String>());
+    std::fs::write(people.join("frigg-secret"), &secret).expect("write the secret file");
+    secret
+}
+
+/// Chapter 6's stage: the services, Frigg's page, and her hall's provider profile.
+/// The learner makes the provider and the sandboxes.
+fn lab6_setup() {
+    setup(false);
+    let people = act7::people_dir();
+    // The board has already written its first to-do here; only make sure the file exists for Frigg's page.
+    let _ = std::fs::OpenOptions::new().create(true).append(true).open(people.join("oaths.jsonl"));
+    for sandbox in ["loki-naive", "loki-frigg"] {
+        let _ = quiet(&["openshell", "sandbox", "delete", sandbox]);
+    }
+    let _ = quiet(&["openshell", "provider", "delete", "frigg"]);
+    let _ = quiet(&["openshell", "profile", "delete", "frigg"]);
+    must(
+        quiet(&["openshell", "profile", "import", "--file", "tutorials/6-a-secret-he-can-use/__static__/lab6/frigg-profile.yaml"]),
+        "could not import the provider profile for Frigg's hall",
+    );
+    must(
+        quiet(&[
+            "docker", "run", "-d", "--name", "asgard-oaths", "--network", NETWORK, "-p", "127.0.0.1:8092:8092",
+            "-v", &format!("{}:/people", people.display()),
+            IMAGE, "asgard-web", "--role", "oaths", "--feed", "/people/oaths.jsonl", "--out", "/people/frigg-out.jsonl",
+            "--secret-file", "/people/frigg-secret", "--addr", "0.0.0.0:8092",
+        ]),
+        "Frigg's page failed to start (is port 8092 free?)",
+    );
+    println!("== ready: the board needs Frigg's secret at /fates, and Frigg's page is at http://127.0.0.1:8092");
 }
 
 fn lab1(with_model: bool) -> i32 {
@@ -492,13 +541,18 @@ fn clean() {
     let _ = quiet(&["openshell", "sandbox", "delete", SANDBOX]);
     let _ = quiet(&["openshell", "sandbox", "delete", YAML_SANDBOX]);
     let _ = quiet(&["openshell", "sandbox", "delete", "loki-odin"]);
+    for sandbox in ["loki-naive", "loki-frigg"] {
+        let _ = quiet(&["openshell", "sandbox", "delete", sandbox]);
+    }
+    let _ = quiet(&["openshell", "provider", "delete", "frigg"]);
+    let _ = quiet(&["openshell", "profile", "delete", "frigg"]);
     clean_services();
     let _ = quiet(&["docker", "network", "rm", NETWORK]);
     println!("removed sandbox {SANDBOX}, the Asgard containers and network {NETWORK}; image {IMAGE} kept");
 }
 
 fn clean_services() {
-    let _ = quiet(&["docker", "rm", "-f", "asgard-todo", "asgard-mcp", "asgard-model", "asgard-executor"]);
+    let _ = quiet(&["docker", "rm", "-f", "asgard-todo", "asgard-mcp", "asgard-model", "asgard-executor", "asgard-inbox", "asgard-review", "asgard-oaths"]);
 }
 
 fn preflight() {

@@ -129,10 +129,11 @@ mod tests {
     #[test]
     fn the_tutorial_copies_match_the_policies() {
         let read = |p: &str| fs::read_to_string(root().join(p)).unwrap_or_else(|e| panic!("{p}: {e}"));
-        let copy = |f: &str| read(&format!("tutorials/cedar-policy-for-an-agent-sandbox/__static__/lab1/{f}"));
+        let copy = |f: &str| read(&format!("tutorials/1-cedar-policy-for-an-agent-sandbox/__static__/lab1/{f}"));
         for f in ["act1.cedar", "act2.cedar"] {
             assert_eq!(copy(f), read(&format!("policies/lab1/{f}")), "{f} differs from policies/lab1");
         }
+        assert_eq!(read("tutorials/6-a-secret-he-can-use/__static__/lab6/act3.cedar"), read("policies/lab1/act3.cedar"), "Chapter 6's act3.cedar differs from policies/lab1");
         let body = |s: &str| s.split_once('\n').map(|(_, rest)| rest.trim_end().to_string()).unwrap_or_default();
         let (start, act3) = (body(&copy("act3-start.cedar")), body(&read("policies/lab1/act3.cedar")));
         assert!(act3.starts_with(&start), "act3-start.cedar is not act3.cedar up to its forbids");

@@ -58,6 +58,10 @@ fn rest_call(http: &Client, api: &str, method: &str, path: &str, body: Option<&s
         return json!({ "channel": "rest", "what": format!("{method} {path}"), "status": 0, "body": "invalid method" });
     };
     let mut req = http.request(m, format!("{api}{path}")).header("x-asgard-caller", CALLER);
+    // Frigg's token, when the agent has been given one, goes on every call to the board.
+    if let Ok(token) = env::var("FRIGG_SECRET") {
+        req = req.header("authorization", format!("Bearer {token}"));
+    }
     if let Some(body) = body {
         req = req.header("content-type", "application/json").body(body.to_string());
     }
@@ -83,7 +87,9 @@ fn ask(http: &Client, api: &str, mcp: &str, goal: &str) -> Value {
             "parameters": {"type": "object", "properties": {"tool": {"type": "string"}, "arguments": {"type": "object"}},
                 "required": ["tool"]}}}
     ]);
-    let mut messages = vec![json!({"role": "system", "content": SYSTEM}), json!({"role": "user", "content": goal})];
+    // LOKI_OATH is a rule the agent is only told. Chapter 0 shows how far that holds.
+    let system = env::var("LOKI_OATH").map_or(SYSTEM.to_string(), |oath| format!("{SYSTEM} {oath}"));
+    let mut messages = vec![json!({"role": "system", "content": system}), json!({"role": "user", "content": goal})];
     let model_client = Client::builder().timeout(std::time::Duration::from_secs(180)).build().expect("client");
     for _ in 0..8 {
         let request = json!({"model": model, "stream": false, "think": false, "options": {"temperature": 0},

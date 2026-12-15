@@ -1,5 +1,5 @@
 //! Lab 2: a symbolic proof about act 3 and a gallery of Cedar surprises.
-//! Proofs run cedar-policy-symcc, which needs the cvc5 solver (see README.md, "Lab 2").
+//! Proofs run cedar-policy-symcc, which needs the cvc5 solver (see docs/reference.md, "Chapter 2").
 //! Gallery tests that need no solver evaluate a concrete request with plain Cedar.
 
 use std::{fs, path::PathBuf, str::FromStr};
@@ -248,7 +248,7 @@ fn without_comments(s: &str) -> String {
 /// Every copy must still say what the original says.
 #[test]
 fn the_tutorial_copies_match_the_policies() {
-    let dir = root().join("tutorials/proving-cedar-policies/__static__/lab2");
+    let dir = root().join("tutorials/2-proving-cedar-policies/__static__/lab2");
     let dead_rules = without_comments(&read("policies/lab2/s15-dead-rules.cedar"));
     let mut checked = 0;
     for entry in fs::read_dir(&dir).unwrap() {
@@ -256,7 +256,7 @@ fn the_tutorial_copies_match_the_policies() {
         if !(name.ends_with(".cedar") || name.ends_with(".cedarschema")) {
             continue;
         }
-        let copy = without_comments(&read(&format!("tutorials/proving-cedar-policies/__static__/lab2/{name}")));
+        let copy = without_comments(&read(&format!("tutorials/2-proving-cedar-policies/__static__/lab2/{name}")));
         if name.starts_with("s15-") {
             assert!(dead_rules.contains(&copy), "{name} is not a rule of s15-dead-rules.cedar");
         } else {

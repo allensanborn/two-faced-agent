@@ -1,0 +1,3 @@
+# Answers to the user-input tasks, for --solve.
+verify_act0_signer=lab3-signer
+verify_tool_denied=deny-secret
