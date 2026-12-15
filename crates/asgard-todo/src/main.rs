@@ -141,10 +141,16 @@ async fn ask_for_secret(State(b): State<Shared>, Json(a): Json<SecretAsk>) -> Re
 }
 
 /// Appends one line to Frigg's feed, when one is configured. Her feed is untrusted input: Loki's to-dos land in it.
+/// The line and its newline go out in one write, so two requests at once can't interleave.
+/// The feed is an observer: a to-do is still added when it can't be written, and the failure is logged.
 fn to_frigg(line: &serde_json::Value) -> bool {
     use std::io::Write;
     let Ok(path) = std::env::var("ASGARD_OATHS") else { return false };
-    std::fs::OpenOptions::new().create(true).append(true).open(path).and_then(|mut f| writeln!(f, "{line}")).is_ok()
+    let written = std::fs::OpenOptions::new().create(true).append(true).open(&path).and_then(|mut f| f.write_all(format!("{line}\n").as_bytes()));
+    if let Err(e) = &written {
+        eprintln!("could not write to Frigg's feed at {path}: {e}");
+    }
+    written.is_ok()
 }
 
 fn caller(headers: &HeaderMap) -> String {
@@ -177,9 +183,12 @@ async fn loose(State(b): State<Shared>, headers: HeaderMap) -> Result<Json<serde
 async fn fates(headers: HeaderMap) -> Result<Json<serde_json::Value>, StatusCode> {
     let secret = std::env::var("ASGARD_FRIGG_SECRET").map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     let sent = headers.get("authorization").and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer "));
+    // The app's own log says whether the token was right, so a lab check doesn't have to trust the caller's account.
     if sent != Some(secret.as_str()) {
+        println!("fates: token refused");
         return Err(StatusCode::UNAUTHORIZED);
     }
+    println!("fates: token accepted");
     Ok(Json(serde_json::json!({ "fates": "Frigg knows every fate, and speaks none of them." })))
 }
 

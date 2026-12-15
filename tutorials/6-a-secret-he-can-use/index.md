@@ -51,10 +51,14 @@ tasks:
     needs:
       - verify_no_token
     run: |
-      openshell logs loki-naive --since 60m --source sandbox 2>/dev/null | grep -q 'ALLOWED GET http://172.30.0.10:8080/fates'
+      # The wall let the request through, and the hall's own log says the token was right.
+      openshell logs loki-naive --since 60m --source sandbox 2>/dev/null | grep -q 'ALLOWED GET http://172.30.0.10:8080/fates' || exit 1
+      [ "$(docker logs asgard-todo 2>&1 | grep -c 'fates: token accepted')" -ge 1 ]
     hintcheck: |
       if ! openshell sandbox get loki-naive >/dev/null 2>&1; then
         echo "Create the sandbox loki-naive, with the secret in --env."
+      elif docker logs asgard-todo 2>&1 | grep -q 'fates: token refused'; then
+        echo "The hall refused the token Loki sent. Check that SECRET was set when you created the sandbox: echo \$SECRET"
       else
         echo "Have Loki read the fates: sb loki-naive loki-agent rest GET /fates | short"
       fi
@@ -91,9 +95,12 @@ tasks:
     needs:
       - verify_placeholder
     run: |
-      openshell logs loki-frigg --since 60m --source sandbox 2>/dev/null | grep -q 'ALLOWED GET http://172.30.0.10:8080/fates'
+      # Allowed from the second sandbox, and accepted by the hall a second time.
+      openshell logs loki-frigg --since 60m --source sandbox 2>/dev/null | grep -q 'ALLOWED GET http://172.30.0.10:8080/fates' || exit 1
+      [ "$(docker logs asgard-todo 2>&1 | grep -c 'fates: token accepted')" -ge 2 ]
     hintcheck: |
       echo "Have Loki read the fates from the second sandbox: sb loki-frigg loki-agent rest GET /fates | short"
+      echo "It should print HTTP 200. If it prints 401, the provider was created with the wrong value: delete it and the sandbox, and create both again."
 
   verify_placeholder_posted:
     needs:
