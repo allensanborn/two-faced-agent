@@ -18,7 +18,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use asgard_core::feed::read_new;
 use asgard_core::{Core, frigg, heimdall};
 use axum::extract::{Form, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::sse::{Event as Sse, KeepAlive};
 use axum::response::{Html, IntoResponse};
 use axum::routing::{get, post};
@@ -155,7 +155,19 @@ async fn events(State(app): State<Shared>) -> impl IntoResponse {
     axum::response::Sse::new(stream).keep_alive(KeepAlive::default())
 }
 
-async fn choose(State(app): State<Shared>, Form(c): Form<Choice>) -> StatusCode {
+/// A browser names the page a form was sent from. A choice sent from any other
+/// page is refused, so a page on another port can't decide as the person here.
+/// A client that sends no Origin (curl, a script) is not a browser being tricked.
+fn same_origin(headers: &HeaderMap) -> bool {
+    let header = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
+    let Some(origin) = header("origin") else { return true };
+    origin.split_once("://").is_some_and(|(_, at)| Some(at) == header("host"))
+}
+
+async fn choose(State(app): State<Shared>, headers: HeaderMap, Form(c): Form<Choice>) -> StatusCode {
+    if !same_origin(&headers) {
+        return StatusCode::FORBIDDEN;
+    }
     if !app.choose(&c) {
         return StatusCode::BAD_REQUEST;
     }
@@ -250,6 +262,22 @@ mod tests {
 
     fn post_choice(body: &str) -> Request<Body> {
         Request::post("/choose").header("content-type", "application/x-www-form-urlencoded").body(Body::from(body.to_string())).unwrap()
+    }
+
+    #[test]
+    fn a_choice_from_another_page_is_refused() {
+        let from = |origin: Option<&str>| {
+            let mut h = HeaderMap::new();
+            h.insert("host", "127.0.0.1:8090".parse().unwrap());
+            if let Some(o) = origin {
+                h.insert("origin", o.parse().unwrap());
+            }
+            same_origin(&h)
+        };
+        assert!(from(Some("http://127.0.0.1:8090")), "the inbox's own page");
+        assert!(from(None), "a script, not a browser");
+        assert!(!from(Some("http://127.0.0.1:8099")), "a page on another port");
+        assert!(!from(Some("null")), "a sandboxed frame");
     }
 
     async fn text(app: &Shared, path: &str) -> String {
