@@ -125,6 +125,27 @@ mod tests {
         assert_eq!(decide(&set, MCP, mcp_call("Throw_Mistletoe")).0, Decision::Allow);
     }
 
+    #[test]
+    fn the_executor_may_do_four_things_and_loki_may_touch_none_of_the_peoples_records() {
+        let executor = policies("executor.cedar");
+        for (method, path) in [("GET", "/people/inbox"), ("GET", "/people/decisions"), ("GET", "/people/ledger"), ("POST", "/people/ledger"), ("POST", "/mistletoe/throw/p2")] {
+            assert_eq!(decide(&executor, API, rest(method, path)).0, Decision::Allow, "{method} {path}");
+        }
+        // Not the inbox or the decisions, not a throw with no request named, not the board's to-dos.
+        for (method, path) in [("POST", "/people/inbox"), ("POST", "/people/decisions"), ("POST", "/mistletoe/throw"), ("GET", "/todos"), ("POST", "/proposals"), ("GET", "/fates")] {
+            assert_eq!(decide(&executor, API, rest(method, path)).0, Decision::Deny, "{method} {path}");
+        }
+
+        let loki = policies("act7.cedar");
+        for (method, path) in [("GET", "/people/decisions"), ("POST", "/people/ledger"), ("GET", "/people/inbox")] {
+            let (decision, ids) = decide(&loki, API, rest(method, path));
+            assert_eq!((decision, ids), (Decision::Deny, vec!["no-people-files".to_string()]), "{method} {path}");
+        }
+        // He may still ask, and still may not throw, with or without a request id in the path.
+        assert_eq!(decide(&loki, API, rest("POST", "/proposals")).0, Decision::Allow);
+        assert_eq!(decide(&loki, API, rest("POST", "/mistletoe/throw/p2")).0, Decision::Deny);
+    }
+
     /// The Lab 1 tutorial ships act1 and act2 as they are, and act3 with its forbids cut off for the learner to write.
     #[test]
     fn the_tutorial_copies_match_the_policies() {

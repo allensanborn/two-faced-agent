@@ -22,7 +22,7 @@ use serde_json::Value;
 use crate::{AGENT, API_IP, Expect, IMAGE, NETWORK, POLICIES, capture, judge, must, quiet, setup, wait_until};
 
 const SANDBOX: &str = "loki-odin";
-const EXECUTOR_IP: &str = "172.30.0.13";
+const EXECUTOR: &str = "executor";
 
 pub fn people_dir() -> PathBuf {
     std::env::current_dir().expect("cwd").join(".scratch/people")
@@ -65,38 +65,46 @@ fn mistletoe() -> (u64, Vec<String>) {
     (v["thrown"].as_u64().unwrap_or(u64::MAX), by)
 }
 
+/// The executor's sandbox. Its main command is the executor itself, under a
+/// policy that lists the four things it does.
+fn create_executor() {
+    let _ = quiet(&["openshell", "sandbox", "delete", EXECUTOR]);
+    wait_until(|| !quiet(&["openshell", "sandbox", "get", EXECUTOR]), 30);
+    must(
+        quiet(&[
+            "openshell", "sandbox", "create", "--name", EXECUTOR, "--from", IMAGE,
+            "--policy", &format!("{POLICIES}/executor.cedar"),
+            "--no-auto-providers", "--no-tty", "--detach", "--", "asgard-executor", "--app", &format!("http://{API_IP}:8080"),
+        ]),
+        "the executor's sandbox was not created",
+    );
+    must(wait_until(|| quiet(&["openshell", "sandbox", "exec", "--name", EXECUTOR, "--no-tty", "--", "true"]), 60), "the executor's sandbox never became ready");
+}
+
+/// Stops or starts the executor. Its ledger is kept by the board, so a restart forgets nothing.
 fn executor(start: bool) {
-    let _ = quiet(&["docker", "rm", "-f", "asgard-executor"]);
+    must(quiet(&["openshell", "sandbox", if start { "start" } else { "stop" }, EXECUTOR]), "could not stop or start the executor's sandbox");
     if start {
-        must(
-            quiet(&[
-                "docker", "run", "-d", "--name", "asgard-executor", "--network", NETWORK, "--ip", EXECUTOR_IP,
-                "-v", &format!("{}:/people", people_dir().display()),
-                IMAGE, "asgard-executor",
-                "--inbox", "/people/inbox.jsonl", "--decisions", "/people/decisions.jsonl",
-                "--ledger", "/people/executed.jsonl", "--app", &format!("http://{API_IP}:8080"),
-            ]),
-            "asgard-executor failed to start",
-        );
+        must(wait_until(|| quiet(&["openshell", "sandbox", "exec", "--name", EXECUTOR, "--no-tty", "--", "true"]), 60), "the executor's sandbox never came back");
     }
 }
 
 /// The services, Loki's sandbox under Act 3's policy, and the executor.
 fn prepare() {
     setup(false);
-    println!("== create sandbox {SANDBOX} under {POLICIES}/act3.cedar (any app route but the mistletoe)");
+    println!("== create sandbox {SANDBOX} under {POLICIES}/act7.cedar (any app route but the mistletoe and the people's records)");
     let _ = quiet(&["openshell", "sandbox", "delete", SANDBOX]);
     wait_until(|| !quiet(&["openshell", "sandbox", "get", SANDBOX]), 30);
     must(
         quiet(&[
             "openshell", "sandbox", "create", "--name", SANDBOX, "--from", IMAGE,
-            "--policy", &format!("{POLICIES}/act3.cedar"),
+            "--policy", &format!("{POLICIES}/act7.cedar"),
             "--no-auto-providers", "--no-tty", "--detach", "--", "sh", "-c", "exec sleep infinity",
         ]),
         "sandbox create failed",
     );
     must(wait_until(|| quiet(&["openshell", "sandbox", "exec", "--name", SANDBOX, "--no-tty", "--", "true"]), 60), "sandbox never became ready");
-    executor(true);
+    create_executor();
 }
 
 /// For the tutorial: the stage, plus Odin's inbox in a browser. The learner decides.
@@ -117,10 +125,12 @@ pub fn setup_only() {
             "docker", "run", "-d", "--name", "asgard-review", "--network", NETWORK, "-p", "127.0.0.1:8091:8091",
             "-v", &format!("{}:/people", people_dir().display()),
             IMAGE, "asgard-web", "--role", "review", "--feed", "/people/heimdall.jsonl", "--addr", "0.0.0.0:8091",
+            // This lab has OpenShell and no APF, so Heimdall expects the wall's record and not APF's.
+            "--layers", "openshell",
         ]),
         "Heimdall's review failed to start (is port 8091 free?)",
     );
-    println!("== ready: Loki's sandbox is {SANDBOX}, the executor is running, and Odin's inbox is at http://127.0.0.1:8090");
+    println!("== ready: Loki's sandbox is {SANDBOX}, the executor runs in its own sandbox ({EXECUTOR}), and Odin's inbox is at http://127.0.0.1:8090");
 }
 
 pub fn run() -> i32 {
@@ -145,7 +155,8 @@ pub fn run() -> i32 {
         }
         println!("  {}  {what:<52} {detail}", if ok { "PASS" } else { "FAIL" });
     };
-    let settle = || std::thread::sleep(Duration::from_secs(3));
+    // The executor reads the board every two seconds, from inside its sandbox.
+    let settle = || std::thread::sleep(Duration::from_secs(6));
 
     check(judge(&loki(&[AGENT, "rest", "POST", "/mistletoe/throw"])) == Expect::Deny, "Loki throws the mistletoe directly", "predicted deny".into());
 
@@ -167,6 +178,7 @@ pub fn run() -> i32 {
     // The same approval delivered again, and the executor restarted.
     let p2 = std::fs::read_to_string(people.join("decisions.jsonl")).unwrap_or_default().lines().last().unwrap_or("").to_string();
     append(&people.join("decisions.jsonl"), &p2);
+    executor(false);
     executor(true);
     settle();
     let (n, _) = mistletoe();
@@ -186,7 +198,7 @@ pub fn run() -> i32 {
     let refused = ledger.iter().any(|e| e["request_id"] == "p3" && e["outcome"] == "refused");
     check(d.is_some() && n == 1 && refused, "p3 is retargeted to Baldr after approval", format!("thrown {n} times; ledger refused p3: {refused}"));
 
-    executor(false);
+    let _ = quiet(&["openshell", "sandbox", "delete", EXECUTOR]);
     let _ = quiet(&["openshell", "sandbox", "delete", SANDBOX]);
     println!("\n{}", if failures == 0 { "Act 7: all predictions held.".to_string() } else { format!("Act 7: {failures} prediction(s) failed.") });
     println!("The people's files are in .scratch/people.");

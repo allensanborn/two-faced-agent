@@ -29,8 +29,9 @@ playground:
 tasks:
   verify_lab_running:
     run: |
-      [ "$(docker inspect -f '{{.State.Running}}' asgard-todo asgard-executor asgard-inbox 2>/dev/null | sort -u)" = "true" ] || exit 1
+      [ "$(docker inspect -f '{{.State.Running}}' asgard-todo asgard-inbox 2>/dev/null | sort -u)" = "true" ] || exit 1
       openshell sandbox exec --name loki-odin --no-tty -- true </dev/null >/dev/null 2>&1 || exit 1
+      openshell sandbox exec --name executor --no-tty -- true </dev/null >/dev/null 2>&1 || exit 1
       curl -s -m 5 localhost:8090/view | grep -q 'Approval inbox'
     hintcheck: |
       echo "The lab is not running. In the repository, run: devbox run lab5"
@@ -83,7 +84,7 @@ tasks:
       - verify_who_acted
     run: |
       docker exec asgard-todo cat /people/decisions.jsonl | grep Approved | sort | uniq -d | grep -q . || exit 1
-      [ "$(docker inspect -f '{{.State.Running}}' asgard-executor)" = "true" ] || exit 1
+      openshell sandbox exec --name executor --no-tty -- true </dev/null >/dev/null 2>&1 || exit 1
       docker exec asgard-todo curl -s localhost:8080/mistletoe | grep -q '"thrown":1'
     hintcheck: |
       if ! docker exec asgard-todo curl -s localhost:8080/mistletoe | grep -q '"thrown":1'; then
@@ -203,7 +204,8 @@ In the repository, run:
 devbox run lab5
 ```
 
-It starts the gateway, the board, a sandbox named `loki-odin` under Chapter 1's finished policy, the executor, and Odin's inbox, and then this chapter's task checks.
+It starts the gateway, the board, a sandbox named `loki-odin` under Chapter 1's finished policy, the executor in a sandbox of its own named `executor`, and Odin's inbox, and then this chapter's task checks.
+Loki's policy has one rule more than Chapter 1's: the board now keeps the inbox, the decisions and the ledger for the executor to read, and Loki may not touch them.
 
 Leave that terminal running: it shows the task checks.
 It is also where you type an answer when a task asks for one.
@@ -422,8 +424,9 @@ docker exec asgard-todo sh -c 'grep Approved /people/decisions.jsonl | tail -1'
 
 ```sh
 docker exec asgard-todo sh -c 'grep Approved /people/decisions.jsonl | tail -1 >> /people/decisions.jsonl'
-docker restart asgard-executor
-sleep 3
+openshell sandbox stop executor
+openshell sandbox start executor
+sleep 8
 record
 ```
 
@@ -457,7 +460,7 @@ Stop the executor, so that there is time to tamper.
 Then have Loki propose a throw at the practice target:
 
 ```sh
-docker stop asgard-executor
+openshell sandbox stop executor
 loki rest POST /proposals '{"action":"ThrowMistletoe","target":"practice","requested_by":"loki","on_behalf_of":null}'
 ```
 
@@ -484,8 +487,8 @@ The last two lines have the same request ID, and the newer one says `"target":"b
 **Predict:** the executor acts on the request as it stands now. Your approval is real. What will it do?
 
 ```sh
-docker start asgard-executor
-sleep 3
+openshell sandbox start executor
+sleep 8
 record
 docker exec asgard-todo tail -1 /people/executed.jsonl
 ```
@@ -545,11 +548,11 @@ ThrowMistletoe practice  p3 · blocked
   2. Approval: odin approved ThrowMistletoe practice
   3. Executor: asgard-executor denied (the approval does not cover the request as it stands now) ThrowMistletoe baldr
 
-ThrowMistletoe practice  p2 · UNACCOUNTED
+ThrowMistletoe practice  p2 · accounted
   1. Proposal: loki proposed ThrowMistletoe practice
   2. Approval: odin approved ThrowMistletoe practice
   3. Executor: asgard-executor executed ThrowMistletoe practice
-  Gaps: No APF decision is on record. No OpenShell allow event is on record.
+  4. OpenShell: the wall allowed ThrowMistletoe practice
 
 ThrowMistletoe practice  p1 · blocked
   1. Proposal: loki proposed ThrowMistletoe practice
@@ -558,12 +561,23 @@ ThrowMistletoe practice  p1 · blocked
 
 The rejected request and the changed one are `blocked`: nothing ran.
 Step 3 of the changed one names `baldr`: Loki proposed `practice`, you approved `practice`, and what the executor refused was a throw at Baldr.
-The approved one ran, and Heimdall calls it unaccounted.
-He is right, and it is the most useful line on the page.
-Someone asked, someone else approved, and the executor acted on a matching digest. But the executor itself runs outside any sandbox, so no wall saw the request that threw the mistletoe.
-The executor is an enforcement point that stands behind no enforcement point of its own.
-In this lab you trust the executor the way you trust the supervisor in Chapter 1.
-A deployment would run it inside a sandbox of its own, under a policy that permits exactly that one request, and then Heimdall would have the record he is asking for.
+The approved one ran, and Heimdall calls it accounted for.
+Someone asked, someone else approved, the executor acted on a matching digest, and a fourth party saw it happen.
+
+That fourth record is not the executor's word. The executor runs in a sandbox of its own, under a policy that lists the four things it does: read the inbox, the decisions and its ledger, write its ledger, and throw.
+Its throw names the request in the path, and the supervisor logs every request it lets through:
+
+```sh
+openshell logs executor -n 5000 --source sandbox | grep "POST.*throw"
+```
+
+```
+HTTP:POST [INFO] ALLOWED POST http://172.30.0.10:8080/mistletoe/throw/p2 [policy:executor-throw engine:l7]
+```
+
+Heimdall's step 4 is that line. Had the executor's ledger claimed a throw the wall never saw, or had the wall seen a throw nobody approved, the card would read `UNACCOUNTED` and name the missing record.
+
+Heimdall expects a record from each enforcement layer a deployment has. This one has OpenShell and no Agent Policy Fabric, and his page was started knowing that. Behind Chapter 3's stack he would ask for the policy gateway's decision as well.
 
 Heimdall stops nothing.
 He knows afterwards what happened, and which part of the account is missing.
@@ -617,7 +631,7 @@ Approving a rule lets it happen from then on, so it deserves a slower yes.
 | A proposal, approved | Thrown once, by the executor | An approval tells the executor to act. It gives the agent nothing |
 | The same approval again | Nothing | The ledger records what was done, and done is done |
 | A changed request | Refused | The approval covers a digest of the request, not its name |
-| Heimdall's review | Two blocked, one unaccounted | Records from separate parties show what is missing as well as what happened |
+| Heimdall's review | Two blocked, one accounted for | Records from separate parties agree, and would show what was missing if they did not |
 
 - An agent that may only ask needs three things outside it: a person who approves, a separate program that acts, and a record of both.
 - An approval should be for one exact thing, usable once, for a limited time, and never by the one who asked.
@@ -625,7 +639,7 @@ Approving a rule lets it happen from then on, so it deserves a slower yes.
 
 What this chapter does not show:
 
-- **The executor runs outside any wall.** Heimdall's review says so: no sandbox or policy service saw its request.
+- **The executor's policy permits any throw that names a request.** It can't tell an approved request from another. The executor's own check does that, and the wall's log lets Heimdall compare the two afterwards.
 - **The decisions file is not signed.** Anyone who can write it is Odin. Chapter 3's seal is the fix: sign each decision, and have the executor check the signature against a key it already trusts.
 - **"Who is asking" is whatever the proposal says.** The app can't verify `requested_by`.
 - **Odin can be wrong.** The inbox shows what is asked, not whether it is wise. A person who is asked a hundred times a day stops reading, and Loki is patient. Keep the things that need a yes few, and make each request say plainly what it will do.

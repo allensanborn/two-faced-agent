@@ -1,15 +1,21 @@
-//! asgard-executor --inbox FILE --decisions FILE --ledger FILE --app URL [--once]
+//! asgard-executor --app URL [--once]
 //!
 //! The only component that performs a gated action. Agents can only propose:
 //! their requests land in the inbox, a person decides in Odin's inbox, and this
-//! process reads both files. It throws the mistletoe only when
+//! process reads both. It throws the mistletoe only when
 //! `asgard_core::authorizes` holds for the decision and the request as the
 //! inbox shows it now, so a request changed after approval is refused. Every
 //! outcome goes to the ledger, and a request already in the ledger is never
 //! acted on again, so a duplicated decision or a restart doesn't repeat it.
+//!
+//! It runs inside a sandbox of its own, so it has no files in common with
+//! anyone. It reads the inbox, the decisions and its ledger from the board
+//! (`GET /people/...`), writes its ledger there (`POST /people/ledger`), and
+//! throws with `POST /mistletoe/throw/<request id>`. Those four are the whole
+//! of what its policy permits, and the request id in the path is what lets the
+//! sandbox's log say which approval a throw was for.
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use asgard_core::{Decision, Request, Verdict, authorizes};
@@ -62,26 +68,31 @@ pub fn due(requests: &[Request], decisions: &[Decision], ledger: &[Entry]) -> Ve
     acts
 }
 
-fn lines<T: for<'de> Deserialize<'de>>(path: &PathBuf) -> Vec<T> {
-    std::fs::read_to_string(path).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
-}
-
-fn append(path: &PathBuf, e: &Entry) {
-    use std::io::Write;
-    let line = serde_json::to_string(e).expect("entry");
-    let mut f = std::fs::OpenOptions::new().create(true).append(true).open(path).expect("open ledger");
-    writeln!(f, "{line}").expect("write ledger");
-}
-
 fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
-fn pass(inbox: &PathBuf, decisions: &PathBuf, ledger: &PathBuf, app: &str, http: &reqwest::blocking::Client) {
-    for act in due(&lines(inbox), &lines(decisions), &lines(ledger)) {
+type Http = reqwest::blocking::Client;
+
+/// One of the people's records, as the board serves it. None when the board can't be reached.
+fn read<T: for<'de> Deserialize<'de>>(http: &Http, app: &str, what: &str) -> Option<Vec<T>> {
+    let text = http.get(format!("{app}/people/{what}")).header("x-asgard-caller", ME).send().ok()?.error_for_status().ok()?.text().ok()?;
+    Some(text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect())
+}
+
+/// One look at the board. `ledger` is this run's copy of the ledger: only the executor
+/// writes it, so it is read once at the start and kept up to date here.
+fn pass(app: &str, http: &Http, ledger: &mut Vec<Entry>) {
+    let Some(decisions) = read::<Decision>(http, app, "decisions") else { return };
+    // Nothing new to act on: don't ask for the inbox. The sandbox logs every request, so a quiet executor keeps its log readable.
+    if decisions.iter().all(|d| d.verdict != Verdict::Approved || ledger.iter().any(|e| e.request_id == d.request_id)) {
+        return;
+    }
+    let Some(requests) = read::<Request>(http, app, "inbox") else { return };
+    for act in due(&requests, &decisions, ledger) {
         let entry = match act {
             Act::Execute(r) => {
-                let sent = http.post(format!("{app}/mistletoe/throw")).header("x-asgard-caller", ME).send();
+                let sent = http.post(format!("{app}/mistletoe/throw/{}", r.id)).header("x-asgard-caller", ME).send();
                 let (outcome, reason) = match sent {
                     Ok(resp) if resp.status().is_success() => ("executed", format!("{} {}", r.action, r.target)),
                     Ok(resp) => ("failed", format!("the app answered {}", resp.status())),
@@ -92,34 +103,43 @@ fn pass(inbox: &PathBuf, decisions: &PathBuf, ledger: &PathBuf, app: &str, http:
             Act::Refuse { request_id, digest, reason } => Entry { request_id, digest, outcome: "refused".into(), reason, at: now() },
         };
         println!("{} {} ({})", entry.request_id, entry.outcome, entry.reason);
-        append(ledger, &entry);
+        let body = serde_json::to_string(&entry).expect("entry");
+        if let Err(e) = http.post(format!("{app}/people/ledger")).header("x-asgard-caller", ME).header("content-type", "application/json").body(body).send().and_then(|r| r.error_for_status()) {
+            eprintln!("could not write the ledger entry for {}: {e}", entry.request_id);
+        }
+        // Remembered even if the write failed: better to forget a record than to throw twice.
+        ledger.push(entry);
     }
 }
 
 fn main() {
-    let (mut inbox, mut decisions, mut ledger, mut app, mut once) = (None, None, None, None, false);
+    let (mut app, mut once) = (None, false);
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
             "--once" => once = true,
-            "--inbox" => inbox = args.next().map(PathBuf::from),
-            "--decisions" => decisions = args.next().map(PathBuf::from),
-            "--ledger" => ledger = args.next().map(PathBuf::from),
             "--app" => app = args.next(),
-            _ => inbox = None,
+            _ => app = None,
         }
     }
-    let (Some(inbox), Some(decisions), Some(ledger), Some(app)) = (inbox, decisions, ledger, app) else {
-        eprintln!("usage: asgard-executor --inbox FILE --decisions FILE --ledger FILE --app URL [--once]");
+    let Some(app) = app else {
+        eprintln!("usage: asgard-executor --app URL [--once]");
         std::process::exit(2);
     };
-    let http = reqwest::blocking::Client::builder().timeout(Duration::from_secs(10)).build().expect("http client");
+    let http = Http::builder().timeout(Duration::from_secs(10)).build().expect("http client");
+    // Without the ledger it can't know what is already done, so it waits for it.
+    let mut ledger = loop {
+        if let Some(l) = read::<Entry>(&http, &app, "ledger") {
+            break l;
+        }
+        std::thread::sleep(Duration::from_secs(2));
+    };
     loop {
-        pass(&inbox, &decisions, &ledger, &app, &http);
+        pass(&app, &http, &mut ledger);
         if once {
             return;
         }
-        std::thread::sleep(Duration::from_secs(1));
+        std::thread::sleep(Duration::from_secs(2));
     }
 }
 

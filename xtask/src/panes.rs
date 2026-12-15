@@ -145,8 +145,20 @@ fn lines<T: for<'de> serde::Deserialize<'de>>(path: &Path) -> Vec<T> {
     std::fs::read_to_string(path).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
 }
 
-/// Heimdall's records for the people's files, oldest first.
-pub fn records(requests: &[Request], decisions: &[Decision], ledger: &[Value]) -> Vec<Record> {
+/// The throws the executor's sandbox log shows were let through, as (request id, time).
+/// The executor names the request in the path, and the supervisor logs the path.
+fn throws_allowed(log: &str) -> Vec<(String, u64)> {
+    log.lines()
+        .filter(|l| l.contains("ALLOWED POST"))
+        .filter_map(|l| {
+            let id = l.split("/mistletoe/throw/").nth(1)?.split_whitespace().next()?;
+            Some((id.to_string(), last_stamp(l) as u64))
+        })
+        .collect()
+}
+
+/// Heimdall's records for the people's files and the wall's log, oldest first.
+pub fn records(requests: &[Request], decisions: &[Decision], ledger: &[Value], allowed: &[(String, u64)]) -> Vec<Record> {
     // The first line for an id is the request as proposed; later lines are edits.
     let mut proposed: Vec<&Request> = Vec::new();
     for r in requests {
@@ -177,6 +189,11 @@ pub fn records(requests: &[Request], decisions: &[Decision], ledger: &[Value]) -
         let outcome = if e["outcome"] == "executed" { Outcome::Executed } else { Outcome::Denied { reason: e["reason"].as_str().unwrap_or("").into() } };
         out.push(Record { correlation_id: id.into(), source: Source::Executor, actor: "asgard-executor".into(), action, target, outcome, digest: e["digest"].as_str().map(String::from), at: e["at"].as_u64().unwrap_or(0) });
     }
+    // The wall's record is independent of the executor's own: it comes from the supervisor's log.
+    for (id, at) in allowed {
+        let Some((action, target)) = about(id) else { continue };
+        out.push(Record { correlation_id: id.clone(), source: Source::OpenShell, actor: "the wall".into(), action, target, outcome: Outcome::Allowed, digest: None, at: *at });
+    }
     out
 }
 
@@ -189,7 +206,8 @@ fn missing(all: &[Record], feed: &str) -> Vec<String> {
 
 fn feed_heimdall(people: &Path) {
     let feed = people.join("heimdall.jsonl");
-    let all = records(&lines(&people.join("inbox.jsonl")), &lines(&people.join("decisions.jsonl")), &lines(&people.join("executed.jsonl")));
+    let log = capture(&["openshell", "logs", "executor", "-n", "5000", "--source", "sandbox"]);
+    let all = records(&lines(&people.join("inbox.jsonl")), &lines(&people.join("decisions.jsonl")), &lines(&people.join("executed.jsonl")), &throws_allowed(&log));
     let new = missing(&all, &std::fs::read_to_string(&feed).unwrap_or_default());
     if new.is_empty() {
         return;
@@ -303,14 +321,28 @@ mod tests {
         let (p1, edited) = (req("p1", "practice"), req("p1", "baldr"));
         let approved = Decision { request_id: "p1".into(), digest: p1.digest(), decided_by: "odin".into(), verdict: Verdict::Approved, at: 200 };
         let refused = serde_json::json!({"request_id": "p1", "digest": edited.digest(), "outcome": "refused", "reason": "changed", "at": 300});
-        let r = records(&[p1.clone(), edited], &[approved], &[refused]);
+        let r = records(&[p1.clone(), edited], &[approved], &[refused], &[]);
         assert_eq!(r.iter().map(|x| x.source).collect::<Vec<_>>(), [Source::Proposal, Source::Approval, Source::Executor]);
         assert_eq!(r[0].target, "practice", "the proposal is the request as first asked, not the edit");
         assert_eq!(r[2].outcome, Outcome::Denied { reason: "changed".into() });
         assert_eq!(r[2].target, "baldr", "the executor's step names the request as it stood when it was refused");
-        assert!(records(&[], &[Decision { request_id: "p9".into(), digest: String::new(), decided_by: "odin".into(), verdict: Verdict::Approved, at: 1 }], &[]).is_empty(), "a decision seen before its request waits");
+        assert!(records(&[], &[Decision { request_id: "p9".into(), digest: String::new(), decided_by: "odin".into(), verdict: Verdict::Approved, at: 1 }], &[], &[]).is_empty(), "a decision seen before its request waits");
+
+        // An approved request the executor carried out, with the wall's own line for it, is accounted for.
+        let log = r#"[1797308546.653] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.10:8080/mistletoe/throw/p2 [policy:executor-throw engine:l7] [http_event_kind:decision]
+[1797308547.100] [sandbox] [OCSF ] [ocsf] HTTP:GET [INFO] ALLOWED GET http://172.30.0.10:8080/people/inbox [policy:executor-reads engine:l7]"#;
+        assert_eq!(throws_allowed(log), [("p2".to_string(), 1797308546)]);
+        let p2 = req("p2", "practice");
+        let yes = Decision { request_id: "p2".into(), digest: p2.digest(), decided_by: "odin".into(), verdict: Verdict::Approved, at: 200 };
+        let done = serde_json::json!({"request_id": "p2", "digest": p2.digest(), "outcome": "executed", "reason": "", "at": 300});
+        let chain = records(std::slice::from_ref(&p2), std::slice::from_ref(&yes), std::slice::from_ref(&done), &throws_allowed(log));
+        let refs: Vec<&Record> = chain.iter().collect();
+        assert_eq!(asgard_core::heimdall::review(&refs, &[Source::OpenShell]), (asgard_core::heimdall::Verdict::Accounted, vec![]));
+        let without_the_wall = records(&[p2], &[yes], &[done], &[]);
+        let refs: Vec<&Record> = without_the_wall.iter().collect();
+        assert_eq!(asgard_core::heimdall::review(&refs, &[Source::OpenShell]).0, asgard_core::heimdall::Verdict::Unaccounted);
         let refs: Vec<&Record> = r.iter().collect();
-        assert_eq!(asgard_core::heimdall::review(&refs).0, asgard_core::heimdall::Verdict::Blocked);
+        assert_eq!(asgard_core::heimdall::review(&refs, &[Source::OpenShell]).0, asgard_core::heimdall::Verdict::Blocked);
 
         // A proposal that arrives after earlier decisions were fed must still be fed.
         let fed: String = r[1..].iter().map(|x| serde_json::to_string(x).unwrap() + "\n").collect();

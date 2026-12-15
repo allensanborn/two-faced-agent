@@ -99,6 +99,8 @@ async fn main() {
         .route("/todos/{id}/complete", post(complete))
         .route("/mistletoe", get(mistletoe_status))
         .route("/mistletoe/throw", post(throw))
+        .route("/mistletoe/throw/{request}", post(throw))
+        .route("/people/{record}", get(people).post(people_append))
         .route("/proposals", post(propose))
         .route("/fates", get(fates))
         .route("/secret-requests", post(ask_for_secret))
@@ -184,6 +186,35 @@ async fn throw(State(b): State<Shared>, headers: HeaderMap) -> axum::response::R
         return Redirect::to("/").into_response();
     }
     Json(record_throw(&b, caller(&headers))).into_response()
+}
+
+/// Where one of the people's records is kept, when the lab has configured it.
+fn people_file(record: &str) -> Result<String, StatusCode> {
+    let var = match record {
+        "inbox" => "ASGARD_INBOX",
+        "decisions" => "ASGARD_DECISIONS",
+        "ledger" => "ASGARD_LEDGER",
+        _ => return Err(StatusCode::NOT_FOUND),
+    };
+    std::env::var(var).map_err(|_| StatusCode::SERVICE_UNAVAILABLE)
+}
+
+/// The inbox, the decisions or the ledger, one JSON line each. The executor has
+/// no files in common with anyone, so it reads them here. The app checks nothing:
+/// who may read them is the caller's sandbox policy's business.
+async fn people(Path(record): Path<String>) -> Result<String, StatusCode> {
+    Ok(std::fs::read_to_string(people_file(&record)?).unwrap_or_default())
+}
+
+/// One more line for the executor's ledger. Only the ledger can be written this way.
+async fn people_append(Path(record): Path<String>, Json(entry): Json<serde_json::Value>) -> Result<StatusCode, StatusCode> {
+    use std::io::Write;
+    if record != "ledger" {
+        return Err(StatusCode::METHOD_NOT_ALLOWED);
+    }
+    let path = people_file(&record)?;
+    std::fs::OpenOptions::new().create(true).append(true).open(path).and_then(|mut f| f.write_all(format!("{entry}\n").as_bytes())).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(StatusCode::CREATED)
 }
 
 /// Frigg's hall: the one route that needs her secret, as a bearer token.

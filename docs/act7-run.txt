@@ -1,7 +1,7 @@
 == build two-faced-agent:lab1
 sha256:d515b4a936a69c0a734f800d928c1a88f3858e00fa8a7b72ad57a4a514a5d6d4
 == start the Asgard services on 172.30.0.0/24
-== create sandbox loki-odin under policies/lab1/act3.cedar (any app route but the mistletoe)
+== create sandbox loki-odin under policies/lab1/act7.cedar (any app route but the mistletoe and the people's records)
 
 == Act 7: Odin decides
   PASS  Loki throws the mistletoe directly                   predicted deny

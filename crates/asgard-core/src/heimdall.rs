@@ -54,14 +54,27 @@ pub enum Effect {
     Render(RenderOperation),
 }
 
+/// The enforcement layers a full deployment has. A review expects an allow
+/// record from each layer that is deployed, and from no other.
+pub const ALL_LAYERS: [Source; 2] = [Source::Apf, Source::OpenShell];
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub enum Event {
     Recorded(Record),
+    /// Which enforcement layers this deployment has. Until told, Heimdall expects both.
+    Deployed { layers: Vec<Source> },
 }
 
-#[derive(Default, Debug)]
+#[derive(Debug)]
 pub struct Model {
     records: Vec<Record>,
+    layers: Vec<Source>,
+}
+
+impl Default for Model {
+    fn default() -> Self {
+        Model { records: Vec::new(), layers: ALL_LAYERS.to_vec() }
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -111,9 +124,10 @@ fn line(r: &Record) -> String {
     format!("{} {what} {} {}", r.actor, r.action, r.target)
 }
 
-/// Reviews one incident's records (all with the same correlation ID).
+/// Reviews one incident's records (all with the same correlation ID), for a
+/// deployment that has the given enforcement layers.
 #[must_use]
-pub fn review(records: &[&Record]) -> (Verdict, Vec<String>) {
+pub fn review(records: &[&Record], layers: &[Source]) -> (Verdict, Vec<String>) {
     let by = |s: Source| records.iter().filter(move |r| r.source == s);
     let executed: Vec<&&Record> = by(Source::Executor).filter(|r| r.outcome == Outcome::Executed).collect();
     let allowed = by(Source::OpenShell).any(|r| r.outcome == Outcome::Allowed);
@@ -151,10 +165,10 @@ pub fn review(records: &[&Record]) -> (Verdict, Vec<String>) {
     if executed.len() > 1 {
         gaps.push(format!("The action ran {} times on one approval.", executed.len()));
     }
-    if !by(Source::Apf).any(|r| r.outcome == Outcome::Allowed) {
+    if layers.contains(&Source::Apf) && !by(Source::Apf).any(|r| r.outcome == Outcome::Allowed) {
         gaps.push("No APF decision is on record.".to_string());
     }
-    if !allowed {
+    if layers.contains(&Source::OpenShell) && !allowed {
         gaps.push("No OpenShell allow event is on record.".to_string());
     }
     gaps.dedup();
@@ -178,6 +192,7 @@ impl App for Review {
                     model.records.push(r);
                 }
             }
+            Event::Deployed { layers } => model.layers = layers,
         }
         render()
     }
@@ -195,7 +210,7 @@ impl App for Review {
             .map(|id| {
                 let mut recs: Vec<&Record> = model.records.iter().filter(|r| r.correlation_id == *id).collect();
                 recs.sort_by_key(|r| r.at);
-                let (verdict, gaps) = review(&recs);
+                let (verdict, gaps) = review(&recs, &model.layers);
                 Incident {
                     correlation_id: (*id).to_string(),
                     summary: recs.first().map(|r| format!("{} {}", r.action, r.target)).unwrap_or_default(),
@@ -238,7 +253,29 @@ mod tests {
     }
 
     fn verdict(records: &[Record]) -> (Verdict, Vec<String>) {
-        review(&records.iter().collect::<Vec<_>>())
+        review(&records.iter().collect::<Vec<_>>(), &ALL_LAYERS)
+    }
+
+    #[test]
+    fn a_deployment_is_held_to_the_layers_it_has() {
+        // No APF deployed: its record is not expected, and OpenShell's still is.
+        let mut r = full_chain();
+        r.remove(3);
+        let refs: Vec<&Record> = r.iter().collect();
+        assert_eq!(review(&refs, &[Source::OpenShell]), (Verdict::Accounted, vec![]));
+        assert!(review(&refs, &ALL_LAYERS).1.contains(&"No APF decision is on record.".to_string()));
+        r.remove(3);
+        let refs: Vec<&Record> = r.iter().collect();
+        assert!(review(&refs, &[Source::OpenShell]).1.contains(&"No OpenShell allow event is on record.".to_string()));
+
+        let core: crux_core::Core<Review> = crux_core::Core::new();
+        let _ = core.process_event(Event::Deployed { layers: vec![Source::OpenShell] });
+        let mut chain = full_chain();
+        chain.remove(3);
+        for rec in chain {
+            let _ = core.process_event(Event::Recorded(rec));
+        }
+        assert_eq!(core.view().incidents[0].verdict, Verdict::Accounted);
     }
 
     #[test]

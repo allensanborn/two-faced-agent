@@ -29,7 +29,7 @@ The **subject** is the one whose requests are judged. In these labs it is the ag
 
 The rule that runs through the labs: the subject should hold none of the four, and each role should be held by a different party, so that nothing can both write policy and enforce it.
 
-The labs don't always reach that, and the table below says where. In Chapters 1 and 6 the supervisor runs the decision engine itself. In Chapter 5 the executor decides and enforces. A blank cell means the chapter has no separate party in that role.
+The labs don't always reach that, and the table below says where. In Chapters 1 and 6 the supervisor runs the decision engine itself. In Chapter 5 the executor decides and enforces, inside a sandbox whose supervisor is a second enforcement point around it. A blank cell means the chapter has no separate party in that role.
 
 | Chapter | Administration | Decision | Information | Enforcement |
 | --- | --- | --- | --- | --- |
