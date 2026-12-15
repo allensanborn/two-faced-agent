@@ -218,12 +218,27 @@ devbox shell
 ```
 
 Then paste the `cd` line the first terminal printed.
-On iximiuz Labs, a hosted playground these tutorials can also run on, the line is:
+::details-box
+---
+:summary: On iximiuz Labs
+---
+On iximiuz Labs, a hosted playground these tutorials can also run on, the lab folder is in your home directory. Don't run this on your own machine:
 
 ```sh
 cd ~/lab2
 ```
+::
 Stay in that folder. Every command in this chapter is run from it, and the files you write go in it.
+Check that you are in the right place:
+
+```sh
+ls
+```
+
+```
+act3.cedar         ceiling.cedar      s5-split.cedar   s6-buggy.cedar   s9-bug.cedar          s15-no-get-and-post.cedar  sandbox.cedarschema
+act5-deputy.cedar  s5-original.cedar  s5-unless.cedar  s6.cedarschema   s15-api-broad.cedar   s15-read-todos.cedar       symcc
+```
 
 ## Install the tools
 
@@ -261,7 +276,7 @@ Cedar and cvc5 are ready.
 
 - **What it is:** a ceiling, a second and much simpler policy that states the most Loki may ever be allowed.
 - **Why it's here:** a solver can't prove "this policy is safe". It can prove "everything this policy allows, that policy allows too".
-- **What you'll do:** ask the solver whether your Chapter 1 policy stays under the ceiling.
+- **What you'll do:** ask the solver whether the finished Chapter 1 policy stays under the ceiling.
 - **Why you're doing it:** the working policy will grow and change. The ceiling is short enough to read and be sure of.
 - **How to check it worked:** the solver prints `VERIFIED`.
 

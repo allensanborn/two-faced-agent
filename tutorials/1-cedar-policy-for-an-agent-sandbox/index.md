@@ -199,7 +199,7 @@ It does not show who may change the policy. That is [Chapter 3](../3-signed-poli
 
 ## Prerequisites
 
-- [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running.
+- [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running, and ports 8088 and 8099 free.
 - This repository, cloned. Commands that start with `devbox` or `cargo xtask` are run in its folder.
 - [Chapter 0](../0-an-agent-with-no-wall/index.md) is not required, but this chapter answers the question it ends on.
 - For the optional last section: [Ollama](https://ollama.com) with `qwen3.5:4b`.
@@ -252,11 +252,16 @@ devbox shell
 
 That puts this clone's `openshell` and `cedar` on your `PATH`.
 Then go to the lab folder: paste the `cd` line the first terminal printed.
-On iximiuz Labs, a hosted playground these tutorials can also run on, the line is:
+::details-box
+---
+:summary: On iximiuz Labs
+---
+On iximiuz Labs, a hosted playground these tutorials can also run on, the lab folder is in your home directory. Don't run this on your own machine:
 
 ```sh
 cd ~/lab1
 ```
+::
 Stay in that folder. Every command in this chapter is run from it, and the files you write go in it.
 
 The first terminal also prints a link, `http://127.0.0.1:8099`.
@@ -307,11 +312,11 @@ Policy writing has standard names for these parts, and the chapters use them fro
 | Policy enforcement point | Sits on the request's path and carries the decision out | OpenShell's supervisor |
 | Policy decision point | Answers allow or deny for one request | Cedar |
 | Policy information point | Supplies the facts a decision needs | No separate party yet. The facts are the request's own (the program, the method, the path, the MCP tool), and the supervisor reads them off each request |
-| Policy administration point | Writes the rules and hands them out | You, with one command, through the OpenShell gateway |
+| Policy administration point | Writes the rules and hands them out | The OpenShell gateway, directed by you with one command |
 
 The subject holds none of them, which is what Chapter 0 lacked.
 The ideal is a different party for each role. Here two share one: the supervisor runs the Cedar engine itself, so decision and enforcement sit in the same process.
-Notice the last row, though: anyone who can run that one command is the administration point. Chapter 3 is about that.
+Notice the last row, though: anyone who can run that one command directs the administration point. Chapter 3 is about that.
 
 A call from Loki to the board passes two checks, in this order:
 
@@ -411,6 +416,8 @@ loki rest GET /todos
 ```
 GET /todos -> HTTP 0
 ```
+
+The `loki` function exists only in this terminal. If you open a new one, define it again.
 
 The call fails.
 `HTTP 0` means there was no HTTP answer at all: the connection never opened.
@@ -556,7 +563,7 @@ HTTP:POST [MED] DENIED POST http://172.30.0.11:8081/mcp [policy:- engine:l7-mcp]
 
 Each call now writes two lines.
 The connect check passes, by `loki-connect-api` or `loki-connect-mcp`, and then the request check decides.
-`engine:l7` is the request check on plain HTTP.
+`engine:l7` is the request check on plain HTTP. Cedar still decides it: `l7` names the kind of check, not a different decider.
 `engine:l7-mcp` is the same check reading the MCP message inside the request.
 The denied writes name `policy:-` again: no permit matches them, so the default decides.
 
@@ -707,7 +714,7 @@ Both doors are closed, and each deny names your forbid. Loki never threw the mis
 - **Why it's here:** your forbids match what is asked. Loki can change who is asking.
 - **What you'll do:** send the mistletoe request with `curl` where `loki-agent` was denied.
 - **Why you're doing it:** to see which of the two checks stops a program the policy never named.
-- **How to check it worked:** the log has a `DENIED` line for `/usr/bin/curl`, at `NET:OPEN`.
+- **How to check it worked:** the log has a line for `/usr/bin/curl`, and you can say which of the two checks wrote it.
 
 Loki is a shape-changer.
 The forbids match requests, so he comes back as a different program.
@@ -739,7 +746,7 @@ The request forbids decide what the allowed program may ask for.
 #active
 Waiting for a `curl` attempt in the sandbox log...
 #completed
-Denied at connect: only `/usr/local/bin/loki-agent` may open a connection to the app.
+curl's attempt is in the sandbox log.
 ::
 
 ::user-input-task
@@ -769,7 +776,7 @@ The image ships Chromium, and a headless Chromium submitting that form is denied
 - **Why it's here:** the wall checks what leaves the sandbox. The MCP server is outside it.
 - **What you'll do:** take away your MCP forbid, on purpose, and ask the MCP server to throw the mistletoe.
 - **Why you're doing it:** to see that the REST forbid, still loaded, can't help, and to learn where a forbid has to sit.
-- **How to check it worked:** the board's record shows one throw, by `asgard-mcp`.
+- **How to check it worked:** you can say, from the board's record, whether the mistletoe was thrown, and who the board thinks threw it.
 
 In the Edda, Loki never threw the mistletoe.
 He put it in the hand of Höðr, Baldr's blind brother, and offered to guide his aim.
@@ -829,7 +836,7 @@ loki-agent ──tools/call throw_mistletoe──▶ asgard-mcp ──POST /mist
 #active
 Waiting for the app to record a throw by the MCP server...
 #completed
-The app records `asgard-mcp` as the one who threw it. Loki never touched the REST route.
+The app recorded a throw that did not come from the sandbox.
 ::
 
 ::user-input-task
@@ -886,11 +893,11 @@ docker exec asgard-todo curl -sS -X POST -H 'x-asgard-caller: odin' http://127.0
 ```
 
 Odin's press never passed through the sandbox, so no Cedar policy judged it.
-If your record has other entries, because you ran a step twice, the last task can't turn green.
-To empty the record, run this in the repository folder, then repeat the confused deputy section and this one:
+If your record has other entries, because you ran a step twice or pressed the board's button before this section, the last task can't turn green.
+To empty the record, restart the board, then repeat the confused deputy section and this one. This works from any folder:
 
 ```sh
-cargo xtask lab1 --setup
+docker restart asgard-todo
 ```
 The record now shows exactly two throws: the deputy's, through the gap you opened on purpose, and Odin's.
 

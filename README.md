@@ -136,12 +136,12 @@ Each chapter answers the question the one before it left open:
 | 2 | A solver that checks every possible request against the policy | The proof is about the policy text. Who is allowed to change the text? |
 | 3 | A policy that is accepted only with a seal the hall already trusts | Every rule so far is a flat no. What about "yes, if Odin approved it first"? |
 | 4 | Rules about the past, which are as true as the history they read | A rule can require an approval. What does a real approval look like? |
-| 5 | An agent that may only ask: a person decides, a separate executor acts once, on exactly what was approved | Everything so far guards what he may do. What about what he may know? |
+| 5 | An agent that may only ask: a person approves, a separate executor acts once, on exactly what was approved | Everything so far guards what he may do. What about what he may know? |
 | 6 | A secret the agent can use and can't read: the administration point stores it, and the enforcement point puts it on the request | Whoever holds the administration point holds everything. That is where the labs stop |
 
 The chapters share one vocabulary, the standard one for policy: the agent is the **subject**, and around it are the policy **administration** point (writes the rules), the **decision** point (answers for one request), the **information** point (supplies facts) and the **enforcement** point (carries the answer out). Each chapter is an attempt by the subject to get hold of one of them, to get around one, or to reach what they protect. The [glossary](docs/glossary.md#the-four-policy-roles) says who holds each in every chapter.
 
-Every section of every chapter opens with the same five lines: what the thing is, why it's here, what you'll do, why you're doing it, and how to check it worked.
+Every section where you do something opens with the same five lines (Clean up sections excepted): what the thing is, why it's here, what you'll do, why you're doing it, and how to check it worked.
 
 Chapter 5 puts you in Odin's chair and shows Heimdall's review. Chapter 6 puts you in Frigg's. See [the people](docs/reference.md#the-people-odin-heimdall-and-frigg).
 

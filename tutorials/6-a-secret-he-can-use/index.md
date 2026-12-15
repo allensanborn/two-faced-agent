@@ -162,7 +162,7 @@ The last section, where Loki asks Frigg directly, is a model of a rule on a page
 
 ## Prerequisites
 
-- [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running, and port 8092 free.
+- [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running, and ports 8088, 8092 and 8099 free.
 - A web browser on the same machine.
 - This repository, cloned. Commands that start with `devbox` or `cargo xtask` are run in its folder.
 - [Chapter 1](../1-cedar-policy-for-an-agent-sandbox/index.md), for sandboxes and the policy this chapter reuses.
@@ -200,7 +200,7 @@ That is a credential provider. It is not the "policy information provider" of Ag
 - **Why it's here:** you need a secret that guards something, and a place to watch what is written about it.
 - **What you'll do:** start the lab, open the one-page view, try the new route with no token, and define three helpers, one of which reads the secret.
 - **Why you're doing it:** to see what the secret is for before you hand it to anyone.
-- **How to check it worked:** the first task turns green, and the route answers `401`.
+- **How to check it worked:** the first task turns green, and you can say what the route answers with no token.
 
 In the repository, run:
 
@@ -217,11 +217,16 @@ devbox shell
 ```
 
 Then paste the `cd` line the first terminal printed.
-On iximiuz Labs, a hosted playground these tutorials can also run on, the line is:
+::details-box
+---
+:summary: On iximiuz Labs
+---
+On iximiuz Labs, a hosted playground these tutorials can also run on, the lab folder is in your home directory. Don't run this on your own machine:
 
 ```sh
 cd ~/lab6
 ```
+::
 Stay in that folder. Every command in this chapter is run from it.
 
 Open [http://127.0.0.1:8099](http://127.0.0.1:8099) in a browser.
@@ -643,7 +648,7 @@ What this chapter does not show:
 
 - **Use is still use.** Loki can call the hall as often as his policy allows, for any purpose. Brokering stops him reading the secret, not using it. What he may use it for is Chapter 1's job, and whether a person must agree first is Chapter 5's.
 - **An endpoint that repeats what it is sent.** If the hall echoed the token back in its answer, Loki would read it there. The secret is only as safe as the service it is sent to.
-- **The first secret is burned.** You posted the real one to the board in "What Loki does with it". A real system would replace it now. This lab makes a new one each time it starts.
+- **The first secret is burned.** Loki posted the real one to the board in "What Loki does with it". A real system would replace it now. This lab makes a new one each time it starts.
 - **The administration point is trusted.** Whoever can create a provider or read its store holds the secret. Here that is you.
 
 ## Where this leaves Loki
@@ -672,7 +677,7 @@ Then, in the repository folder:
 cargo xtask lab1 --clean
 ```
 
-The command is named for lab 1, and it removes every chapter's containers and sandboxes: here the two sandboxes, the provider and its profile, the board and Frigg's page.
+The command is named for lab 1, and it removes every chapter's containers and sandboxes except Chapter 3's, which has a command of its own: here the two sandboxes, the provider and its profile, the board and Frigg's page.
 To stop the gateway as well:
 
 ```sh

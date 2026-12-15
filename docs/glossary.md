@@ -33,13 +33,13 @@ The labs don't always reach that, and the table below says where. In Chapters 1 
 
 | Chapter | Administration | Decision | Information | Enforcement |
 | --- | --- | --- | --- | --- |
-| 0 | Whoever writes the prompt | The model | | The agent itself. The subject holds every role |
+| 0 | Whoever writes the prompt. The rule is then stored in the subject | The model | | The agent itself. Every role ends up with the subject |
 | 1 | The OpenShell gateway, directed by you with `openshell policy set` | Cedar, run by the supervisor | No separate party: the supervisor reads the facts off the request | OpenShell's supervisor |
 | 2 | You, checking a policy before you publish it | Cedar, examined for every possible request | | |
 | 3 | APF's policy service, under a signing key | APF's policy gateway | APF's information providers (not used in the lab) | The OpenShell runtime: its gateway admits each sandbox, and the supervisor handles each request. The OpenShell gateway no longer accepts policy from its operator |
 | 4 | The policy author | Dogwood, then Cedar | The event history | Not in the lab |
 | 5 | Whoever wrote the executor's check | The executor's `authorizes` check, inside the executor | Odin's decisions file | The executor |
-| 6 | The OpenShell gateway, directed by you as Frigg. It stores the secret | Cedar and the credential-binding check, run by the supervisor | No separate party: the supervisor reads the facts off the request | OpenShell's supervisor, the only place the secret is put on a request |
+| 6 | The OpenShell gateway, directed by you as Frigg. It stores the secret | Cedar and the credential-binding check, run by the supervisor | No separate party: the supervisor reads the facts off the request | OpenShell's supervisor, the only place the secret is put on a request. (Last section: Frigg's page decides whether a caller may be issued a credential, and you issue it.) |
 
 ## Chapter 0: the agent
 

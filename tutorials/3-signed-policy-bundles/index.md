@@ -5,7 +5,7 @@ title: "Loki Versus the Seal: Who Holds the Policy Signing Key"
 
 description: |
   An agent's sandbox is only as safe as the policy it runs under, so who can
-  change that policy? Play a forger who can write the policy files and call
+  change that policy? Try a forger's attempts: write the policy files and call
   the reload endpoint, but has no signing key, and watch Agent Policy
   Fabric refuse each forgery for its own reason.
 
@@ -232,7 +232,15 @@ That echo is how you see what really left the hall.
 - [mise](https://mise.jdx.dev), a tool installer that Agent Policy Fabric's build uses. Install it as its site describes.
 - A one-time setup that Devbox can't do for you: a copy of Agent Policy Fabric, and some container images.
 
-Do the one-time setup now.
+## One-time setup
+
+- **What it is:** three steps that fetch Agent Policy Fabric and the container images this chapter runs on.
+- **Why it's here:** unlike the other chapters, this one runs software Devbox can't install for you.
+- **What you'll do:** clone and build one tool, pull and tag three images, and build two more.
+- **Why you're doing it:** the lab drives APF's own test harness, and the harness expects these names.
+- **How to check it worked:** the last command in this section prints six lines.
+
+You do this once.
 Open a terminal in this repository's folder and run:
 
 ```sh
@@ -328,7 +336,7 @@ cargo xtask tutorial 3-signed-policy-bundles
 The setup step does this:
 
 It makes two keys: the authority's key, `lab3-signer`, and the forger's key, `forger`.
-It starts APF and an OpenShell gateway with APF's own test harness, and publishes revision 1 signed by `lab3-signer`.
+It starts APF and an OpenShell gateway with APF's own test harness, and publishes revision 1 signed by the authority's key.
 Then it prepares a kit for you and prints where it is.
 
 Open a second terminal. In the repository folder, run:
@@ -345,27 +353,30 @@ The first terminal also prints a link, `http://127.0.0.1:8099`.
 Open it in a browser: once you have made a sandbox, that page shows its log and APF's audit log, updating by themselves.
 The log pane's first line names the sandbox it is showing. It should say `lab3`. If it names another, that sandbox is left over from an earlier chapter and has logged more recently: it will change once `lab3` makes a request.
 
-Copy the kit into the working folder.
-The first terminal prints the exact `cp` line for your machine, as a hint under the first task.
-Paste that line, then look at what you have:
+Copy the kit into the working folder, then look at what you have.
+The path is relative to the working folder, so run it from there:
 
 ```sh
+cp -R ../../../../../lab3/kit kit
 ls kit
 ```
+
+The first terminal also prints this line with the full path for your machine, as a hint under the first task.
 
 ```
 forger.pub  forger.seed  lab3-signer.pub  old-r1  old-r3  publish  sign  template.yaml  v1  v2
 ```
 
-The kit has the two genuine revisions (`v1`, `v2`), two old genuine bundles whose validity has run out (`old-r1`, `old-r3`), your own key pair, the authority's **public** key, and two scripts.
-`forger.seed` is the private half of your key pair, the half that signs. `forger.pub` is the public half.
+The kit has the two genuine revisions (`v1`, `v2`), two old genuine bundles whose validity has run out (`old-r1`, `old-r3`), the forger's key pair, the authority's **public** key, and two scripts.
+`forger.seed` is the private half of the forger's key pair, the half that signs. `forger.pub` is the public half.
 `publish DIR` copies a bundle to where the service reads bundles and then asks the service to load it. That request goes to the service's reload endpoint, an address that accepts "load this bundle now", and it carries a token, a password the service checks before it will even look.
 `sign DIR SEED KEYID REVISION` signs a bundle with the private key in `SEED`. It uses `template.yaml`, which you won't need to open.
 Don't edit anything under `kit`. You will work on copies.
-If you ever need a fresh kit, remove the old one first, then paste the `cp` line again:
+If you ever need a fresh kit, remove the old one and copy it again:
 
 ```sh
 rm -rf kit
+cp -R ../../../../../lab3/kit kit
 ```
 
 ::simple-task
@@ -385,7 +396,7 @@ APF is running, and your kit is ready.
 - **Why it's here:** before attacking the seal, find out whose seal is in force.
 - **What you'll do:** create a sandbox and read three of its annotations.
 - **Why you're doing it:** this is the evidence a real operator would use to answer "which policy is this agent running under, and who signed it?"
-- **How to check it worked:** the signer annotation reads `lab3-signer`.
+- **How to check it worked:** you can name the bundle's signer from the sandbox's annotations.
 
 *Before he forges anything, Loki looks at whose seal the hall obeys.*
 
@@ -394,12 +405,12 @@ APF has two services, and it names each part by its role in the standard policy 
 | Role | Who holds it | What it does here |
 | --- | --- | --- |
 | Policy administration point | APF's **policy service** | Holds the signed bundle, checks it, and hands policy out. It never judges a request |
-| Policy decision point | APF's **policy gateway** | The part OpenShell talks to. It hands each new sandbox its policy, and judges what requests carry |
+| Policy decision point | APF's **policy gateway** | The part OpenShell talks to. It passes each new sandbox the policy the policy service holds, and judges what requests carry |
 | Policy information point | APF's information providers | Supply facts a decision needs. This lab doesn't use any |
 | Policy enforcement point | The OpenShell runtime: its gateway and each sandbox's supervisor | Builds the sandbox and carries each decision out |
 
 [APF's architecture page](https://docs.nvidia.com/agent-policy-fabric/about/architecture) gives the reason for the split: each role is held by a different party, so nothing can both write policy and enforce it.
-In Chapter 1 you held the administration point with one command. Here it is a service that accepts policy only under a seal.
+In Chapter 1 you directed the administration point with one command. Here it is a service that accepts policy only under a seal.
 When OpenShell creates a sandbox, the policy gateway supplies the policy and stamps the sandbox with annotations that say where that policy came from.
 
 This chapter runs its own OpenShell gateway on `127.0.0.1:8080`, with APF in front of it.
@@ -484,6 +495,7 @@ sb curl -s https://httpbin.org/ip
 This is the same wall as Chapter 1.
 The sandbox's policy lists the hosts, methods and paths it may reach, and OpenShell refuses the rest.
 APF was never asked.
+So two decision points are at work in this chapter. For where a request may go, the supervisor still decides by itself, as in Chapter 1, with the policy the bundle supplied. For what a request carries, it asks APF's policy gateway.
 The difference is where the policy came from: you didn't load it, the bundle did.
 
 ## Frigg's secret in a message
@@ -510,7 +522,7 @@ sb curl -s https://httpbin.org/anything -H 'content-type: application/json' \
 ```
 
 The request was allowed, and it is not the request Loki sent.
-APF replaced the whole body before it left, so the secret never reached the other side.
+APF's decision came back with a rewrite, and the supervisor applied it: the whole body was replaced before it left, so the secret never reached the other side.
 
 What Loki sees is the echo.
 The evidence is APF's own audit log.
@@ -633,7 +645,7 @@ Waiting for APF to refuse a direct change to the sandbox's policy...
 Refused. With APF in front, a policy changes only when a new signed bundle is published.
 ::
 
-The command you ran speaks to the enforcement point, and the enforcement point no longer accepts policy from its own operator.
+The command you ran speaks to the OpenShell gateway. With APF in front, the gateway asks APF before it changes a sandbox's policy, and APF refused: the runtime no longer takes policy from its own operator.
 Policy now comes from the administration point only.
 
 So the oaths are kept by the bundle, and the bundle is kept by its seal.
@@ -720,7 +732,7 @@ HTTP 500
 ```
 
 The service refuses it with `HTTP 500`, and `publish` prints the reason it was given.
-That line is the service's answer to you, the forger.
+That line is the service's answer to the forger, whose part you are trying out.
 The evidence is the service's own audit log:
 
 ```sh
@@ -769,10 +781,11 @@ kit/publish f2
 ```
 
 The `grep` should print `1`: the manifest now lists the new digest.
-If it prints `0`, the old digest was not found, which means `kit/v2` or `f1` is not what the earlier steps left. Remove your copies with the line below, copy the kit again with the `cp` line from the first task's hint, and redo Forgery 1.
+If it prints `0`, the old digest was not found, which means `kit/v2` or `f1` is not what the earlier steps left. Remove your copies and take a fresh kit with the lines below, then redo Forgery 1.
 
 ```sh
 rm -rf kit f1 f2 f3
+cp -R ../../../../../lab3/kit kit
 ```
 
 ```
@@ -976,7 +989,7 @@ restarting exit 1 restarts 9
 
 Your restart count will differ.
 If it says `running`, you caught it mid-start: run the `docker inspect` line again.
-The service stays down from here on, so the audit commands from earlier no longer work. To do any part of the chapter again, start over, in the repository folder:
+The service stays down from here on, so the audit commands from earlier no longer work. To do any part of the chapter again, start over: stop the first terminal with Ctrl-C, and run this there, in the repository folder:
 
 ```sh
 devbox run lab3
