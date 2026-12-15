@@ -195,7 +195,8 @@ fn directives(body: &str) -> String {
                 let card = tutorial::cards(&format!("::{kind}\n{}\n::\n", block.join("\n"))).remove(0);
                 let label = if card.input { "Question" } else { "Task" };
                 format!(
-                    "<div class=\"task\" data-task=\"{}\"{}>\n\n**{label}:** {}\n\n*When it passes:* {}\n\n<p class=\"status\"></p></div>\n",
+                    // A question's "when it passes" text is its answer, so it shows only once the task is done.
+                    "<div class=\"task\" data-task=\"{}\"{}>\n\n**{label}:** {}\n\n<div class=\"passed\">\n\n*When it passes:* {}\n\n</div>\n\n<p class=\"status\"></p></div>\n",
                     esc(&card.name),
                     if card.input { " data-input" } else { "" },
                     card.active.trim_end_matches("..."),
@@ -346,6 +347,7 @@ blockquote { margin: 0; padding: 0 1rem; color: var(--muted); border-left: .25re
 details { border: 1px solid var(--line); border-radius: 6px; padding: .5rem 1rem; margin: 1rem 0; }
 summary { cursor: pointer; font-weight: 600; }
 .status { font-weight: 600; } .status:empty { display: none; }
+.task[data-input]:not([data-state=done]) .passed { display: none; }
 .task form { margin: 0 0 1rem; } .task input { font: inherit; padding: .3rem .5rem; min-width: 16rem; } .task button { font: inherit; padding: .3rem .8rem; }
 .task[data-state=waiting] { border-color: var(--line); background: var(--code); }
 .task[data-state=active], .task[data-state=answer] { border-color: #bf8700; background: var(--remark); }
@@ -362,7 +364,7 @@ mod tests {
         let out = directives(md);
         assert!(out.contains("<details class=\"hint-box\"><summary>Hint 1</summary>\n\nUse `has`.\n\n</details>"), "{out}");
         assert!(out.contains("<div class=\"remark info\">\n\nNote.\n\n</div>"), "{out}");
-        assert!(out.contains("<div class=\"task\" data-task=\"v\" data-input>\n\n**Question:** Which policy?\n\n*When it passes:* Right."), "{out}");
+        assert!(out.contains("<div class=\"task\" data-task=\"v\" data-input>\n\n**Question:** Which policy?\n\n<div class=\"passed\">\n\n*When it passes:* Right."), "{out}");
         assert!(out.contains("```\n::not-a-directive\n```"), "{out}");
     }
 
