@@ -560,7 +560,15 @@ fn next_steps(url: Option<&str>, dir: &Path, lab: Option<&Path>) {
     println!("\n== What to do next ==\n");
     match url {
         Some(url) => {
-            println!("1. Open the chapter in your browser. Read it from the top; every command you run is on that page:");
+            // Only a person at a terminal gets a browser tab; CI and piped runs don't.
+            let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+            let opened = std::io::stdout().is_terminal() && Command::new(opener).arg(url).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success());
+            if opened {
+                println!("1. The chapter is open in your browser. Read it from the top; every command you run is on that page.");
+                println!("   If no tab opened, open this link:");
+            } else {
+                println!("1. Open the chapter in your browser. Read it from the top; every command you run is on that page:");
+            }
             run(url);
         }
         None => {

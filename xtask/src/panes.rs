@@ -26,7 +26,11 @@ use asgard_core::{Decision, Request, Verdict};
 use serde_json::Value;
 
 use crate::act7::people_dir;
-use crate::capture;
+
+/// Like `crate::capture`, but a missing tool (openshell outside devbox, say) gives no output instead of a panic: its pane stays hidden.
+fn capture(cmd: &[&str]) -> String {
+    std::process::Command::new(cmd[0]).args(&cmd[1..]).stdin(std::process::Stdio::null()).output().map_or_else(|_| String::new(), |o| String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr))
+}
 
 pub const ADDR: &str = "127.0.0.1:8099";
 const BOARD: u16 = 8088;
@@ -342,6 +346,11 @@ tick(frames, 5000); tick(texts, 2000);
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_missing_tool_gives_an_empty_pane() {
+        assert_eq!(capture(&["no-such-tool-for-panes"]), "");
+    }
 
     #[test]
     fn the_page_answers_only_a_task_that_is_waiting_and_only_as_json() {
