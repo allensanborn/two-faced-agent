@@ -87,6 +87,8 @@ In these chapters Loki is an AI agent, and before you build anything to stop him
 This chapter has no wall, no policy and no OpenShell.
 It has an agent, the gods' to-do board, and you.
 
+**Your role.** In the terminal you send Loki: you give him his goal and watch what he does with it. In the browser you are one of Asgard's keepers, never Loki. Loki is always the agent, and he runs in the terminal.
+
 Every section in every chapter opens with the same five lines:
 
 - **What it is:** the new thing, in a sentence.

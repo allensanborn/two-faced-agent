@@ -120,6 +120,8 @@ Some of those should happen only when a person has looked and agreed.
 This chapter builds that: an agent that may not act, but may ask.
 
 In this chapter you are Odin.
+
+**Your role.** In the terminal you send Loki to ask, and later you tamper with the files as he might. In the browser you are one of Asgard's keepers, never Loki. Loki is always the agent, and he runs in the terminal.
 Loki's request arrives in your inbox, and you decide.
 Then you try, as Loki would, to get more out of your approval than you gave.
 

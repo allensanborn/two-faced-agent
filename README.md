@@ -105,6 +105,8 @@ devbox run test
 
 ## Take part
 
+One rule holds in every chapter. In the browser you are one of Asgard's keepers: Odin, and in Chapter 6 Frigg. You are never Loki there. Loki is always the agent, and he runs in the terminal, where you send him and where you do that chapter's keeper's work.
+
 Each lab is a chapter, and the story goes on inside it. The folders in [`tutorials/`](tutorials) are numbered in the same order.
 
 | | Chapter |
@@ -112,7 +114,7 @@ Each lab is a chapter, and the story goes on inside it. The folders in [`tutoria
 | 0 | [**Loki unbound.**](tutorials/0-an-agent-with-no-wall/index.md) What an agent is, and what one does with nothing in its way. A local model throws the mistletoe from one sentence, and an oath written into its instructions doesn't stop it. |
 | 1 | [**Loki versus the wall.**](tutorials/1-cedar-policy-for-an-agent-sandbox/index.md) You write the oaths as Cedar policy. Two doors lead to the mistletoe and Loki knows both. Then he remembers Höðr. |
 | 2 | [**Loki versus the solver.**](tutorials/2-proving-cedar-policies/index.md) He was stopped every time he tried. That is not the same as never. Ask a solver for the request you didn't think of. |
-| 3 | [**Loki versus the seal.**](tutorials/3-signed-policy-bundles/index.md) If he can't break the oaths, he can try to rewrite them. You play Loki, with everything but the signing key. |
+| 3 | [**Loki versus the seal.**](tutorials/3-signed-policy-bundles/index.md) If he can't break the oaths, he can try to rewrite them. You run his forgeries against your own seal, with everything but the signing key. |
 | 4 | [**Loki versus the Norns.**](tutorials/4-temporal-policy-with-dogwood/index.md) Some oaths depend on what came before. So Loki goes after the past. |
 | 5 | [**Loki versus Odin.**](tutorials/5-human-approval/index.md) He stops going around Odin and asks him. You sit in Odin's chair, say no, say yes, and see what a yes is worth. |
 | 6 | [**Loki versus Frigg.**](tutorials/6-a-secret-he-can-use/index.md) He needs her secret to do honest work. Hand it over as she did and watch it leave. Then hand over a placeholder, and let him ask her again. |

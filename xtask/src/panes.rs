@@ -228,7 +228,7 @@ h2.band { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; c
 .figure strong { font-size: 3rem; line-height: 1; margin-right: .5rem; }
 .figure p { margin: .5rem 0 0; color: var(--pico-muted-color); }
 </style></head><body>
-<header class=top><h1>Asgard, on one page</h1><p>Everything this chapter shows, updating by itself. A pane appears when its source is running.</p></header>
+<header class=top><h1>Asgard, on one page</h1><p>In this browser you are one of Asgard's keepers, never Loki. Everything this chapter shows is here, updating by itself.</p></header>
 <h2 class=band>Where things happen</h2>
 <div class="panes act">
 <section class=pane id=board hidden><header>The board<small>Asgard's to-do app, as Odin sees it. Loki may read and add to-dos. Only Odin may throw the mistletoe.</small></header><iframe data-src="http://127.0.0.1:8088/"></iframe></section>

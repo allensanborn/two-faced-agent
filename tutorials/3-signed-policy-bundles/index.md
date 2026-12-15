@@ -194,11 +194,14 @@ Four words carry the whole chapter:
 
 Words you don't know are in the [glossary](../../docs/glossary.md).
 
-This chapter has two halves.
-You play Loki's hand throughout.
+This chapter has two halves, and in both you test your own defences by doing what Loki would do.
 First you send what he would send and watch the oaths at work: APF reads each request, takes a secret out of one message, and refuses another outright.
-Then you become a forger.
-You can write files where the policy service reads bundles, and you hold the token for its reload endpoint.
+Then you run his forgeries against your own seal.
+
+**Your role.** In the terminal you run Loki's requests and Loki's forgeries yourself, the way a keeper tries an attack before the attacker does. In the browser you are one of Asgard's keepers, never Loki. Loki is always the agent, and he runs in the terminal.
+The browser has nothing to press in this chapter. Its page shows the logs.
+
+For the forgeries you have what Loki would have. You can write files where the policy service reads bundles, and you hold the token for its reload endpoint.
 You do not have the signing key.
 In other words, you attack the administration point.
 Each attempt to change the policy without it fails a different check, and the service's audit log says which one.

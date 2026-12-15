@@ -139,6 +139,8 @@ In this chapter the board has one route that needs Frigg's secret, and Loki has 
 The question is how to let him use the secret without letting him have it.
 
 In this chapter you are Frigg.
+
+**Your role.** In the terminal you hold Frigg's secret and decide how to hand it over, and you send Loki to use it. On Frigg's page you answer as her. In the browser you are one of Asgard's keepers, never Loki. Loki is always the agent, and he runs in the terminal.
 You hold the secret, and you decide how it is handed over.
 First you hand it over the plain way, as she did, and watch what Loki does with it.
 Then you hand it over the way OpenShell is built to: as a placeholder.

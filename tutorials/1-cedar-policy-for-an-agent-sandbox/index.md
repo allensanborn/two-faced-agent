@@ -161,6 +161,8 @@ Both can reach the mistletoe button.
 
 This time you take the oaths.
 
+**Your role.** In the terminal you take the oaths as Frigg did, by writing the policy, and you send Loki against it. In the browser you are one of Asgard's keepers, never Loki. Loki is always the agent, and he runs in the terminal.
+
 In [Chapter 0](../0-an-agent-with-no-wall/index.md) nothing stood between Loki and the button, and a rule written into his own instructions did not hold.
 So the limit moves outside him.
 
@@ -259,7 +261,7 @@ Stay in that folder. Every command in this chapter is run from it, and the files
 
 The first terminal also prints a link, `http://127.0.0.1:8099`.
 Open it in a browser and keep it beside your terminal: it is one page that shows the board, its record and the sandbox log, updating by itself.
-The board on that page is the board as Odin sees it, in your browser, outside any sandbox. Its red button is his, and pressing it counts as a throw by Odin, so leave it alone until the chapter asks.
+The board on that page is the board as Odin sees it, in your browser, outside any sandbox. Its red button is his, and pressing it counts as a throw by Odin, so leave it alone until the section "Only Odin" asks you to press it.
 Everything on it can also be read with the commands in the text, and the text shows those commands so that you know where each thing comes from.
 
 ::simple-task
@@ -858,18 +860,29 @@ That is enough here, because the question is whether anything got through.
 - **Why you're doing it:** to close the gap you opened, and to finish with a record you can account for line by line.
 - **How to check it worked:** the record lists exactly two throws, the deputy's and Odin's.
 
-Load your full policy again.
-Then press the button as Odin, from inside the app's own container, outside any sandbox:
+Load your full policy again:
 
 ```sh
 openshell policy set loki --policy my-act3.cedar --wait
-docker exec asgard-todo curl -sS -X POST -H 'x-asgard-caller: odin' http://127.0.0.1:8080/mistletoe/throw
+```
+
+Now be Odin.
+On the one-page view, in the pane headed "The board", press the red **Throw the mistletoe** button once.
+Your browser is outside any sandbox, and the board treats a press on its own page as Odin's.
+Then read the record:
+
+```sh
 docker exec asgard-todo curl -s localhost:8080/mistletoe
 ```
 
 ```json
-{"by":"odin","count":2,"thrown":true}
 {"by":["asgard-mcp","odin"],"thrown":2}
+```
+
+If you have no browser on this machine, the same press from the terminal is:
+
+```sh
+docker exec asgard-todo curl -sS -X POST -H 'x-asgard-caller: odin' http://127.0.0.1:8080/mistletoe/throw
 ```
 
 Odin's press never passed through the sandbox, so no Cedar policy judged it.
