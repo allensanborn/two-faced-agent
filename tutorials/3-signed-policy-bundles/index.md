@@ -243,15 +243,23 @@ git clone https://github.com/NVIDIA/agent-policy-fabric ../agent-policy-fabric
 It is done when the last line starts with `Finished`.
 If the build fails with "Config files ... are not trusted", `mise trust` did not run in the clone.
 
-Step 2 gets the OpenShell development images and gives them the names APF's test harness asks for:
+Step 2 gets three OpenShell images and gives them the names APF's test harness asks for.
+They are pinned to the builds this chapter was tested with.
+OpenShell's `dev` tag moves every few hours, and a later gateway build no longer carries the part this harness needs:
 
 ```sh
-for i in gateway supervisor sandbox; do
-  docker pull quay.io/ai-openshell/$i:dev
-  docker tag quay.io/ai-openshell/$i:dev quay.io/ai-openshell/$i:dev-quay
-done
-docker tag quay.io/ai-openshell/gateway:dev ghcr.io/nvidia/openshell/gateway:dev-quay
+G=d0e09e4ffb20a8b2e4a35df4c26db54743fc72ea    # gateway build
+S=c930a6d308c14f240715bd65268c94f5733412af    # supervisor and sandbox build
+docker pull quay.io/ai-openshell/gateway:$G
+docker pull quay.io/ai-openshell/supervisor:$S
+docker pull quay.io/ai-openshell/sandbox:$S
+docker tag quay.io/ai-openshell/gateway:$G    quay.io/ai-openshell/gateway:dev-quay
+docker tag quay.io/ai-openshell/gateway:$G    ghcr.io/nvidia/openshell/gateway:dev-quay
+docker tag quay.io/ai-openshell/supervisor:$S quay.io/ai-openshell/supervisor:dev-quay
+docker tag quay.io/ai-openshell/sandbox:$S    quay.io/ai-openshell/sandbox:dev-quay
 ```
+
+If `devbox run lab3` later stops with "compute driver binary openshell-driver-docker not found", the `dev-quay` gateway tag points at a newer build: run this step again.
 
 Step 3 builds APF's two images. The harness builds them, starts a stack, runs `true`, and takes the stack down again:
 
