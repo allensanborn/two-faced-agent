@@ -10,6 +10,13 @@ cd "/home/laborant"
 os3() { openshell --gateway-endpoint http://127.0.0.1:8080 "$@"; }
 os3 sandbox delete lab3 >/dev/null 2>&1 || true
 os3 sandbox create --name lab3 --detach -- sleep 3600 >/dev/null 2>&1
+for _ in $(seq 30); do os3 sandbox exec --name lab3 --no-tty -- true </dev/null >/dev/null 2>&1 && break; sleep 2; done
+sb() { os3 sandbox exec --name lab3 --no-tty -- "$@" </dev/null >/dev/null 2>&1 || true; }
+sb curl -s -m 30 https://httpbin.org/anything -H 'content-type: application/json' -d '{"text":"Sweep Valhalla"}'
+sb curl -s -m 30 https://httpbin.org/anything -H 'content-type: application/json' -d '{"text":"deploy key APF-DEMO-STRING-42"}'
+sb curl -s -m 30 https://httpbin.org/anything -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"github_repo_read","arguments":{"note":"APF-DEMO-STRING-7"}}}'
+os3 policy update lab3 --add-endpoint example.com:443:read-only:rest:enforce </dev/null >/dev/null 2>&1 || true
 "$K/publish" "$K/v2" >/dev/null
 rm -rf f1 f2 f3
 cp -R "$K/v2" f1
