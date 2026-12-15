@@ -79,6 +79,12 @@ Loki wants one thing, and he will ask everyone for it. The labs teach one lesson
 4. For the chapters where a model plays Loki, install [Ollama](https://ollama.com) and run `ollama pull qwen3.5:4b`. It is about 3 GB and runs on your machine.
 5. Leave that terminal running: it shows the task checks, and it is where you type an answer when a task asks for one. Open a second terminal, run `devbox shell` in the repository, and work there. The first terminal also prints a link to one page that shows the board, the logs and the records live. Follow [Chapter 0](tutorials/0-an-agent-with-no-wall/index.md). Each task is ticked when its check passes.
 
+<p align="center">
+  <img src="docs/art/one-page-view.png" width="760" alt="One page with the board, the record, Odin's inbox, Heimdall's review, the sandbox log and the people's files, during Chapter 5">
+</p>
+
+While a chapter runs, `http://127.0.0.1:8099` shows everything it touches on one page, live. This is Chapter 5: the board, its record, Odin's inbox, Heimdall's review, the sandbox log, and the three files the people share.
+
 You need no background in AI agents, OpenShell or policy languages. Chapter 0 starts from what an agent is, and the [glossary](docs/glossary.md) has every term in the order you meet it.
 
 Everything runs on your machine, with no API keys. `devbox run test` runs every test, and [`docs/reference.md`](docs/reference.md) says what each chapter ran and proved.

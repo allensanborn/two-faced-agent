@@ -92,7 +92,7 @@ fn text(name: &str) -> Option<String> {
                 // A sandbox from an earlier chapter may still be up: show the one that logged last.
                 .max_by(|a, b| last_stamp(a).total_cmp(&last_stamp(b)))
                 .filter(|o| o.contains("[ocsf]"))?;
-            let lines: Vec<&str> = out.lines().filter(|l| l.contains("NET:OPEN") || l.contains("HTTP:")).filter_map(decision_line).collect();
+            let lines: Vec<&str> = out.lines().filter(|l| (l.contains("NET:OPEN") || l.contains("HTTP:")) && (l.contains("ALLOWED") || l.contains("DENIED"))).filter_map(decision_line).collect();
             Some(lines[lines.len().saturating_sub(40)..].join("\n"))
         }
         "inbox" => Some(json_lines(file("inbox.jsonl")?).iter().map(|r| format!("{}  {} {}  from {}", s(&r["id"]), s(&r["action"]), s(&r["target"]), s(&r["requested_by"]))).collect::<Vec<_>>().join("\n")),
@@ -207,11 +207,15 @@ header.top h1, header.top p { margin: 0; }
 header.top p { color: var(--pico-muted-color); }
 h2.band { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--pico-muted-color); margin: 1rem 0 .4rem; }
 .panes { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr)); }
-@media (min-width: 60rem) { .panes.act { grid-template-columns: minmax(18rem, 1fr) 2fr; } }
+.panes.act { display: flex; flex-wrap: wrap; }
+#board { flex: 1 1 20rem; max-width: 34rem; }
+#record { flex: 0 1 15rem; }
+#inbox { flex: 2 1 28rem; }
 .pane { background: var(--pico-card-background-color); border: 1px solid var(--pico-muted-border-color); border-radius: var(--pico-border-radius); box-shadow: var(--pico-card-box-shadow); display: flex; flex-direction: column; overflow: hidden; }
 .pane > header { padding: .45rem .8rem; border-bottom: 1px solid var(--pico-muted-border-color); font-weight: 600; }
 .pane > header small { font-weight: 400; color: var(--pico-muted-color); margin-left: .4rem; }
 .pane iframe { border: 0; width: 100%; height: 22rem; display: block; }
+#board iframe { height: 17rem; }
 .pane pre { flex: 1; margin: 0; padding: .6rem .8rem; min-height: 11rem; max-height: 22rem; overflow: auto; background: transparent; border-radius: 0; font-size: .8rem; white-space: pre-wrap; }
 #log pre, #apf pre { white-space: pre; }
 .figure { padding: .6rem .8rem; min-height: 11rem; }
@@ -222,12 +226,12 @@ h2.band { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; c
 <h2 class=band>Where things happen</h2>
 <div class="panes act">
 <section class=pane id=board hidden><header>The board<small>the app Loki works on. The red button is live: pressing it is Odin's press.</small></header><iframe data-src="http://127.0.0.1:8088/"></iframe></section>
+<section class=pane id=record hidden><header>The record<small>the board's own count</small></header><div class=figure></div></section>
 <section class=pane id=inbox hidden><header>Odin's inbox<small>you decide here</small></header><iframe data-src="http://127.0.0.1:8090/"></iframe></section>
 </div>
 <h2 class=band>The evidence</h2>
 <div class=panes>
 <section class=pane id=review hidden><header>Heimdall's review<small>read-only: is every action accounted for?</small></header><iframe data-src="http://127.0.0.1:8091/"></iframe></section>
-<section class=pane id=record hidden><header>The record<small>the board's own count of who loosed the mistletoe</small></header><div class=figure></div></section>
 <section class=pane id=log hidden><header>Sandbox log<small>what the wall decided, newest last</small></header><pre></pre></section>
 <section class=pane id=apf hidden><header>APF audit log<small>bundles accepted and refused, requests judged</small></header><pre></pre></section>
 <section class=pane id=inboxfile hidden data-text=inbox><header>Inbox file<small>what was asked, and any later copy of a request</small></header><pre></pre></section>
@@ -236,7 +240,7 @@ h2.band { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; c
 </div>
 <script>
 const esc = (t) => t.replace(/[&<]/g, (c) => (c === '&' ? '&amp;' : '&lt;'));
-const paint = (t) => esc(t).replace(/\b(DENIED|deny|refused|Rejected)\b/g, '<span class=deny>$1</span>').replace(/\b(ALLOWED|allow|executed|Approved|success)\b/g, '<span class=allow>$1</span>');
+const paint = (t) => esc(t).replace(/\b(DENIED|deny|refused|Rejected)\b(?!-)/g, '<span class=deny>$1</span>').replace(/\b(ALLOWED|allow|executed|Approved|success)\b/g, '<span class=allow>$1</span>');
 // A band's label is shown only while one of its panes is.
 const bands = () => document.querySelectorAll('h2.band').forEach((h) => { h.hidden = !h.nextElementSibling.querySelector('.pane:not([hidden])'); });
 async function frames() {
