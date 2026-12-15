@@ -128,3 +128,5 @@ The pixel art is drawn by [`docs/art/sprites.py`](docs/art/sprites.py).
 Apache-2.0. `crates/policy-tests/schema/sandbox.cedarschema` is copied from OpenShell, also Apache-2.0; its source and commit are recorded in the file.
 
 `tutorials/4-temporal-policy-with-dogwood/__static__/lab4/event-schemas/unpinned.dwschema` and `session-pinned.dwschema` are copied from Dogwood (Apache-2.0); each file names its source.
+
+`assets/pico/pico.min.css` is [Pico CSS](https://picocss.com) 2.1.1, under the MIT licence in `assets/pico/LICENSE.md`.

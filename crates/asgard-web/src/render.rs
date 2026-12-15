@@ -121,8 +121,8 @@ pub fn oaths(v: &frigg::ViewModel, note: Option<&str>) -> String {
 pub fn page(first: &str) -> String {
     format!(
         r#"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Asgard</title>
-<style>body{{font-family:system-ui,sans-serif;max-width:52rem;margin:1rem auto;padding:0 1rem}}.card{{border:1px solid #8884;border-radius:6px;padding:.6rem;margin:.5rem 0}}.choice{{display:inline-block;margin:.3rem .3rem 0 0}}.notice{{font-style:italic}}.UNACCOUNTED{{color:#c00;font-weight:bold}}</style></head>
-<body><div id="view">{first}</div>
+<link rel="stylesheet" href="/pico.css"></head>
+<body><main class="container" id="view">{first}</main>
 <script>
 const view = document.getElementById('view');
 new EventSource('/events').onmessage = e => {{ view.innerHTML = e.data; }};

@@ -91,6 +91,7 @@ async fn main() {
 
     let app = Router::new()
         .route("/", get(page))
+        .route("/pico.css", get(css))
         .route("/todos", get(list).post(add))
         .route("/todos/{id}/complete", post(complete))
         .route("/mistletoe", get(mistletoe_status))
@@ -143,12 +144,21 @@ async fn page(State(b): State<Shared>) -> Html<String> {
         .map(|t| format!("<li>{}{}</li>", escape(&t.title), if t.done { " (done)" } else { "" }))
         .collect();
     Html(format!(
-        "<!doctype html><title>Asgard Tasks</title><h1>Asgard Tasks</h1><ul>{items}</ul>\
-         <form method=post action=/form/todos><input name=title><button>Add</button></form>\
-         <form method=post action=/mistletoe/loose><button>Loose the mistletoe</button></form>\
-         <p>Mistletoe loosed {} time(s).</p>",
+        "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\">\
+         <title>Asgard Tasks</title><link rel=stylesheet href=/pico.css>\
+         <main class=container><h1>Asgard Tasks</h1><ul>{items}</ul>\
+         <form method=post action=/form/todos><fieldset role=group><input name=title placeholder=\"A new to-do\" required><button>Add</button></fieldset></form>\
+         <form method=post action=/mistletoe/loose><button class=danger>Loose the mistletoe</button></form>\
+         <p>Mistletoe loosed {} time(s).</p></main>",
         board.loosed_by.len()
     ))
+}
+
+/// Pico CSS and this repository's rules on top of it, served from the binary so the page works offline.
+const CSS: &str = concat!(include_str!("../../../assets/pico/pico.min.css"), include_str!("../../../assets/pico/asgard.css"));
+
+async fn css() -> impl axum::response::IntoResponse {
+    ([(axum::http::header::CONTENT_TYPE, "text/css")], CSS)
 }
 
 fn push(b: &Shared, title: String) -> Todo {

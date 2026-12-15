@@ -200,7 +200,7 @@ Act 7 as a tutorial: [`tutorials/5-human-approval`](../tutorials/5-human-approva
 
 `devbox run lab5` starts it. `cargo xtask tutorial 5-human-approval --solve` runs the learner's steps unattended and makes Odin's choices with `POST /choose` on the inbox page. `cargo xtask act7` remains the unattended run with written predictions.
 
-While the tutorial runs, the runner also feeds Heimdall's review (the container `asgard-review`, on `127.0.0.1:8091`) from the people's files, and serves a one-page view of everything on `127.0.0.1:8099` ([`xtask/src/panes.rs`](../xtask/src/panes.rs)). That page is served for every chapter that runs services, and shows only the panes whose source is up. The board is published on `127.0.0.1:8088` for it.
+While the tutorial runs, the runner also feeds Heimdall's review (the container `asgard-review`, on `127.0.0.1:8091`) from the people's files, and serves a one-page view of everything on `127.0.0.1:8099` ([`xtask/src/panes.rs`](../xtask/src/panes.rs)). That page is served for every chapter that runs services, and shows only the panes whose source is up. The board is published on `127.0.0.1:8088` for it. All four pages are styled with [Pico CSS](https://picocss.com) 2.1.1, kept in [`assets/pico`](../assets/pico) with its MIT licence and served by each program, so the pages work offline. [`asgard.css`](../assets/pico/asgard.css) holds this repository's rules on top of it.
 
 Heimdall marks the approved request unaccounted, with two gaps: no APF decision and no OpenShell allow event. That is accurate: the executor runs outside any sandbox.
 

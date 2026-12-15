@@ -1,0 +1,21 @@
+/* Local rules on top of Pico, shared by the board, the people's pages and the one-page view. */
+:root { --pico-font-size: 87.5%; --pico-spacing: .75rem; --pico-typography-spacing-vertical: .6rem; --pico-form-element-spacing-vertical: .35rem; --pico-form-element-spacing-horizontal: .7rem; }
+body > main.container { max-width: 46rem; margin-left: 0; padding-top: .75rem; padding-bottom: .75rem; }
+h1 { font-size: 1.15rem; margin-bottom: .4rem; }
+h2 { font-size: 1rem; margin: .9rem 0 .3rem; }
+.card { background: var(--pico-card-background-color); border: 1px solid var(--pico-muted-border-color); border-radius: var(--pico-border-radius); box-shadow: var(--pico-card-box-shadow); padding: .65rem .8rem; margin: .5rem 0; }
+.card ol, .card ul { margin: .35rem 0 0; }
+.card li { margin: 0; }
+.card p { margin: .35rem 0 0; }
+.card > small { display: block; color: var(--pico-muted-color); }
+.choice { display: inline-flex; gap: .4rem; align-items: center; width: auto; margin: .5rem .5rem 0 0; }
+.choice input, .choice button { width: auto; margin: 0; }
+.choice:has(input[value="reject"]) button, .choice:has(input[value="refuse"]) button { --pico-background-color: var(--pico-secondary-background); --pico-border-color: var(--pico-secondary-border); --pico-color: var(--pico-secondary-inverse); }
+.notice { font-style: italic; color: var(--pico-muted-color); }
+.accounted, .blocked, .open, .UNACCOUNTED { display: inline-block; padding: 0 .5rem; border-radius: 1rem; font-size: .8rem; font-weight: 600; border: 1px solid currentColor; }
+.accounted { color: var(--pico-ins-color); }
+.UNACCOUNTED { color: var(--pico-del-color); }
+.blocked, .open { color: var(--pico-muted-color); }
+button.danger { --pico-background-color: var(--pico-del-color); --pico-border-color: var(--pico-del-color); --pico-color: #fff; width: auto; }
+.deny { color: var(--pico-del-color); }
+.allow { color: var(--pico-ins-color); }

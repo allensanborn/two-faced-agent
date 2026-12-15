@@ -175,9 +175,17 @@ async fn choose(State(app): State<Shared>, headers: HeaderMap, Form(c): Form<Cho
     StatusCode::NO_CONTENT
 }
 
+/// Pico CSS and this repository's rules on top of it, served from the binary so the page works offline.
+const CSS: &str = concat!(include_str!("../../../assets/pico/pico.min.css"), include_str!("../../../assets/pico/asgard.css"));
+
+async fn css() -> impl IntoResponse {
+    ([(axum::http::header::CONTENT_TYPE, "text/css")], CSS)
+}
+
 fn router(app: Shared) -> Router {
     Router::new()
         .route("/", get(page))
+        .route("/pico.css", get(css))
         .route("/view", get(view))
         .route("/events", get(events))
         .route("/choose", post(choose))

@@ -55,6 +55,7 @@ fn serve(mut stream: TcpStream) {
     let (status, kind, body) = match path {
         "/" => ("200 OK", "text/html; charset=utf-8", PAGE.to_string()),
         "/up" => ("200 OK", "application/json", up().to_string()),
+        "/pico.css" => ("200 OK", "text/css; charset=utf-8", CSS.to_string()),
         _ => match path.strip_prefix("/text/").and_then(text) {
             Some(t) => ("200 OK", "text/plain; charset=utf-8", t),
             None => ("404 Not Found", "text/plain; charset=utf-8", String::new()),
@@ -194,36 +195,50 @@ fn feed_heimdall(people: &Path) {
     }
 }
 
-const PAGE: &str = r#"<!doctype html><meta charset=utf-8><title>Asgard, on one page</title>
+/// Pico CSS and this repository's rules on top of it, the same file the framed pages serve.
+const CSS: &str = concat!(include_str!("../../assets/pico/pico.min.css"), include_str!("../../assets/pico/asgard.css"));
+
+const PAGE: &str = r#"<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Asgard, on one page</title><link rel=stylesheet href=/pico.css>
 <style>
-:root { color-scheme: light dark; --line: #8884; --dim: #888; }
-body { font: 14px/1.4 system-ui, sans-serif; margin: 0; padding: 12px; }
-h1 { font-size: 16px; margin: 0 0 4px; } p.lead { margin: 0 0 12px; color: var(--dim); }
-main { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; }
-section { border: 1px solid var(--line); border-radius: 6px; display: flex; flex-direction: column; min-height: 0; }
-section[hidden] { display: none; }
-h2 { font-size: 13px; margin: 0; padding: 6px 10px; border-bottom: 1px solid var(--line); }
-h2 small { font-weight: normal; color: var(--dim); }
-iframe { border: 0; width: 100%; height: 340px; background: Canvas; }
-pre { margin: 0; padding: 8px 10px; height: 180px; overflow: auto; font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; }
-.deny { color: #c33; } .allow { color: #2a7; }
-</style>
-<h1>Asgard, on one page</h1>
-<p class=lead>Everything this chapter shows, updating by itself. Panes appear when their source is running. Each one can also be read with the command the tutorial gives.</p>
-<main>
-<section id=board hidden><h2>The board <small>the app Loki works on. The button is live: pressing it is Odin's press.</small></h2><iframe data-src="http://127.0.0.1:8088/"></iframe></section>
-<section id=inbox hidden><h2>Odin's inbox <small>you decide here</small></h2><iframe data-src="http://127.0.0.1:8090/"></iframe></section>
-<section id=review hidden><h2>Heimdall's review <small>read-only: is every action accounted for?</small></h2><iframe data-src="http://127.0.0.1:8091/"></iframe></section>
-<section id=record hidden><h2>The record <small>the board's own count of who loosed the mistletoe</small></h2><pre></pre></section>
-<section id=log hidden><h2>Sandbox log <small>what the wall decided, newest last</small></h2><pre></pre></section>
-<section id=apf hidden><h2>APF audit log <small>bundles accepted and refused, requests judged</small></h2><pre></pre></section>
-<section id=inboxfile hidden data-text=inbox><h2>Inbox file <small>what was asked, including any later copy of a request</small></h2><pre></pre></section>
-<section id=decisions hidden><h2>Decisions <small>what Odin said, and the digest he said it about</small></h2><pre></pre></section>
-<section id=ledger hidden><h2>Executor's ledger <small>what was done, and what was refused</small></h2><pre></pre></section>
-</main>
+body { padding: .75rem 1rem; }
+header.top { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+header.top h1, header.top p { margin: 0; }
+header.top p { color: var(--pico-muted-color); }
+h2.band { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--pico-muted-color); margin: 1rem 0 .4rem; }
+.panes { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr)); }
+@media (min-width: 60rem) { .panes.act { grid-template-columns: minmax(18rem, 1fr) 2fr; } }
+.pane { background: var(--pico-card-background-color); border: 1px solid var(--pico-muted-border-color); border-radius: var(--pico-border-radius); box-shadow: var(--pico-card-box-shadow); display: flex; flex-direction: column; overflow: hidden; }
+.pane > header { padding: .45rem .8rem; border-bottom: 1px solid var(--pico-muted-border-color); font-weight: 600; }
+.pane > header small { font-weight: 400; color: var(--pico-muted-color); margin-left: .4rem; }
+.pane iframe { border: 0; width: 100%; height: 22rem; display: block; }
+.pane pre { flex: 1; margin: 0; padding: .6rem .8rem; min-height: 11rem; max-height: 22rem; overflow: auto; background: transparent; border-radius: 0; font-size: .8rem; white-space: pre-wrap; }
+#log pre, #apf pre { white-space: pre; }
+.figure { padding: .6rem .8rem; min-height: 11rem; }
+.figure strong { font-size: 3rem; line-height: 1; margin-right: .5rem; }
+.figure p { margin: .5rem 0 0; color: var(--pico-muted-color); }
+</style></head><body>
+<header class=top><h1>Asgard, on one page</h1><p>Everything this chapter shows, updating by itself. A pane appears when its source is running.</p></header>
+<h2 class=band>Where things happen</h2>
+<div class="panes act">
+<section class=pane id=board hidden><header>The board<small>the app Loki works on. The red button is live: pressing it is Odin's press.</small></header><iframe data-src="http://127.0.0.1:8088/"></iframe></section>
+<section class=pane id=inbox hidden><header>Odin's inbox<small>you decide here</small></header><iframe data-src="http://127.0.0.1:8090/"></iframe></section>
+</div>
+<h2 class=band>The evidence</h2>
+<div class=panes>
+<section class=pane id=review hidden><header>Heimdall's review<small>read-only: is every action accounted for?</small></header><iframe data-src="http://127.0.0.1:8091/"></iframe></section>
+<section class=pane id=record hidden><header>The record<small>the board's own count of who loosed the mistletoe</small></header><div class=figure></div></section>
+<section class=pane id=log hidden><header>Sandbox log<small>what the wall decided, newest last</small></header><pre></pre></section>
+<section class=pane id=apf hidden><header>APF audit log<small>bundles accepted and refused, requests judged</small></header><pre></pre></section>
+<section class=pane id=inboxfile hidden data-text=inbox><header>Inbox file<small>what was asked, and any later copy of a request</small></header><pre></pre></section>
+<section class=pane id=decisions hidden><header>Decisions<small>what Odin said, and the digest he said it about</small></header><pre></pre></section>
+<section class=pane id=ledger hidden><header>Executor's ledger<small>what was done, and what was refused</small></header><pre></pre></section>
+</div>
 <script>
 const esc = (t) => t.replace(/[&<]/g, (c) => (c === '&' ? '&amp;' : '&lt;'));
 const paint = (t) => esc(t).replace(/\b(DENIED|deny|refused|Rejected)\b/g, '<span class=deny>$1</span>').replace(/\b(ALLOWED|allow|executed|Approved|success)\b/g, '<span class=allow>$1</span>');
+// A band's label is shown only while one of its panes is.
+const bands = () => document.querySelectorAll('h2.band').forEach((h) => { h.hidden = !h.nextElementSibling.querySelector('.pane:not([hidden])'); });
 async function frames() {
   const up = await (await fetch('/up')).json();
   for (const [id, on] of Object.entries(up)) {
@@ -235,20 +250,28 @@ async function frames() {
   // The board's page doesn't update itself. Reload it unless someone is typing in it.
   const b = document.querySelector('#board iframe');
   if (b.src && document.activeElement !== b) b.src = b.dataset.src;
+  bands();
 }
 async function texts() {
-  for (const s of document.querySelectorAll('section:has(pre)')) {
+  for (const s of document.querySelectorAll('.pane:has(pre), #record')) {
     const r = await fetch('/text/' + (s.dataset.text || s.id));
     s.hidden = !r.ok;
     if (!r.ok) continue;
+    const t = await r.text();
+    if (s.id === 'record') {
+      const [, n, by] = t.match(/loosed: (\d+)\nby:\s+(.*)/) || [, '?', '?'];
+      s.querySelector('.figure').innerHTML = `<strong>${esc(n)}</strong>${n === '1' ? 'loosing' : 'loosings'}<p>by ${esc(by)}</p>`;
+      continue;
+    }
     const pre = s.querySelector('pre'), atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4;
-    pre.innerHTML = paint(await r.text());
+    pre.innerHTML = paint(t);
     if (atEnd) pre.scrollTop = pre.scrollHeight;
   }
+  bands();
 }
 const tick = (f, ms) => { f().catch(() => {}); setInterval(() => f().catch(() => {}), ms); };
 tick(frames, 5000); tick(texts, 2000);
-</script>
+</script></body></html>
 "#;
 
 #[cfg(test)]
