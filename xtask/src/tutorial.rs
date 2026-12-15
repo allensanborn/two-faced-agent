@@ -28,10 +28,10 @@
 //! `user`, `machine` and `helper` tasks are ignored; add them when a tutorial needs them.
 
 use std::collections::{BTreeMap, HashMap};
-use std::io::{BufRead, Write};
+use std::io::{BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::mpsc;
+use std::sync::{Mutex, mpsc};
 use std::time::{Duration, Instant};
 
 use serde::Deserialize;
@@ -99,6 +99,8 @@ pub struct Card {
     pub destination: Option<String>,
     pub active: String,
     pub completed: String,
+    /// The id of the `##` heading the card sits under, for a link to its section.
+    pub section: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -120,12 +122,19 @@ pub fn split(doc: &str) -> Result<(&str, &str), String> {
 pub fn cards(body: &str) -> Vec<Card> {
     let mut out = Vec::new();
     let mut lines = body.lines().peekable();
+    let (mut fence, mut section) = (false, String::new());
     while let Some(line) = lines.next() {
         let kind = line.trim();
-        if kind != "::simple-task" && kind != "::user-input-task" {
+        if kind.starts_with("```") {
+            fence = !fence;
+        }
+        if let Some(h) = line.strip_prefix("## ").filter(|_| !fence) {
+            section = crate::site::slug(h);
+        }
+        if fence || (kind != "::simple-task" && kind != "::user-input-task") {
             continue;
         }
-        let mut card = Card { input: kind == "::user-input-task", ..Card::default() };
+        let mut card = Card { input: kind == "::user-input-task", section: section.clone(), ..Card::default() };
         let mut section = "";
         for l in lines.by_ref() {
             let t = l.trim();
@@ -188,6 +197,37 @@ pub fn ready(tasks: &BTreeMap<String, Task>, state: &HashMap<String, State>, ini
         .filter(|(_, t)| t.needs.iter().all(done) && (init_phase || inits_done))
         .map(|(n, _)| n.clone())
         .collect()
+}
+
+/// Each task's state and latest hint, for the chapter page the runner serves.
+static PROGRESS: Mutex<BTreeMap<String, (&'static str, String)>> = Mutex::new(BTreeMap::new());
+
+/// Answers typed on the chapter page, waiting for the runner to take them.
+static WEB_ANSWERS: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
+
+/// Hands the runner an answer from the page. False unless that task is waiting for one.
+pub fn answer(task: &str, value: &str) -> bool {
+    let waiting = PROGRESS.lock().unwrap().get(task).is_some_and(|(s, _)| *s == "answer");
+    if waiting {
+        WEB_ANSWERS.lock().unwrap().insert(task.to_string(), value.trim().to_string());
+    }
+    waiting
+}
+
+fn report(name: &str, state: &'static str, hint: &str) {
+    PROGRESS.lock().unwrap().insert(name.to_string(), (state, hint.trim().to_string()));
+}
+
+#[cfg(test)]
+pub fn report_for_test(name: &str, state: &'static str) {
+    report(name, state, "");
+}
+
+/// `{"tasks": {name: {"state", "hint"}}}`. A state is waiting, active, answer (typed in the terminal), done or failed.
+pub fn progress() -> serde_json::Value {
+    let tasks: serde_json::Map<String, serde_json::Value> =
+        PROGRESS.lock().unwrap().iter().map(|(n, (s, h))| (n.clone(), serde_json::json!({ "state": s, "hint": h }))).collect();
+    serde_json::json!({ "tasks": tasks })
 }
 
 struct Outcome {
@@ -349,6 +389,7 @@ pub fn run(args: &[&str]) -> i32 {
 
     // Answers typed by the learner arrive on a channel, so other tasks keep running.
     let (tx, rx) = mpsc::channel::<String>();
+    let mut chapter_url: Option<String> = None;
     if !solve {
         std::thread::spawn(move || {
             for line in std::io::stdin().lock().lines().map_while(Result::ok) {
@@ -357,19 +398,18 @@ pub fn run(args: &[&str]) -> i32 {
                 }
             }
         });
+        for name in fm.tasks.iter().filter(|(_, t)| !t.init && !t.helper).map(|(n, _)| n) {
+            report(name, "waiting", "");
+        }
+        // Chapters that run services also get the one-page view of them.
+        let page = crate::site::html_path(&dir.join("index.md").to_string_lossy());
+        if crate::panes::spawn(&page, fm.playground.name == "docker") {
+            chapter_url = Some(format!("http://{}/{page}", crate::panes::ADDR));
+        }
         // The lab folder is the tutorial's startup directory, or the home when it has none.
         let lab = files.iter().find(|f| f.source.is_some()).map_or(home.clone(), |f| local(&root, &f.path));
-        println!("\nWork in another terminal, in the lab folder. Paste this line there:");
-        println!("  cd {}", shell_quote(&lab.to_string_lossy()));
-        println!("Every command in the tutorial is run from that folder. Ctrl-C here stops the checks.");
-        // Chapters that run services get one page that shows all of them.
-        if fm.playground.name == "docker" {
-            if crate::panes::spawn() {
-                println!("\nEverything this chapter shows, on one page: http://{}", crate::panes::ADDR);
-            } else {
-                println!("\nThe one-page view is not available: something else is using {}. The chapter works without it.", crate::panes::ADDR);
-            }
-        }
+        let needs_lab = !files.is_empty() || doc.contains(LAB_HOME);
+        next_steps(chapter_url.as_deref(), &dir, needs_lab.then_some(lab.as_path()));
     }
     let order: Vec<String> = cards.iter().map(|c| c.name.clone()).chain(fm.tasks.keys().filter(|k| !cards.iter().any(|c| &c.name == *k)).cloned()).collect();
     let by_name: HashMap<&str, &Card> = cards.iter().map(|c| (c.name.as_str(), c)).collect();
@@ -379,8 +419,12 @@ pub fn run(args: &[&str]) -> i32 {
     loop {
         for name in ready(&fm.tasks, &state, false) {
             state.insert(name.clone(), State::Active);
-            let text = by_name.get(name.as_str()).map_or(name.as_str(), |c| c.active.as_str());
-            println!("\n  [ ] {text}");
+            report(&name, "active", "");
+            let card = by_name.get(name.as_str());
+            println!("\n  [ ] {}", card.map_or(name.as_str(), |c| c.active.as_str()));
+            if let (Some(url), Some(c)) = (&chapter_url, card.filter(|c| !c.section.is_empty())) {
+                println!("      Read: {url}#{}", c.section);
+            }
         }
         for name in &order {
             if state.get(name) != Some(&State::Active) || fm.tasks[name].init || fm.tasks[name].helper {
@@ -394,14 +438,24 @@ pub fn run(args: &[&str]) -> i32 {
                     return 1;
                 }
                 if asking.is_none() {
-                    println!("      Type your answer for this task and press Enter:");
+                    println!("      Answer on the page, or type your answer here and press Enter:");
+                    report(name, "answer", last_hint.get(name).map_or("", String::as_str));
                     asking = Some(name.clone());
                 }
-                match rx.try_recv() {
-                    Ok(answer) if asking.as_deref() == Some(name.as_str()) => {
+                let typed = match rx.try_recv() {
+                    Ok(a) if asking.as_deref() == Some(name.as_str()) => Some(a),
+                    _ => None,
+                };
+                let from_page = WEB_ANSWERS.lock().unwrap().remove(name);
+                if let Some(a) = &from_page {
+                    println!("      Answer from the page: {a}");
+                }
+                match from_page.or(typed) {
+                    Some(answer) => {
                         let valid = card.and_then(|c| c.validate.as_ref()).is_none_or(|re| regex::Regex::new(re).is_ok_and(|r| r.is_match(&answer)));
                         if !valid {
                             println!("      That answer doesn't have the expected form. Try again:");
+                            report(name, "answer", "That answer doesn't have the expected form. Try again.");
                             continue;
                         }
                         if let Some(dest) = card.and_then(|c| c.destination.as_ref()) {
@@ -412,7 +466,7 @@ pub fn run(args: &[&str]) -> i32 {
                         inputs.insert(name.clone(), answer);
                         asking = None;
                     }
-                    _ => continue,
+                    None => continue,
                 }
             }
             let input = inputs.get(name).map(String::as_str);
@@ -422,6 +476,7 @@ pub fn run(args: &[&str]) -> i32 {
                 let o = sh(&substitute(fc, input, &outputs, &home), &home, &env, timeout);
                 if o.code != Some(0) {
                     println!("  [x] {}", first_lines(&o.stdout, &o.stderr));
+                    report(name, "failed", &first_lines(&o.stdout, &o.stderr));
                     state.insert(name.clone(), State::Failed(o.stdout));
                     continue;
                 }
@@ -430,6 +485,7 @@ pub fn run(args: &[&str]) -> i32 {
             if o.code == Some(0) {
                 let text = card.map_or(name.as_str(), |c| c.completed.as_str());
                 println!("  [v] {text}");
+                report(name, "done", "");
                 outputs.insert(name.clone(), o.stdout.clone());
                 state.insert(name.clone(), State::Completed(o.stdout));
                 continue;
@@ -437,11 +493,13 @@ pub fn run(args: &[&str]) -> i32 {
             let hint = t.hintcheck.as_ref().map(|hc| sh(&substitute(hc, input, &outputs, &home), &home, &env, timeout).stdout).unwrap_or_default();
             if solve && started.elapsed() > Duration::from_secs(20) {
                 println!("  [x] {name}: {}", first_lines(&hint, &format!("{}{}", o.stdout, o.stderr)));
+                report(name, "failed", &hint);
                 state.insert(name.clone(), State::Failed(o.stdout));
                 continue;
             }
             if !hint.trim().is_empty() && last_hint.get(name) != Some(&hint) {
                 println!("      Hint: {}", hint.trim().replace('\n', "\n            "));
+                report(name, if asking.as_deref() == Some(name.as_str()) { "answer" } else { "active" }, &hint);
                 last_hint.insert(name.clone(), hint);
             }
             // A wrong answer is dropped, so the learner can submit another, as on the platform.
@@ -493,6 +551,34 @@ fn startup_file(dir: &Path, root: &Path, f: &StartupFile) -> Result<(), String> 
     }
 }
 
+/// What the learner does next, printed once the checks start.
+fn next_steps(url: Option<&str>, dir: &Path, lab: Option<&Path>) {
+    let run = |s: &str| {
+        let s = if std::io::stdout().is_terminal() { format!("\x1b[1;36m{s}\x1b[0m") } else { s.to_string() };
+        println!("\n       {s}\n");
+    };
+    println!("\n== What to do next ==\n");
+    match url {
+        Some(url) => {
+            println!("1. Open the chapter in your browser. Read it from the top; every command you run is on that page:");
+            run(url);
+        }
+        None => {
+            println!("1. Something else is using {}, so this terminal can't serve the chapter page.", crate::panes::ADDR);
+            println!("   Stop the other program (often an earlier lab still running) and start this one again, or read the chapter's source:");
+            run(&dir.join("index.md").to_string_lossy());
+        }
+    }
+    println!("2. Open a second terminal for those commands. In the repository folder, run:");
+    run("devbox shell");
+    if let Some(lab) = lab {
+        println!("3. In that second terminal, go to the lab folder. Every command in the chapter runs from there:");
+        run(&format!("cd {}", shell_quote(&lab.to_string_lossy())));
+    }
+    println!("Keep this terminal open. It checks your work every second and ticks each task, here and on the page.");
+    println!("When a task asks a question, answer it on the page, or type it here and press Enter. Ctrl-C stops the checks.");
+}
+
 fn shell_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', r"'\''"))
 }
@@ -524,6 +610,13 @@ mod tests {
         assert_eq!(c[1].validate.as_deref(), Some("^(allow|deny)$"));
         assert_eq!(c[1].destination.as_deref(), Some("/tmp/b.txt"));
         assert_eq!(c[1].active, "What verdict did you get?");
+    }
+
+    #[test]
+    fn cards_know_their_section() {
+        let body = "## Start the board\n\n```sh\n## not a heading\n```\n\n::simple-task\n---\n:name: a\n---\n#active\nA.\n::\n\n## Loki's hand\n\n::simple-task\n---\n:name: b\n---\n#active\nB.\n::\n";
+        let sections: Vec<String> = cards(body).into_iter().map(|c| c.section).collect();
+        assert_eq!(sections, ["start-the-board", "lokis-hand"]);
     }
 
     #[test]

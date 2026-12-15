@@ -80,7 +80,7 @@ fn copy_dir(from: &Path, to: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn html_path(md: &str) -> String {
+pub fn html_path(md: &str) -> String {
     match md.strip_suffix("README.md") {
         Some(dir) => format!("{dir}index.html"),
         None => md.strip_suffix(".md").map_or(md.to_string(), |s| format!("{s}.html")),
@@ -120,6 +120,7 @@ fn page(src: &str, doc: &str) -> Result<String, String> {
 <main>
 {header}{content}</main>
 <script type="module">
+{LIVE}
 if (document.querySelector("pre.mermaid")) {{
   const {{ default: m }} = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
   m.initialize({{ startOnLoad: false, theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "default" }});
@@ -131,6 +132,36 @@ if (document.querySelector("pre.mermaid")) {{
 "#,
         title = esc(&title),
     ))
+}
+
+/// Serves a page of the site from its source, for the tutorial runner, so an edit shows on reload.
+/// Only what `build` publishes is served: the README, `docs/` and the tutorials.
+pub fn file(url: &str) -> Option<(&'static str, Vec<u8>)> {
+    let mut path = url.split(['?', '#']).next()?.trim_start_matches('/').to_string();
+    if path.split('/').any(|s| s == "..") {
+        return None;
+    }
+    if path.is_empty() || path.ends_with('/') {
+        path.push_str("index.html");
+    }
+    if let Some(stem) = path.strip_suffix(".html") {
+        let src = if stem == "index" { "README.md".to_string() } else { format!("{stem}.md") };
+        if src != "README.md" && !src.starts_with("docs/") && !src.starts_with("tutorials/") {
+            return None;
+        }
+        let doc = fs::read_to_string(&src).ok()?;
+        return Some(("text/html; charset=utf-8", page(&src, &doc).ok()?.into_bytes()));
+    }
+    if !path.starts_with("docs/") || path.ends_with(".md") {
+        return None;
+    }
+    let kind = match path.rsplit('.').next() {
+        Some("svg") => "image/svg+xml",
+        Some("png") => "image/png",
+        Some("txt" | "log") => "text/plain; charset=utf-8",
+        _ => "application/octet-stream",
+    };
+    Some((kind, fs::read(&path).ok()?))
 }
 
 /// Turns the iximiuz Labs `::name ... ::` blocks into HTML that markdown renders inside.
@@ -164,7 +195,9 @@ fn directives(body: &str) -> String {
                 let card = tutorial::cards(&format!("::{kind}\n{}\n::\n", block.join("\n"))).remove(0);
                 let label = if card.input { "Question" } else { "Task" };
                 format!(
-                    "<div class=\"task\">\n\n**{label}:** {}\n\n*When it passes:* {}\n\n</div>\n",
+                    "<div class=\"task\" data-task=\"{}\"{}>\n\n**{label}:** {}\n\n*When it passes:* {}\n\n<p class=\"status\"></p></div>\n",
+                    esc(&card.name),
+                    if card.input { " data-input" } else { "" },
                     card.active.trim_end_matches("..."),
                     card.completed
                 )
@@ -217,7 +250,7 @@ fn render(md: &str, dir: &str) -> String {
     out
 }
 
-fn slug(text: &str) -> String {
+pub fn slug(text: &str) -> String {
     text.to_lowercase()
         .chars()
         .filter_map(|c| match c {
@@ -259,6 +292,38 @@ fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
+/// On the runner's server, `/tasks` answers and each task card shows its live state; on GitHub Pages it 404s and nothing changes.
+const LIVE: &str = r#"
+const LABEL = { waiting: "Not started yet.", active: "Your turn: the check runs every second.", answer: "Your answer:", done: "✓ Done.", failed: "✗ This check failed. Its message is in the terminal that runs the checks." };
+async function tick() {
+  let r;
+  try { r = await fetch("/tasks", { cache: "no-store" }); } catch { return; }
+  if (!r.ok) return;
+  const { tasks, view } = await r.json();
+  for (const el of document.querySelectorAll(".task[data-task]")) {
+    const t = tasks[el.dataset.task];
+    if (!t) continue;
+    el.dataset.state = t.state;
+    el.querySelector(".status").textContent = LABEL[t.state] + (t.hint ? " Hint: " + t.hint : "");
+    let form = el.querySelector("form");
+    if (t.state === "answer" && "input" in el.dataset && !form) {
+      el.insertAdjacentHTML("beforeend", '<form><input aria-label="Your answer" autocomplete="off"> <button>Submit</button></form>');
+      form = el.querySelector("form");
+      form.addEventListener("submit", async e => {
+        e.preventDefault();
+        const value = form.querySelector("input").value;
+        const ok = await fetch("/answer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ task: el.dataset.task, value }) }).then(r => r.ok, () => false);
+        if (!ok) el.querySelector(".status").textContent = "The checks are not waiting for this answer. Is the terminal that runs them still open?";
+      });
+    }
+    if (form && t.state !== "answer") form.remove();
+  }
+  if (view && !document.getElementById("live")) document.querySelector("nav").insertAdjacentHTML("beforeend", ' · <a id="live" href="/" target="_blank">Live view of the services</a>');
+  setTimeout(tick, 1000);
+}
+if (document.querySelector(".task[data-task]")) tick();
+"#;
+
 const CSS: &str = r#"
 :root { color-scheme: light dark; --fg: #1f2328; --bg: #fff; --muted: #59636e; --line: #d1d9e0; --code: #f6f8fa; --accent: #0969da; --task: #dafbe1; --remark: #ddf4ff; }
 @media (prefers-color-scheme: dark) { :root { --fg: #e6edf3; --bg: #0d1117; --muted: #9198a1; --line: #3d444d; --code: #151b23; --accent: #4493f8; --task: #12261e; --remark: #0c2d4b; } }
@@ -280,6 +345,11 @@ blockquote { margin: 0; padding: 0 1rem; color: var(--muted); border-left: .25re
 .task { border-color: #1a7f37; background: var(--task); }
 details { border: 1px solid var(--line); border-radius: 6px; padding: .5rem 1rem; margin: 1rem 0; }
 summary { cursor: pointer; font-weight: 600; }
+.status { font-weight: 600; } .status:empty { display: none; }
+.task form { margin: 0 0 1rem; } .task input { font: inherit; padding: .3rem .5rem; min-width: 16rem; } .task button { font: inherit; padding: .3rem .8rem; }
+.task[data-state=waiting] { border-color: var(--line); background: var(--code); }
+.task[data-state=active], .task[data-state=answer] { border-color: #bf8700; background: var(--remark); }
+.task[data-state=failed] { border-color: #cf222e; }
 "#;
 
 #[cfg(test)]
@@ -292,8 +362,22 @@ mod tests {
         let out = directives(md);
         assert!(out.contains("<details class=\"hint-box\"><summary>Hint 1</summary>\n\nUse `has`.\n\n</details>"), "{out}");
         assert!(out.contains("<div class=\"remark info\">\n\nNote.\n\n</div>"), "{out}");
-        assert!(out.contains("**Question:** Which policy?\n\n*When it passes:* Right."), "{out}");
+        assert!(out.contains("<div class=\"task\" data-task=\"v\" data-input>\n\n**Question:** Which policy?\n\n*When it passes:* Right."), "{out}");
         assert!(out.contains("```\n::not-a-directive\n```"), "{out}");
+    }
+
+    #[test]
+    fn serves_only_the_published_site() {
+        // Tests run in xtask/; the server runs from the repository root.
+        std::env::set_current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/..")).unwrap();
+        let (kind, page) = file("/tutorials/0-an-agent-with-no-wall/index.html").unwrap();
+        assert_eq!(kind, "text/html; charset=utf-8");
+        assert!(String::from_utf8(page).unwrap().contains("data-task=\"verify_board_running\""));
+        assert!(file("/").is_some(), "the README");
+        assert!(file("/docs/art/loki.svg").is_some());
+        assert!(file("/docs/../Cargo.toml").is_none());
+        assert!(file("/docs/cast.md").is_none(), "markdown is served as its page");
+        assert!(file("/xtask/src/main.html").is_none());
     }
 
     #[test]

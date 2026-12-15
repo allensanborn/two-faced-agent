@@ -177,8 +177,10 @@ If you came here from the README, this is the command you already ran, and you d
 It starts the app (`asgard-todo`) and the MCP server (`asgard-mcp`) on a private Docker network, and then this chapter's task checks.
 The first run also downloads the OpenShell build that Chapter 1 needs, so it takes a while.
 
-Leave that terminal running: it shows the task checks.
-It is also where you type an answer when a task asks for one.
+Leave that terminal running: it runs the task checks.
+It prints a link to this chapter, `http://127.0.0.1:8099/tutorials/0-an-agent-with-no-wall/index.html`.
+Read the chapter there: each task on that page turns green when its check passes, and a task that asks a question takes your answer in a box on the page.
+You can also type the answer in that first terminal.
 Open a second terminal for your own work. In the repository folder, run:
 
 ```sh
@@ -186,10 +188,9 @@ devbox shell
 ```
 
 That gives you `jq` and the other tools at the right versions.
-The first terminal also prints a `cd` line. This chapter has no files, so you don't need it yet.
 
-The first terminal also prints a link, `http://127.0.0.1:8099`.
-Open it in a browser and keep it beside your terminal: it is one page that shows the board and its record, updating by itself.
+The chapter page links to the live view, `http://127.0.0.1:8099`.
+Open it beside the chapter: it is one page that shows the board and its record, updating by itself.
 The board on that page is the board as Odin sees it, in your browser. Its red button is his, and pressing it counts as a throw by Odin.
 Everything on it can also be read with the commands in the text, and the text shows those commands so that you know where each thing comes from.
 
