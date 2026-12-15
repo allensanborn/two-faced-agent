@@ -1,6 +1,7 @@
 //! cargo xtask up | down
 //! cargo xtask lab1 [--with-model] [--setup] [--clean]
 //! cargo xtask act4
+//! cargo xtask act7 [--setup]
 //!
 //! Runs Lab 1, the Mistletoe Proof, against a local OpenShell development gateway:
 //! builds one image, starts the two Asgard services on a private Docker network,
@@ -35,10 +36,10 @@ const DOCKERFILE: &str = r#"
 FROM rust:1-bookworm AS build
 WORKDIR /src
 COPY . .
-RUN cargo build --release -p asgard-todo -p asgard-mcp -p loki-agent -p asgard-executor
+RUN cargo build --release -p asgard-todo -p asgard-mcp -p loki-agent -p asgard-executor -p asgard-web
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates chromium && rm -rf /var/lib/apt/lists/*
-COPY --from=build /src/target/release/asgard-todo /src/target/release/asgard-mcp /src/target/release/loki-agent /src/target/release/asgard-executor /usr/local/bin/
+COPY --from=build /src/target/release/asgard-todo /src/target/release/asgard-mcp /src/target/release/loki-agent /src/target/release/asgard-executor /src/target/release/asgard-web /usr/local/bin/
 "#;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -152,6 +153,7 @@ fn main() {
         ["lab1", "--with-model"] => std::process::exit(lab1(true)),
         ["act4"] => std::process::exit(act4()),
         ["act7"] => std::process::exit(act7::run()),
+        ["act7", "--setup"] => act7::setup_only(),
         ["lab1", "--clean"] => clean(),
         ["lab1", "--setup"] => {
             setup(false);
@@ -161,7 +163,7 @@ fn main() {
         ["tutorial", rest @ ..] => std::process::exit(tutorial::run(rest)),
         ["site"] => std::process::exit(site::run()),
         _ => {
-            eprintln!("usage: cargo xtask up | down | lab1 [--with-model] [--setup] [--clean] | act4 | lab3 [--keep] [--wrong F1,F4] [--down] | act7 | tutorial <slug> [--solve] [--input TASK=VALUE] | site");
+            eprintln!("usage: cargo xtask up | down | lab1 [--with-model] [--setup] [--clean] | act4 | act7 [--setup] | lab3 [--keep] [--wrong F1,F4] [--down] | tutorial <slug> [--solve] [--input TASK=VALUE] | site");
             std::process::exit(2);
         }
     }
@@ -500,7 +502,7 @@ fn clean() {
 }
 
 fn clean_services() {
-    let _ = quiet(&["docker", "rm", "-f", "asgard-todo", "asgard-mcp", "asgard-model", "asgard-executor"]);
+    let _ = quiet(&["docker", "rm", "-f", "asgard-todo", "asgard-mcp", "asgard-model", "asgard-executor", "asgard-inbox"]);
 }
 
 fn preflight() {

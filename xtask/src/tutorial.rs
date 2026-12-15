@@ -17,7 +17,8 @@
 //! Without `--solve` the learner works in another terminal and the runner shows
 //! each task as it activates, completes, hints or fails. With `--solve` it runs
 //! the tutorial's `.solution.sh` first and takes inputs from `.solution-inputs`
-//! (`TASK=VALUE` lines) or `--input`, which makes the tutorial an unattended demo.
+//! (`TASK=VALUE` lines), from a `.solution-inputs` the script wrote in the
+//! learner's home, or `--input`, which makes the tutorial an unattended demo.
 //!
 //! shortcut: every machine is this one, and VM paths map under
 //! `.scratch/tutorials/<slug>/root`. Scripts name the learner's home as
@@ -279,12 +280,8 @@ pub fn run(args: &[&str]) -> i32 {
         eprintln!("error: the body names task {} but the front matter doesn't define it", missing.name);
         return 1;
     }
-    if solve && let Ok(text) = std::fs::read_to_string(dir.join(".solution-inputs")) {
-        for l in text.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')) {
-            if let Some((k, v)) = l.split_once('=') {
-                inputs.entry(k.trim().into()).or_insert_with(|| v.trim().into());
-            }
-        }
+    if solve {
+        read_inputs(&dir.join(".solution-inputs"), &mut inputs);
     }
 
     let root = PathBuf::from(".scratch/tutorials").join(slug).join("root");
@@ -346,6 +343,8 @@ pub fn run(args: &[&str]) -> i32 {
             eprintln!("the solution script failed:\n{}", o.stderr);
             return 1;
         }
+        // An answer only the run can know (a count the model changed) is written here by the script.
+        read_inputs(&home.join(".solution-inputs"), &mut inputs);
     }
 
     // Answers typed by the learner arrive on a channel, so other tasks keep running.
@@ -358,8 +357,11 @@ pub fn run(args: &[&str]) -> i32 {
                 }
             }
         });
-        println!("\nWork in another terminal. Where the tutorial says ~ or /home/laborant, use {}", home.display());
-        println!("(for example: cd {}). Ctrl-C stops.", shell_quote(&home.to_string_lossy()));
+        // The lab folder is the tutorial's startup directory, or the home when it has none.
+        let lab = files.iter().find(|f| f.source.is_some()).map_or(home.clone(), |f| local(&root, &f.path));
+        println!("\nWork in another terminal, in the lab folder. Paste this line there:");
+        println!("  cd {}", shell_quote(&lab.to_string_lossy()));
+        println!("Every command in the tutorial is run from that folder. Ctrl-C here stops the checks.");
     }
     let order: Vec<String> = cards.iter().map(|c| c.name.clone()).chain(fm.tasks.keys().filter(|k| !cards.iter().any(|c| &c.name == *k)).cloned()).collect();
     let by_name: HashMap<&str, &Card> = cards.iter().map(|c| (c.name.as_str(), c)).collect();
@@ -450,6 +452,15 @@ pub fn run(args: &[&str]) -> i32 {
             return i32::from(done != regular.len());
         }
         std::thread::sleep(Duration::from_secs(1));
+    }
+}
+
+/// Merges `TASK=VALUE` lines into the answers; an answer already given wins.
+fn read_inputs(path: &Path, inputs: &mut HashMap<String, String>) {
+    for l in std::fs::read_to_string(path).unwrap_or_default().lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')) {
+        if let Some((k, v)) = l.split_once('=') {
+            inputs.entry(k.trim().into()).or_insert_with(|| v.trim().into());
+        }
     }
 }
 

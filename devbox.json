@@ -23,6 +23,11 @@
       "up": "cargo xtask up",
       "down": "cargo xtask down",
       "test": "cargo test --workspace",
+      "lab0": [
+        "cargo xtask up",
+        "cargo xtask lab1 --setup",
+        "cargo xtask tutorial 0-an-agent-with-no-wall"
+      ],
       "lab1": [
         "cargo xtask up",
         "cargo xtask lab1 --setup",
@@ -34,7 +39,12 @@
         "cargo xtask lab3 --setup",
         "cargo xtask tutorial 3-signed-policy-bundles"
       ],
-      "lab4": "cargo xtask tutorial 4-temporal-policy-with-dogwood"
+      "lab4": "cargo xtask tutorial 4-temporal-policy-with-dogwood",
+      "lab5": [
+        "cargo xtask up",
+        "cargo xtask act7 --setup",
+        "cargo xtask tutorial 5-human-approval"
+      ]
     }
   }
 }
