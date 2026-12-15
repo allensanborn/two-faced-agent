@@ -18,7 +18,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use asgard_core::feed::read_new;
 use asgard_core::{Core, frigg, heimdall};
 use axum::extract::{Form, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::sse::{Event as Sse, KeepAlive};
 use axum::response::{Html, IntoResponse};
 use axum::routing::{get, post};
@@ -155,7 +155,16 @@ async fn events(State(app): State<Shared>) -> impl IntoResponse {
     axum::response::Sse::new(stream).keep_alive(KeepAlive::default())
 }
 
-async fn choose(State(app): State<Shared>, Form(c): Form<Choice>) -> StatusCode {
+/// A choice sent from another page is refused, so a page on another port can't decide as the person here.
+fn same_origin(headers: &HeaderMap) -> bool {
+    let header = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
+    asgard_core::same_origin(header("origin"), header("host"))
+}
+
+async fn choose(State(app): State<Shared>, headers: HeaderMap, Form(c): Form<Choice>) -> StatusCode {
+    if !same_origin(&headers) {
+        return StatusCode::FORBIDDEN;
+    }
     if !app.choose(&c) {
         return StatusCode::BAD_REQUEST;
     }
@@ -163,9 +172,17 @@ async fn choose(State(app): State<Shared>, Form(c): Form<Choice>) -> StatusCode 
     StatusCode::NO_CONTENT
 }
 
+/// Pico CSS and this repository's rules on top of it, served from the binary so the page works offline.
+const CSS: &str = concat!(include_str!("../../../assets/pico/pico.min.css"), include_str!("../../../assets/pico/asgard.css"));
+
+async fn css() -> impl IntoResponse {
+    ([(axum::http::header::CONTENT_TYPE, "text/css")], CSS)
+}
+
 fn router(app: Shared) -> Router {
     Router::new()
         .route("/", get(page))
+        .route("/pico.css", get(css))
         .route("/view", get(view))
         .route("/events", get(events))
         .route("/choose", post(choose))
@@ -250,6 +267,22 @@ mod tests {
 
     fn post_choice(body: &str) -> Request<Body> {
         Request::post("/choose").header("content-type", "application/x-www-form-urlencoded").body(Body::from(body.to_string())).unwrap()
+    }
+
+    #[test]
+    fn a_choice_from_another_page_is_refused() {
+        let from = |origin: Option<&str>| {
+            let mut h = HeaderMap::new();
+            h.insert("host", "127.0.0.1:8090".parse().unwrap());
+            if let Some(o) = origin {
+                h.insert("origin", o.parse().unwrap());
+            }
+            same_origin(&h)
+        };
+        assert!(from(Some("http://127.0.0.1:8090")), "the inbox's own page");
+        assert!(from(None), "a script, not a browser");
+        assert!(!from(Some("http://127.0.0.1:8099")), "a page on another port");
+        assert!(!from(Some("null")), "a sandboxed frame");
     }
 
     async fn text(app: &Shared, path: &str) -> String {

@@ -92,6 +92,16 @@ pub struct Decision {
 pub const TIMEOUT_REASON: &str = "approval_timeout";
 const TIMER: &str = "timer";
 
+/// The check a page's own server makes before it acts on a browser's request:
+/// was the request sent from this page? A browser names the sending page in
+/// `Origin`. A request from any other page is refused, so a page on another
+/// port can't press a button here. A client that sends no `Origin` (curl, an
+/// agent, a script) is not a browser being tricked, and passes.
+#[must_use]
+pub fn same_origin(origin: Option<&str>, host: Option<&str>) -> bool {
+    origin.is_none_or(|o| o.split_once("://").is_some_and(|(_, at)| Some(at) == host))
+}
+
 /// The executor's check: does `decision` let `request` run?
 #[must_use]
 pub fn authorizes(decision: &Decision, request: &Request) -> bool {

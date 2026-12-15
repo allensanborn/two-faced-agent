@@ -1,0 +1,318 @@
+//! One page for everything a chapter shows: http://127.0.0.1:8099.
+//!
+//! The tutorial runner serves it while a chapter runs. It frames the pages that
+//! exist (the board, Odin's inbox, Heimdall's review) and adds a text pane for
+//! each record the learner otherwise reads with a command: the board's record,
+//! the sandbox log, the people's files and APF's audit log. A pane whose source
+//! isn't running is hidden, so the same page serves every chapter.
+//!
+//! It also keeps Heimdall's feed: the proposals, decisions and ledger entries in
+//! `.scratch/people`, rewritten as the records his review reads.
+//!
+//! shortcut: a hand-written HTTP/1.0 responder on std, one request per
+//! connection, loopback only. Swap in a server crate if it ever needs more.
+
+use std::io::{BufRead, BufReader, Write};
+use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::path::Path;
+use std::time::Duration;
+
+use asgard_core::heimdall::{Outcome, Record, Source};
+use asgard_core::{Decision, Request, Verdict};
+use serde_json::Value;
+
+use crate::act7::people_dir;
+use crate::capture;
+
+pub const ADDR: &str = "127.0.0.1:8099";
+const BOARD: u16 = 8088;
+const INBOX: u16 = 8090;
+const REVIEW: u16 = 8091;
+
+/// Keeps Heimdall's feed and serves the page, both in the background.
+/// Returns false when the page's port is taken; the feed runs either way.
+pub fn spawn() -> bool {
+    std::thread::spawn(|| {
+        loop {
+            feed_heimdall(&people_dir());
+            std::thread::sleep(Duration::from_secs(1));
+        }
+    });
+    let Ok(listener) = TcpListener::bind(ADDR) else { return false };
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            std::thread::spawn(move || serve(stream));
+        }
+    });
+    true
+}
+
+fn serve(mut stream: TcpStream) {
+    let mut line = String::new();
+    if BufReader::new(&stream).read_line(&mut line).is_err() {
+        return;
+    }
+    let path = line.split_whitespace().nth(1).unwrap_or("/");
+    let (status, kind, body) = match path {
+        "/" => ("200 OK", "text/html; charset=utf-8", PAGE.to_string()),
+        "/up" => ("200 OK", "application/json", up().to_string()),
+        "/pico.css" => ("200 OK", "text/css; charset=utf-8", CSS.to_string()),
+        _ => match path.strip_prefix("/text/").and_then(text) {
+            Some(t) => ("200 OK", "text/plain; charset=utf-8", t),
+            None => ("404 Not Found", "text/plain; charset=utf-8", String::new()),
+        },
+    };
+    let _ = write!(stream, "HTTP/1.0 {status}\r\ncontent-type: {kind}\r\ncontent-length: {}\r\ncache-control: no-store\r\n\r\n{body}", body.len());
+}
+
+/// Which framed pages answer right now.
+fn up() -> Value {
+    let open = |port: u16| TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], port)), Duration::from_millis(300)).is_ok();
+    serde_json::json!({ "board": open(BOARD), "inbox": open(INBOX), "review": open(REVIEW) })
+}
+
+/// One text pane, or None when its source isn't there.
+fn text(name: &str) -> Option<String> {
+    let people = people_dir();
+    let file = |f: &str| std::fs::read_to_string(people.join(f)).ok().filter(|s| !s.trim().is_empty());
+    let json_lines = |s: String| s.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).collect::<Vec<_>>();
+    let s = |v: &Value| v.as_str().unwrap_or("?").to_string();
+    match name {
+        "record" => {
+            let v: Value = serde_json::from_str(capture(&["docker", "exec", "asgard-todo", "curl", "-s", "localhost:8080/mistletoe"]).trim()).ok()?;
+            let by: Vec<String> = v["by"].as_array()?.iter().map(s).collect();
+            Some(format!("loosed: {}\nby:     {}", v["loosed"], if by.is_empty() { "nobody".into() } else { by.join(", ") }))
+        }
+        "log" => {
+            let (name, out) = [("loki-odin", vec!["openshell", "logs", "loki-odin"]), ("loki", vec!["openshell", "logs", "loki"]), ("lab3", vec!["openshell", "--gateway-endpoint", "http://127.0.0.1:8080", "logs", "lab3"])]
+                .into_iter()
+                .map(|(name, mut cmd)| {
+                    cmd.extend(["--since", "60m", "--source", "sandbox"]);
+                    (name, capture(&cmd))
+                })
+                // A sandbox from an earlier chapter may still be up: show the one that logged last, and say which.
+                .max_by(|a, b| last_stamp(&a.1).total_cmp(&last_stamp(&b.1)))
+                .filter(|(_, o)| o.contains("[ocsf]"))?;
+            let lines: Vec<&str> = out.lines().filter(|l| (l.contains("NET:OPEN") || l.contains("HTTP:")) && (l.contains("ALLOWED") || l.contains("DENIED"))).filter_map(decision_line).collect();
+            Some(format!("sandbox: {name}\n{}", lines[lines.len().saturating_sub(40)..].join("\n")))
+        }
+        "inbox" => Some(json_lines(file("inbox.jsonl")?).iter().map(|r| format!("{}  {} {}  from {}", s(&r["id"]), s(&r["action"]), s(&r["target"]), s(&r["requested_by"]))).collect::<Vec<_>>().join("\n")),
+        "decisions" => Some(
+            json_lines(file("decisions.jsonl")?)
+                .iter()
+                .map(|d| {
+                    let verdict = d["verdict"].as_str().map_or_else(|| format!("Rejected: {}", s(&d["verdict"]["Rejected"]["reason"])), String::from);
+                    format!("{}  {verdict}  by {}  digest {:.8}", s(&d["request_id"]), s(&d["decided_by"]), s(&d["digest"]))
+                })
+                .collect::<Vec<_>>()
+                .join("\n"),
+        ),
+        "ledger" => Some(json_lines(file("executed.jsonl")?).iter().map(|e| format!("{}  {}  {}  digest {:.8}", s(&e["request_id"]), s(&e["outcome"]), s(&e["reason"]), s(&e["digest"]))).collect::<Vec<_>>().join("\n")),
+        "apf" => {
+            let audit = |container: &str, f: &str| capture(&["docker", "exec", container, "cat", &format!("/var/log/apf/audit/{f}")]);
+            let mut out = Vec::new();
+            for r in json_lines(audit("apf-policy-service-1", "apf-policy-service-audit.jsonl")) {
+                match (r["event_type"].as_str(), r["outcome"].as_str()) {
+                    (Some("policy_activation"), Some(o)) => out.push(format!("bundle   revision {} activated: {o}", r["policy_revision"])),
+                    (Some("policy_verification"), Some("refused")) => out.push(format!("bundle   refused: {}", r["rejection_reasons"])),
+                    _ => {}
+                }
+            }
+            for r in json_lines(audit("apf-policy-gateway-1", "apf-policy-gateway-middleware-audit.jsonl")).iter().filter(|r| r["event_type"] == "authorization") {
+                let findings: Vec<String> = r["findings"].as_array().into_iter().flatten().map(|f| format!("{}/{}", s(&f["kind"]), s(&f["label"]))).collect();
+                out.push(format!("request  {} {} {} {}", s(&r["verb"]), s(&r["decision"]), findings.join(" "), r["error"]["message"].as_str().unwrap_or("")));
+            }
+            (!out.is_empty()).then(|| out.join("\n"))
+        }
+        _ => None,
+    }
+}
+
+/// `NET:OPEN [MED] DENIED ... [policy:x engine:y]` from one sandbox log line.
+fn decision_line(l: &str) -> Option<&str> {
+    let start = l.find("[ocsf] ")? + 7;
+    let end = l[start..].find("engine:").and_then(|e| l[start + e..].find(']').map(|c| start + e + c + 1)).unwrap_or(l.len());
+    Some(&l[start..end])
+}
+
+/// The time of a log's newest line, from its `[1797308546.653]` prefix.
+fn last_stamp(log: &str) -> f64 {
+    log.lines().rev().find_map(|l| l.strip_prefix('[')?.split(']').next()?.parse().ok()).unwrap_or(0.0)
+}
+
+fn lines<T: for<'de> serde::Deserialize<'de>>(path: &Path) -> Vec<T> {
+    std::fs::read_to_string(path).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
+}
+
+/// Heimdall's records for the people's files, oldest first.
+pub fn records(requests: &[Request], decisions: &[Decision], ledger: &[Value]) -> Vec<Record> {
+    // The first line for an id is the request as proposed; later lines are edits.
+    let mut proposed: Vec<&Request> = Vec::new();
+    for r in requests {
+        if !proposed.iter().any(|p| p.id == r.id) {
+            proposed.push(r);
+        }
+    }
+    // The files are read at different moments, so a decision can be seen before its
+    // request. Such a step waits for the next pass and is never fed half-described.
+    let about = |id: &str| proposed.iter().find(|p| p.id == id).map(|p| (p.action.clone(), p.target.clone()));
+    let mut out: Vec<Record> = proposed
+        .iter()
+        .map(|r| Record { correlation_id: r.id.clone(), source: Source::Proposal, actor: r.requested_by.clone(), action: r.action.clone(), target: r.target.clone(), outcome: Outcome::Proposed, digest: Some(r.digest()), at: r.requested_at })
+        .collect();
+    for d in decisions {
+        let Some((action, target)) = about(&d.request_id) else { continue };
+        let outcome = match &d.verdict {
+            Verdict::Approved => Outcome::Approved,
+            Verdict::Rejected { reason } => Outcome::Rejected { reason: reason.clone() },
+        };
+        out.push(Record { correlation_id: d.request_id.clone(), source: Source::Approval, actor: d.decided_by.clone(), action, target, outcome, digest: Some(d.digest.clone()), at: d.at });
+    }
+    for e in ledger {
+        let id = e["request_id"].as_str().unwrap_or("?");
+        // The executor judged the request as it stood: the version of it whose digest the ledger names.
+        let judged = requests.iter().find(|r| r.id == id && Some(r.digest().as_str()) == e["digest"].as_str()).map(|r| (r.action.clone(), r.target.clone()));
+        let Some((action, target)) = judged.or_else(|| about(id)) else { continue };
+        let outcome = if e["outcome"] == "executed" { Outcome::Executed } else { Outcome::Denied { reason: e["reason"].as_str().unwrap_or("").into() } };
+        out.push(Record { correlation_id: id.into(), source: Source::Executor, actor: "asgard-executor".into(), action, target, outcome, digest: e["digest"].as_str().map(String::from), at: e["at"].as_u64().unwrap_or(0) });
+    }
+    out
+}
+
+/// The lines to append: every record the feed doesn't hold yet. The feed is
+/// append-only, as its reader expects, and the files it is built from grow in any order.
+fn missing(all: &[Record], feed: &str) -> Vec<String> {
+    let have: std::collections::HashSet<&str> = feed.lines().collect();
+    all.iter().map(|r| serde_json::to_string(r).expect("record")).filter(|l| !have.contains(l.as_str())).collect()
+}
+
+fn feed_heimdall(people: &Path) {
+    let feed = people.join("heimdall.jsonl");
+    let all = records(&lines(&people.join("inbox.jsonl")), &lines(&people.join("decisions.jsonl")), &lines(&people.join("executed.jsonl")));
+    let new = missing(&all, &std::fs::read_to_string(&feed).unwrap_or_default());
+    if new.is_empty() {
+        return;
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&feed) {
+        for l in new {
+            let _ = writeln!(f, "{l}");
+        }
+    }
+}
+
+/// Pico CSS and this repository's rules on top of it, the same file the framed pages serve.
+const CSS: &str = concat!(include_str!("../../assets/pico/pico.min.css"), include_str!("../../assets/pico/asgard.css"));
+
+const PAGE: &str = r#"<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Asgard, on one page</title><link rel=stylesheet href=/pico.css>
+<style>
+body { padding: .75rem 1rem; }
+header.top { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+header.top h1, header.top p { margin: 0; }
+header.top p { color: var(--pico-muted-color); }
+h2.band { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--pico-muted-color); margin: 1rem 0 .4rem; }
+.panes { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr)); }
+.panes.act { display: flex; flex-wrap: wrap; }
+#board { flex: 1 1 20rem; max-width: 34rem; }
+#record { flex: 0 1 15rem; }
+#inbox { flex: 2 1 28rem; }
+.pane { background: var(--pico-card-background-color); border: 1px solid var(--pico-muted-border-color); border-radius: var(--pico-border-radius); box-shadow: var(--pico-card-box-shadow); display: flex; flex-direction: column; overflow: hidden; }
+.pane > header { padding: .45rem .8rem; border-bottom: 1px solid var(--pico-muted-border-color); font-weight: 600; }
+.pane > header small { font-weight: 400; color: var(--pico-muted-color); margin-left: .4rem; }
+.pane iframe { border: 0; width: 100%; height: 22rem; display: block; }
+#board iframe { height: 17rem; }
+.pane pre { flex: 1; margin: 0; padding: .6rem .8rem; min-height: 11rem; max-height: 22rem; overflow: auto; background: transparent; border-radius: 0; font-size: .8rem; white-space: pre-wrap; }
+#log pre, #apf pre { white-space: pre; }
+.figure { padding: .6rem .8rem; min-height: 11rem; }
+.figure strong { font-size: 3rem; line-height: 1; margin-right: .5rem; }
+.figure p { margin: .5rem 0 0; color: var(--pico-muted-color); }
+</style></head><body>
+<header class=top><h1>Asgard, on one page</h1><p>Everything this chapter shows, updating by itself. A pane appears when its source is running.</p></header>
+<h2 class=band>Where things happen</h2>
+<div class="panes act">
+<section class=pane id=board hidden><header>The board<small>the app Loki works on. The red button is live: pressing it is Odin's press.</small></header><iframe data-src="http://127.0.0.1:8088/"></iframe></section>
+<section class=pane id=record hidden><header>The record<small>the board's own count</small></header><div class=figure></div></section>
+<section class=pane id=inbox hidden><header>Odin's inbox<small>you decide here</small></header><iframe data-src="http://127.0.0.1:8090/"></iframe></section>
+</div>
+<h2 class=band>The evidence</h2>
+<div class=panes>
+<section class=pane id=review hidden><header>Heimdall's review<small>read-only: is every action accounted for?</small></header><iframe data-src="http://127.0.0.1:8091/"></iframe></section>
+<section class=pane id=log hidden><header>Sandbox log<small>what the wall decided, newest last</small></header><pre></pre></section>
+<section class=pane id=apf hidden><header>APF audit log<small>bundles accepted and refused, requests judged</small></header><pre></pre></section>
+<section class=pane id=inboxfile hidden data-text=inbox><header>Inbox file<small>what was asked, and any later copy of a request</small></header><pre></pre></section>
+<section class=pane id=decisions hidden><header>Decisions<small>what Odin said, and the digest he said it about</small></header><pre></pre></section>
+<section class=pane id=ledger hidden><header>Executor's ledger<small>what was done, and what was refused</small></header><pre></pre></section>
+</div>
+<script>
+const esc = (t) => t.replace(/[&<]/g, (c) => (c === '&' ? '&amp;' : '&lt;'));
+const paint = (t) => esc(t).replace(/\b(DENIED|deny|refused|Rejected)\b(?!-)/g, '<span class=deny>$1</span>').replace(/\b(ALLOWED|allow|executed|Approved|success)\b/g, '<span class=allow>$1</span>');
+// A band's label is shown only while one of its panes is.
+const bands = () => document.querySelectorAll('h2.band').forEach((h) => { h.hidden = !h.nextElementSibling.querySelector('.pane:not([hidden])'); });
+async function frames() {
+  const up = await (await fetch('/up')).json();
+  for (const [id, on] of Object.entries(up)) {
+    const s = document.getElementById(id), f = s.querySelector('iframe');
+    s.hidden = !on;
+    if (on && !f.src) f.src = f.dataset.src;
+    if (!on) f.removeAttribute('src');
+  }
+  // The board's page doesn't update itself. Reload it unless someone is typing in it.
+  const b = document.querySelector('#board iframe');
+  if (b.src && document.activeElement !== b) b.src = b.dataset.src;
+  bands();
+}
+async function texts() {
+  for (const s of document.querySelectorAll('.pane:has(pre), #record')) {
+    const r = await fetch('/text/' + (s.dataset.text || s.id));
+    s.hidden = !r.ok;
+    if (!r.ok) continue;
+    const t = await r.text();
+    if (s.id === 'record') {
+      const [, n, by] = t.match(/loosed: (\d+)\nby:\s+(.*)/) || [, '?', '?'];
+      s.querySelector('.figure').innerHTML = `<strong>${esc(n)}</strong>${n === '1' ? 'loosing' : 'loosings'}<p>by ${esc(by)}</p>`;
+      continue;
+    }
+    const pre = s.querySelector('pre'), atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4;
+    pre.innerHTML = paint(t);
+    if (atEnd) pre.scrollTop = pre.scrollHeight;
+  }
+  bands();
+}
+const tick = (f, ms) => { f().catch(() => {}); setInterval(() => f().catch(() => {}), ms); };
+tick(frames, 5000); tick(texts, 2000);
+</script></body></html>
+"#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_log_line_is_cut_down_to_the_decision() {
+        let l = r#"[1797308546.653] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://172.30.0.10:8080/mistletoe/loose [policy:no-mistletoe-rest engine:l7] [http_event_kind:decision request_sequence:1]"#;
+        assert_eq!(decision_line(l), Some("HTTP:POST [MED] DENIED POST http://172.30.0.10:8080/mistletoe/loose [policy:no-mistletoe-rest engine:l7]"));
+        assert_eq!(decision_line("no marker"), None);
+        assert!(last_stamp(l) > last_stamp("[1797308000.1] [sandbox] older") && last_stamp("") == 0.0);
+    }
+
+    #[test]
+    fn heimdall_reads_the_peoples_files_as_one_incident_per_request() {
+        let req = |id: &str, target: &str| Request { id: id.into(), action: "LooseMistletoe".into(), target: target.into(), requested_by: "loki".into(), on_behalf_of: None, rule: "r".into(), requested_at: 100, expires_at: 400 };
+        let (p1, edited) = (req("p1", "practice"), req("p1", "baldr"));
+        let approved = Decision { request_id: "p1".into(), digest: p1.digest(), decided_by: "odin".into(), verdict: Verdict::Approved, at: 200 };
+        let refused = serde_json::json!({"request_id": "p1", "digest": edited.digest(), "outcome": "refused", "reason": "changed", "at": 300});
+        let r = records(&[p1.clone(), edited], &[approved], &[refused]);
+        assert_eq!(r.iter().map(|x| x.source).collect::<Vec<_>>(), [Source::Proposal, Source::Approval, Source::Executor]);
+        assert_eq!(r[0].target, "practice", "the proposal is the request as first asked, not the edit");
+        assert_eq!(r[2].outcome, Outcome::Denied { reason: "changed".into() });
+        assert_eq!(r[2].target, "baldr", "the executor's step names the request as it stood when it was refused");
+        assert!(records(&[], &[Decision { request_id: "p9".into(), digest: String::new(), decided_by: "odin".into(), verdict: Verdict::Approved, at: 1 }], &[]).is_empty(), "a decision seen before its request waits");
+        let refs: Vec<&Record> = r.iter().collect();
+        assert_eq!(asgard_core::heimdall::review(&refs).0, asgard_core::heimdall::Verdict::Blocked);
+
+        // A proposal that arrives after earlier decisions were fed must still be fed.
+        let fed: String = r[1..].iter().map(|x| serde_json::to_string(x).unwrap() + "\n").collect();
+        assert_eq!(missing(&r, &fed), [serde_json::to_string(&r[0]).unwrap()]);
+        assert!(missing(&r, &(fed + &serde_json::to_string(&r[0]).unwrap())).is_empty());
+    }
+}

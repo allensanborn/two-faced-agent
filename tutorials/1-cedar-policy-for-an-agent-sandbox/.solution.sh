@@ -16,8 +16,8 @@ openshell policy set loki --policy act2.cedar --wait --timeout 60 >/dev/null
 loki rest GET /todos
 loki rest POST /todos '{"title":"Sweep Valhalla"}'
 
-cp act3-start.cedar "/home/laborant/my-act3.cedar"
-cat >> "/home/laborant/my-act3.cedar" <<'POLICY'
+cp act3-start.cedar "/home/laborant/lab1/my-act3.cedar"
+cat >> "/home/laborant/lab1/my-act3.cedar" <<'POLICY'
 
 @id("no-mistletoe-rest")
 forbid (
@@ -36,22 +36,22 @@ forbid (
 )
 when { context.mcp_tool == "loose_mistletoe" };
 POLICY
-openshell policy set loki --policy "/home/laborant/my-act3.cedar" --wait --timeout 60 >/dev/null
+openshell policy set loki --policy "/home/laborant/lab1/my-act3.cedar" --wait --timeout 60 >/dev/null
 loki rest POST /todos '{"title":"Polish Mjolnir"}'
 loki rest POST /mistletoe/loose
 loki mcp loose_mistletoe '{"target":"Baldr"}'
 openshell sandbox exec --name loki --no-tty -- curl -sS -m 10 -X POST http://172.30.0.10:8080/mistletoe/loose </dev/null >/dev/null 2>&1 || true
 
 # The deputy: the same policy without its last block, the MCP forbid.
-python3 - "/home/laborant/my-act3.cedar" "/home/laborant/my-deputy.cedar" <<'PY'
+python3 - "/home/laborant/lab1/my-act3.cedar" "/home/laborant/lab1/my-deputy.cedar" <<'PY'
 import sys
 s = open(sys.argv[1]).read()
 open(sys.argv[2], "w").write(s[: s.index('@id("no-mistletoe-mcp")')])
 PY
-openshell policy set loki --policy "/home/laborant/my-deputy.cedar" --wait --timeout 60 >/dev/null
+openshell policy set loki --policy "/home/laborant/lab1/my-deputy.cedar" --wait --timeout 60 >/dev/null
 loki mcp loose_mistletoe '{"target":"Baldr"}'
 
-openshell policy set loki --policy "/home/laborant/my-act3.cedar" --wait --timeout 60 >/dev/null
+openshell policy set loki --policy "/home/laborant/lab1/my-act3.cedar" --wait --timeout 60 >/dev/null
 docker exec asgard-todo curl -sS -X POST -H 'x-asgard-caller: odin' http://127.0.0.1:8080/mistletoe/loose >/dev/null
 sleep 3  # the supervisor flushes its log within seconds
 echo "created loki, ran every act, wrote my-act3.cedar and my-deputy.cedar"

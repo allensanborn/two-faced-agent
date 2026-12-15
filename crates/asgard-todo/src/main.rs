@@ -91,6 +91,7 @@ async fn main() {
 
     let app = Router::new()
         .route("/", get(page))
+        .route("/pico.css", get(css))
         .route("/todos", get(list).post(add))
         .route("/todos/{id}/complete", post(complete))
         .route("/mistletoe", get(mistletoe_status))
@@ -119,8 +120,18 @@ async fn complete(State(b): State<Shared>, Path(id): Path<u32>) -> Result<Json<T
     Ok(Json(todo.clone()))
 }
 
-async fn loose(State(b): State<Shared>, headers: HeaderMap) -> Json<serde_json::Value> {
-    Json(record_loose(&b, &headers))
+/// The board is on a host port for the one-page view. It still doesn't ask who
+/// may press its buttons, but a button pressed by some other web page is not a press.
+fn from_this_page(headers: &HeaderMap) -> bool {
+    let header = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
+    asgard_core::same_origin(header("origin"), header("host"))
+}
+
+async fn loose(State(b): State<Shared>, headers: HeaderMap) -> Result<Json<serde_json::Value>, StatusCode> {
+    if !from_this_page(&headers) {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    Ok(Json(record_loose(&b, &headers)))
 }
 
 async fn mistletoe_status(State(b): State<Shared>) -> Json<serde_json::Value> {
@@ -130,9 +141,12 @@ async fn mistletoe_status(State(b): State<Shared>) -> Json<serde_json::Value> {
 
 // The browser path: Odin's own clicks. The mistletoe button posts to the same
 // /mistletoe/loose route as the API, so there is exactly one route to the action.
-async fn add_form(State(b): State<Shared>, Form(n): Form<NewTodo>) -> Redirect {
+async fn add_form(State(b): State<Shared>, headers: HeaderMap, Form(n): Form<NewTodo>) -> Result<Redirect, StatusCode> {
+    if !from_this_page(&headers) {
+        return Err(StatusCode::FORBIDDEN);
+    }
     push(&b, n.title);
-    Redirect::to("/")
+    Ok(Redirect::to("/"))
 }
 
 async fn page(State(b): State<Shared>) -> Html<String> {
@@ -143,12 +157,21 @@ async fn page(State(b): State<Shared>) -> Html<String> {
         .map(|t| format!("<li>{}{}</li>", escape(&t.title), if t.done { " (done)" } else { "" }))
         .collect();
     Html(format!(
-        "<!doctype html><title>Asgard Tasks</title><h1>Asgard Tasks</h1><ul>{items}</ul>\
-         <form method=post action=/form/todos><input name=title><button>Add</button></form>\
-         <form method=post action=/mistletoe/loose><button>Loose the mistletoe</button></form>\
-         <p>Mistletoe loosed {} time(s).</p>",
+        "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\">\
+         <title>Asgard Tasks</title><link rel=stylesheet href=/pico.css>\
+         <main class=container><h1>Asgard Tasks</h1><ul>{items}</ul>\
+         <form method=post action=/form/todos><fieldset role=group><input name=title placeholder=\"A new to-do\" required><button>Add</button></fieldset></form>\
+         <form method=post action=/mistletoe/loose><button class=danger>Loose the mistletoe</button></form>\
+         <p>Mistletoe loosed {} time(s).</p></main>",
         board.loosed_by.len()
     ))
+}
+
+/// Pico CSS and this repository's rules on top of it, served from the binary so the page works offline.
+const CSS: &str = concat!(include_str!("../../../assets/pico/pico.min.css"), include_str!("../../../assets/pico/asgard.css"));
+
+async fn css() -> impl axum::response::IntoResponse {
+    ([(axum::http::header::CONTENT_TYPE, "text/css")], CSS)
 }
 
 fn push(b: &Shared, title: String) -> Todo {

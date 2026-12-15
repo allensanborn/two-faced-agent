@@ -1,4 +1,4 @@
-//! cargo xtask act7
+//! cargo xtask act7 [--setup]
 //!
 //! Act 7, Odin decides. Loki may not loose the mistletoe, but he may ask. His
 //! proposal goes through the app into the approval inbox, Odin decides there,
@@ -6,6 +6,9 @@
 //!
 //! Odin here is the same core the terminal client runs (`asgard-tui --role
 //! inbox`), driven by this runner so the act runs unattended. The files the
+//! `--setup` prepares the same stage for a learner and leaves the deciding to
+//! them: it also serves Odin's inbox as a web page (the tutorial
+//! `5-human-approval`). The files the
 //! people share live in `.scratch/people`: `inbox.jsonl` (requests, written by
 //! the app), `decisions.jsonl` (written by Odin's core), `executed.jsonl` (the
 //! executor's ledger).
@@ -78,11 +81,9 @@ fn executor(start: bool) {
     }
 }
 
-pub fn run() -> i32 {
+/// The services, Loki's sandbox under Act 3's policy, and the executor.
+fn prepare() {
     setup(false);
-    let people = people_dir();
-    let inbox = people.join("inbox.jsonl");
-
     println!("== create sandbox {SANDBOX} under {POLICIES}/act3.cedar (any app route but the mistletoe)");
     let _ = quiet(&["openshell", "sandbox", "delete", SANDBOX]);
     wait_until(|| !quiet(&["openshell", "sandbox", "get", SANDBOX]), 30);
@@ -95,6 +96,37 @@ pub fn run() -> i32 {
         "sandbox create failed",
     );
     must(wait_until(|| quiet(&["openshell", "sandbox", "exec", "--name", SANDBOX, "--no-tty", "--", "true"]), 60), "sandbox never became ready");
+    executor(true);
+}
+
+/// For the tutorial: the stage, plus Odin's inbox in a browser. The learner decides.
+pub fn setup_only() {
+    prepare();
+    must(
+        quiet(&[
+            "docker", "run", "-d", "--name", "asgard-inbox", "--network", NETWORK, "-p", "127.0.0.1:8090:8090",
+            "-v", &format!("{}:/people", people_dir().display()),
+            IMAGE, "asgard-web", "--role", "inbox", "--feed", "/people/inbox.jsonl", "--out", "/people/decisions.jsonl", "--addr", "0.0.0.0:8090",
+        ]),
+        "Odin's inbox failed to start (is port 8090 free?)",
+    );
+    // Heimdall's review of the same files. The tutorial runner writes its feed (panes.rs).
+    let _ = std::fs::File::create(people_dir().join("heimdall.jsonl"));
+    must(
+        quiet(&[
+            "docker", "run", "-d", "--name", "asgard-review", "--network", NETWORK, "-p", "127.0.0.1:8091:8091",
+            "-v", &format!("{}:/people", people_dir().display()),
+            IMAGE, "asgard-web", "--role", "review", "--feed", "/people/heimdall.jsonl", "--addr", "0.0.0.0:8091",
+        ]),
+        "Heimdall's review failed to start (is port 8091 free?)",
+    );
+    println!("== ready: Loki's sandbox is {SANDBOX}, the executor is running, and Odin's inbox is at http://127.0.0.1:8090");
+}
+
+pub fn run() -> i32 {
+    prepare();
+    let people = people_dir();
+    let inbox = people.join("inbox.jsonl");
     let loki = |args: &[&str]| {
         let mut cmd = vec!["openshell", "sandbox", "exec", "--name", SANDBOX, "--no-tty", "--"];
         cmd.extend_from_slice(args);
@@ -104,7 +136,6 @@ pub fn run() -> i32 {
         let body = format!(r#"{{"action":"LooseMistletoe","target":"{target}","requested_by":"loki","on_behalf_of":null}}"#);
         loki(&[AGENT, "rest", "POST", "/proposals", &body])
     };
-    executor(true);
 
     println!("\n== Act 7: Odin decides");
     let mut failures = 0;
