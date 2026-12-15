@@ -1,9 +1,6 @@
-//! The chapter and one page for everything it shows: http://127.0.0.1:8099.
+//! One page for everything a chapter shows: http://127.0.0.1:8099.
 //!
-//! The tutorial runner serves it while a chapter runs. Every chapter gets its
-//! own page (rendered by `site`, with each task's live state from `/tasks`);
-//! `/` is the services view in chapters that run services, and the chapter otherwise.
-//! The services view It frames the pages that
+//! The tutorial runner serves it while a chapter runs. It frames the pages that
 //! exist (the board, Odin's inbox, Heimdall's review) and adds a text pane for
 //! each record the learner otherwise reads with a command: the board's record,
 //! the sandbox log, the people's files and APF's audit log. A pane whose source
@@ -18,7 +15,6 @@
 use std::io::{BufRead, BufReader, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::Path;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 use asgard_core::heimdall::{Outcome, Record, Source};
@@ -34,21 +30,15 @@ const INBOX: u16 = 8090;
 const REVIEW: u16 = 8091;
 const OATHS: u16 = 8092;
 
-/// The chapter's page, and whether `/` is the services view.
-static CHAPTER: OnceLock<(String, bool)> = OnceLock::new();
-
-/// Serves the chapter's `page` in the background, and with `view` the services
-/// view and Heimdall's feed too. Returns false when the port is taken; the feed runs either way.
-pub fn spawn(page: &str, view: bool) -> bool {
-    let _ = CHAPTER.set((page.to_string(), view));
-    if view {
-        std::thread::spawn(|| {
-            loop {
-                feed_heimdall(&people_dir());
-                std::thread::sleep(Duration::from_secs(1));
-            }
-        });
-    }
+/// Keeps Heimdall's feed and serves the page, both in the background.
+/// Returns false when the page's port is taken; the feed runs either way.
+pub fn spawn() -> bool {
+    std::thread::spawn(|| {
+        loop {
+            feed_heimdall(&people_dir());
+            std::thread::sleep(Duration::from_secs(1));
+        }
+    });
     let Ok(listener) = TcpListener::bind(ADDR) else { return false };
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
@@ -64,26 +54,16 @@ fn serve(mut stream: TcpStream) {
         return;
     }
     let path = line.split_whitespace().nth(1).unwrap_or("/");
-    let (page, view) = CHAPTER.get().map_or(("", true), |(p, v)| (p.as_str(), *v));
-    if path == "/" && !view {
-        let _ = write!(stream, "HTTP/1.0 302 Found\r\nlocation: /{page}\r\ncontent-length: 0\r\n\r\n");
-        return;
-    }
     let (status, kind, body) = match path {
-        "/" => ("200 OK", "text/html; charset=utf-8", PAGE.replace("{CHAPTER}", page).into_bytes()),
-        "/up" => ("200 OK", "application/json", up().to_string().into_bytes()),
-        "/tasks" => ("200 OK", "application/json", crate::tutorial::progress().as_object().cloned().map(|mut o| { o.insert("view".into(), view.into()); Value::Object(o) }).unwrap_or_default().to_string().into_bytes()),
-        "/pico.css" => ("200 OK", "text/css; charset=utf-8", CSS.as_bytes().to_vec()),
+        "/" => ("200 OK", "text/html; charset=utf-8", PAGE.to_string()),
+        "/up" => ("200 OK", "application/json", up().to_string()),
+        "/pico.css" => ("200 OK", "text/css; charset=utf-8", CSS.to_string()),
         _ => match path.strip_prefix("/text/").and_then(text) {
-            Some(t) => ("200 OK", "text/plain; charset=utf-8", t.into_bytes()),
-            None => match crate::site::file(path) {
-                Some((kind, bytes)) => ("200 OK", kind, bytes),
-                None => ("404 Not Found", "text/plain; charset=utf-8", Vec::new()),
-            },
+            Some(t) => ("200 OK", "text/plain; charset=utf-8", t),
+            None => ("404 Not Found", "text/plain; charset=utf-8", String::new()),
         },
     };
-    let _ = write!(stream, "HTTP/1.0 {status}\r\ncontent-type: {kind}\r\ncontent-length: {}\r\ncache-control: no-store\r\n\r\n", body.len());
-    let _ = stream.write_all(&body);
+    let _ = write!(stream, "HTTP/1.0 {status}\r\ncontent-type: {kind}\r\ncontent-length: {}\r\ncache-control: no-store\r\n\r\n{body}", body.len());
 }
 
 /// Which framed pages answer right now.
@@ -248,7 +228,7 @@ h2.band { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; c
 .figure strong { font-size: 3rem; line-height: 1; margin-right: .5rem; }
 .figure p { margin: .5rem 0 0; color: var(--pico-muted-color); }
 </style></head><body>
-<header class=top><h1>Asgard, on one page</h1><p>Everything this chapter shows, updating by itself. A pane appears when its source is running. <a href="/{CHAPTER}" target=_blank>Read the chapter</a></p></header>
+<header class=top><h1>Asgard, on one page</h1><p>Everything this chapter shows, updating by itself. A pane appears when its source is running.</p></header>
 <h2 class=band>Where things happen</h2>
 <div class="panes act">
 <section class=pane id=board hidden><header>The board<small>Asgard's to-do app, as Odin sees it. Loki may read and add to-dos. Only Odin may throw the mistletoe.</small></header><iframe data-src="http://127.0.0.1:8088/"></iframe></section>
