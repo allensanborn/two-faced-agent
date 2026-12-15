@@ -208,8 +208,18 @@ devbox run lab6
 
 Leave that terminal running: it shows the task checks.
 It is also where you type an answer when a task asks for one.
-Open a second terminal, run `devbox shell` in the repository, and paste the `cd` line the first terminal printed.
-(On iximiuz Labs, a hosted playground these tutorials can also run on, it is `cd ~/lab6`.)
+Open a second terminal. In the repository folder, run:
+
+```sh
+devbox shell
+```
+
+Then paste the `cd` line the first terminal printed.
+On iximiuz Labs, a hosted playground these tutorials can also run on, the line is:
+
+```sh
+cd ~/lab6
+```
 Stay in that folder. Every command in this chapter is run from it.
 
 Open [http://127.0.0.1:8099](http://127.0.0.1:8099) in a browser.
@@ -661,7 +671,11 @@ cargo xtask lab1 --clean
 ```
 
 The command is named for lab 1, and it removes every chapter's containers and sandboxes: here the two sandboxes, the provider and its profile, the board and Frigg's page.
-`cargo xtask down` stops the gateway.
+To stop the gateway as well:
+
+```sh
+cargo xtask down
+```
 
 ## Next steps
 

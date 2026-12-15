@@ -221,7 +221,13 @@ They are your starting point. The finished versions in the repository's `policie
 - **Why you're doing it:** the record starts at zero, and every later claim is checked against it.
 - **How to check it worked:** the first task turns green and the record reads `"loosed":0`.
 
-`devbox run lab1` starts everything: a local OpenShell development gateway, the two Asgard services, and this tutorial's task checks.
+In the repository, run:
+
+```sh
+devbox run lab1
+```
+
+It starts everything: a local OpenShell development gateway, the two Asgard services, and this tutorial's task checks.
 If you'd rather run the steps one at a time, in the repository:
 
 ```sh
@@ -236,10 +242,19 @@ Running `--setup` again restarts both services with an empty board.
 
 Leave that terminal running: it shows the task checks.
 It is also where you type an answer when a task asks for one.
-Open a second terminal for your own work, and run `devbox shell` in the repository.
+Open a second terminal for your own work. In the repository folder, run:
+
+```sh
+devbox shell
+```
+
 That puts this clone's `openshell` and `cedar` on your `PATH`.
 Then go to the lab folder: paste the `cd` line the first terminal printed.
-(On iximiuz Labs, a hosted playground these tutorials can also run on, it is `cd ~/lab1`.)
+On iximiuz Labs, a hosted playground these tutorials can also run on, the line is:
+
+```sh
+cd ~/lab1
+```
 Stay in that folder. Every command in this chapter is run from it, and the files you write go in it.
 
 The first terminal also prints a link, `http://127.0.0.1:8099`.
@@ -858,7 +873,11 @@ docker exec asgard-todo curl -s localhost:8080/mistletoe
 
 Odin's press never passed through the sandbox, so no Cedar policy judged it.
 If your record has other entries, because you ran a step twice, the last task can't turn green.
-In the repository folder, run `cargo xtask lab1 --setup` to empty the record, then repeat the confused deputy section and this one.
+To empty the record, run this in the repository folder, then repeat the confused deputy section and this one:
+
+```sh
+cargo xtask lab1 --setup
+```
 The record now shows exactly two loosings: the deputy's, through the gap you opened on purpose, and Odin's.
 
 ::simple-task
@@ -975,10 +994,18 @@ cargo xtask lab1 --clean
 ```
 
 If you started the model forwarder, this removes it too.
-`cargo xtask down` stops the gateway.
+To stop the gateway as well:
+
+```sh
+cargo xtask down
+```
 
 ## Next steps
 
 - To check the policy against every possible request, continue with [Loki versus the solver](../2-proving-cedar-policies/index.md).
-- To see every act as one unattended run with written predictions, run `cargo xtask lab1` in the repository folder. "Act" is this repository's name for one step of a lab.
+- To see every act as one unattended run with written predictions, run this in the repository folder. "Act" is this repository's name for one step of a lab.
+
+  ```sh
+  cargo xtask lab1
+  ```
 - To read what this wall does not protect against, refer to the [reference](../../docs/reference.md#what-this-does-not-protect-against).

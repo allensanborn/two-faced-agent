@@ -203,7 +203,12 @@ It starts the gateway, the board, a sandbox named `loki-odin` under Chapter 1's 
 
 Leave that terminal running: it shows the task checks.
 It is also where you type an answer when a task asks for one.
-Open a second terminal for Loki's side and run `devbox shell` in the repository.
+Open a second terminal for Loki's side. In the repository folder, run:
+
+```sh
+devbox shell
+```
+
 This chapter has no files, so you can ignore the `cd` line the first terminal prints.
 Open [http://127.0.0.1:8099](http://127.0.0.1:8099) in a browser.
 It is one page with everything in this chapter on it, updating by itself: the board, Odin's inbox, Heimdall's review, the record, the sandbox log, and the three files the people share.
@@ -348,7 +353,11 @@ docker exec asgard-todo cat /people/executed.jsonl
 The second line is the ledger, the executor's own account of what it did.
 
 The rest of the chapter needs the record to show exactly one loosing.
-If yours shows more, because you approved twice, start the lab over: in the repository folder, run `cargo xtask act7 --setup`, and begin again from "Loki may not, but he may ask".
+If yours shows more, because you approved twice, start the lab over. In the repository folder, run the line below, and begin again from "Loki may not, but he may ask":
+
+```sh
+cargo xtask act7 --setup
+```
 
 ::simple-task
 ---
@@ -579,7 +588,11 @@ Here Loki asked for one action.
 He can also ask for the rules to change.
 OpenShell has a policy advisor: an agent that is denied can propose a new policy rule, and a person approves or rejects it.
 
-`cargo xtask act4`, in the repository folder, runs that story unattended. "Act" is this repository's name for one step of a lab.
+This runs that story unattended, from the repository folder. "Act" is this repository's name for one step of a lab:
+
+```sh
+cargo xtask act4
+```
 Loki is denied, proposes a rule that would permit the mistletoe, and waits.
 Odin rejects it with a reason, Loki receives the reason, and his retry is still denied.
 The recorded run is in `docs/act4-run.txt`.
@@ -628,11 +641,19 @@ cargo xtask lab1 --clean
 ```
 
 The command is named for lab 1, and it removes every chapter's containers and sandboxes: here the sandbox, the board, the executor and Odin's inbox.
-`cargo xtask down` stops the gateway.
+To stop the gateway as well:
+
+```sh
+cargo xtask down
+```
 
 ## Next steps
 
 - To hand an agent a secret it can use and can't read, continue with [Loki versus Frigg](../6-a-secret-he-can-use/index.md).
-- To see the same flow as one unattended run with written predictions, run `cargo xtask act7` in the repository folder.
+- To see the same flow as one unattended run with written predictions, run this in the repository folder:
+
+  ```sh
+  cargo xtask act7
+  ```
 - To watch Heimdall's review or Frigg's oaths on a live screen, refer to [the people](../../docs/reference.md#the-people-odin-heimdall-and-frigg) in the reference.
 - To see how each character maps onto a security pattern, refer to [the cast in security terms](../../docs/cast.md).

@@ -209,8 +209,18 @@ devbox run lab2
 Leave that terminal running: it shows the task checks.
 It is also where you type an answer when a task asks for one.
 It prints a `cd` line.
-Open a second terminal, run `devbox shell` in the repository, and paste that `cd` line.
-(On iximiuz Labs, a hosted playground these tutorials can also run on, it is `cd ~/lab2`.)
+Open a second terminal. In the repository folder, run:
+
+```sh
+devbox shell
+```
+
+Then paste the `cd` line the first terminal printed.
+On iximiuz Labs, a hosted playground these tutorials can also run on, the line is:
+
+```sh
+cd ~/lab2
+```
 Stay in that folder. Every command in this chapter is run from it, and the files you write go in it.
 
 ## Install the tools
@@ -574,5 +584,9 @@ Nothing else is running.
 ## Next steps
 
 - To find out who is allowed to change a policy you have proved, continue with [Loki versus the seal](../3-signed-policy-bundles/index.md).
-- To see the same proofs, and three more side doors, checked from Rust, run `cargo test -p policy-proof` in the repository folder.
+- To see the same proofs, and three more side doors, checked from Rust, run this in the repository folder:
+
+  ```sh
+  cargo test -p policy-proof
+  ```
 - To learn more about the analysis tool, refer to the [`cedar-policy-symcc` documentation](https://docs.rs/cedar-policy-symcc).
