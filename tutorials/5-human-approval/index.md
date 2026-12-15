@@ -556,7 +556,7 @@ ThrowMistletoe practice  p2 · accounted
 
 ThrowMistletoe practice  p1 · blocked
   1. Proposal: loki proposed ThrowMistletoe practice
-  2. Approval: odin rejected (Not today)
+  2. Approval: odin rejected (Not today) ThrowMistletoe practice
 ```
 
 The rejected request and the changed one are `blocked`: nothing ran.
