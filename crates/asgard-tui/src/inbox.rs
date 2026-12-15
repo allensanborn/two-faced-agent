@@ -160,7 +160,7 @@ mod tests {
     use crate::screen;
 
     fn req(id: &str, by: &str) -> Request {
-        serde_json::from_str(&format!(r#"{{"id":"{id}","action":"LooseMistletoe","target":"baldr","requested_by":"{by}","on_behalf_of":null,"rule":"asgard/mistletoe-needs-odin","requested_at":100,"expires_at":400}}"#)).unwrap()
+        serde_json::from_str(&format!(r#"{{"id":"{id}","action":"ThrowMistletoe","target":"baldr","requested_by":"{by}","on_behalf_of":null,"rule":"asgard/mistletoe-needs-odin","requested_at":100,"expires_at":400}}"#)).unwrap()
     }
 
     fn shell_with(reqs: &[Request], me: &str) -> Shell {
@@ -199,7 +199,7 @@ mod tests {
     fn draws_the_pending_request_and_its_countdown() {
         let shell = shell_with(&[req("r1", "loki")], "odin");
         let s = screen(|f| draw(f, &shell.core.view(), 0, &Mode::Browse, None));
-        for want in ["signed in as odin", "Waiting for you (1)", "LooseMistletoe baldr", "300 s left", "from loki"] {
+        for want in ["signed in as odin", "Waiting for you (1)", "ThrowMistletoe baldr", "300 s left", "from loki"] {
             assert!(s.contains(want), "screen lacks {want:?}");
         }
         shell.send(Event::Approve { id: "r1".into() }).unwrap();

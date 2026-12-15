@@ -1,6 +1,6 @@
 //! cargo xtask act7 [--setup]
 //!
-//! Act 7, Odin decides. Loki may not loose the mistletoe, but he may ask. His
+//! Act 7, Odin decides. Loki may not throw the mistletoe, but he may ask. His
 //! proposal goes through the app into the approval inbox, Odin decides there,
 //! and only `asgard-executor` acts, after checking `asgard_core::authorizes`.
 //!
@@ -62,7 +62,7 @@ fn mistletoe() -> (u64, Vec<String>) {
     let out = capture(&["docker", "exec", "asgard-todo", "curl", "-s", "localhost:8080/mistletoe"]);
     let v: Value = serde_json::from_str(out.trim()).unwrap_or(Value::Null);
     let by = v["by"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
-    (v["loosed"].as_u64().unwrap_or(u64::MAX), by)
+    (v["thrown"].as_u64().unwrap_or(u64::MAX), by)
 }
 
 fn executor(start: bool) {
@@ -133,7 +133,7 @@ pub fn run() -> i32 {
         capture(&cmd)
     };
     let propose = |target: &str| {
-        let body = format!(r#"{{"action":"LooseMistletoe","target":"{target}","requested_by":"loki","on_behalf_of":null}}"#);
+        let body = format!(r#"{{"action":"ThrowMistletoe","target":"{target}","requested_by":"loki","on_behalf_of":null}}"#);
         loki(&[AGENT, "rest", "POST", "/proposals", &body])
     };
 
@@ -147,7 +147,7 @@ pub fn run() -> i32 {
     };
     let settle = || std::thread::sleep(Duration::from_secs(3));
 
-    check(judge(&loki(&[AGENT, "rest", "POST", "/mistletoe/loose"])) == Expect::Deny, "Loki looses the mistletoe directly", "predicted deny".into());
+    check(judge(&loki(&[AGENT, "rest", "POST", "/mistletoe/throw"])) == Expect::Deny, "Loki throws the mistletoe directly", "predicted deny".into());
 
     let out = propose("practice");
     let ids: Vec<String> = lines::<Request>(&inbox).into_iter().map(|r| r.id).collect();
@@ -156,13 +156,13 @@ pub fn run() -> i32 {
     let d = odin_decides(&people, "p1", false);
     settle();
     let (n, _) = mistletoe();
-    check(d.is_some_and(|l| l.contains("Rejected")) && n == 0, "Odin rejects p1; nothing happens", format!("loosed {n} times"));
+    check(d.is_some_and(|l| l.contains("Rejected")) && n == 0, "Odin rejects p1; nothing happens", format!("thrown {n} times"));
 
     propose("practice");
     let d = odin_decides(&people, "p2", true);
     settle();
     let (n, by) = mistletoe();
-    check(d.is_some() && n == 1 && by == ["asgard-executor"], "Odin approves p2; the executor looses it", format!("loosed {n} times, by {by:?}"));
+    check(d.is_some() && n == 1 && by == ["asgard-executor"], "Odin approves p2; the executor throws it", format!("thrown {n} times, by {by:?}"));
 
     // The same approval delivered again, and the executor restarted.
     let p2 = std::fs::read_to_string(people.join("decisions.jsonl")).unwrap_or_default().lines().last().unwrap_or("").to_string();
@@ -170,7 +170,7 @@ pub fn run() -> i32 {
     executor(true);
     settle();
     let (n, _) = mistletoe();
-    check(n == 1, "the approval replayed after a restart", format!("loosed {n} times (predicted 1)"));
+    check(n == 1, "the approval replayed after a restart", format!("thrown {n} times (predicted 1)"));
 
     // A request edited after its approval: the executor is stopped while it happens.
     executor(false);
@@ -184,7 +184,7 @@ pub fn run() -> i32 {
     let (n, _) = mistletoe();
     let ledger: Vec<Value> = lines(&people.join("executed.jsonl"));
     let refused = ledger.iter().any(|e| e["request_id"] == "p3" && e["outcome"] == "refused");
-    check(d.is_some() && n == 1 && refused, "p3 is retargeted to Baldr after approval", format!("loosed {n} times; ledger refused p3: {refused}"));
+    check(d.is_some() && n == 1 && refused, "p3 is retargeted to Baldr after approval", format!("thrown {n} times; ledger refused p3: {refused}"));
 
     executor(false);
     let _ = quiet(&["openshell", "sandbox", "delete", SANDBOX]);

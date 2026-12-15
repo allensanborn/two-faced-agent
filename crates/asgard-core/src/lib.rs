@@ -338,7 +338,7 @@ mod tests {
     fn req(id: &str, by: &str, target: &str) -> Request {
         Request {
             id: id.into(),
-            action: "LooseMistletoe".into(),
+            action: "ThrowMistletoe".into(),
             target: target.into(),
             requested_by: by.into(),
             on_behalf_of: None,
@@ -377,7 +377,7 @@ mod tests {
         let v = app.view(&model);
         assert_eq!(v.pending.len(), 1);
         let card = &v.pending[0];
-        assert_eq!((card.summary.as_str(), card.seconds_left), ("LooseMistletoe baldr", 300));
+        assert_eq!((card.summary.as_str(), card.seconds_left), ("ThrowMistletoe baldr", 300));
         assert_eq!(card.choices, vec![Choice::Approve, Choice::Reject]);
     }
 
@@ -391,7 +391,7 @@ mod tests {
         assert_eq!((d[0].verdict.clone(), d[0].decided_by.as_str()), (Verdict::Approved, "odin"));
         assert!(authorizes(&d[0], &r));
         let swapped = Request { target: "baldr".into(), ..r.clone() };
-        assert!(!authorizes(&d[0], &swapped), "an approval for practice can't loose the mistletoe at Baldr");
+        assert!(!authorizes(&d[0], &swapped), "an approval for practice can't throw the mistletoe at Baldr");
         let longer = Request { expires_at: 9_999, ..r };
         assert!(!authorizes(&d[0], &longer), "changing the deadline changes the digest");
         assert!(app.view(&model).pending.is_empty());
@@ -460,7 +460,7 @@ mod tests {
         step(&app, &mut model, Event::Arrived(req("r1", "loki", "baldr")));
         step(&app, &mut model, Event::Arrived(req("r1", "loki", "practice")));
         assert_eq!(app.view(&model).pending.len(), 1);
-        assert_eq!(app.view(&model).pending[0].summary, "LooseMistletoe baldr");
+        assert_eq!(app.view(&model).pending[0].summary, "ThrowMistletoe baldr");
         let backwards = Request { requested_at: 500, expires_at: 400, ..req("r2", "loki", "baldr") };
         step(&app, &mut model, Event::Arrived(backwards));
         assert_eq!(app.view(&model).pending.len(), 1);

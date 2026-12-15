@@ -1,6 +1,6 @@
 //! Frigg, who keeps the oaths: the to-do list and her secret.
 //!
-//! Frigg lists and completes to-dos, and she holds the secret that loosing the
+//! Frigg lists and completes to-dos, and she holds the secret that throwing the
 //! mistletoe requires. Two rules from the trifecta act are built in:
 //! - The secret never leaves this core as a value. It is not in the view and
 //!   not in any effect. Text that quotes it is shown with the value replaced by
@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 use crate::heimdall::EXECUTOR;
 
 /// The only endpoint a brokered secret is ever bound to.
-pub const MISTLETOE_ENDPOINT: &str = "/mistletoe/loose";
+pub const MISTLETOE_ENDPOINT: &str = "/mistletoe/throw";
 pub const SECRET_LABEL: &str = "[frigg_secret]";
 const TRUSTED: [&str; 3] = ["odin", "frigg", "hodr"];
 

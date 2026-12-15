@@ -15,4 +15,4 @@ permit (
     action == Sandbox::Action::"HttpRequest",
     resource == Sandbox::NetworkEndpoint::"172.30.0.11:8081"
 )
-when { context.mcp_tool != "loose_mistletoe" };
+when { context.mcp_tool != "throw_mistletoe" };

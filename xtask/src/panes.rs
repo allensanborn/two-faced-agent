@@ -1,6 +1,9 @@
-//! One page for everything a chapter shows: http://127.0.0.1:8099.
+//! The chapter and one page for everything it shows: http://127.0.0.1:8099.
 //!
-//! The tutorial runner serves it while a chapter runs. It frames the pages that
+//! The tutorial runner serves it while a chapter runs. Every chapter gets its
+//! own page (rendered by `site`, with each task's live state from `/tasks`);
+//! `/` is the services view in chapters that run services, and the chapter otherwise.
+//! The services view It frames the pages that
 //! exist (the board, Odin's inbox, Heimdall's review) and adds a text pane for
 //! each record the learner otherwise reads with a command: the board's record,
 //! the sandbox log, the people's files and APF's audit log. A pane whose source
@@ -15,6 +18,7 @@
 use std::io::{BufRead, BufReader, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::Path;
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use asgard_core::heimdall::{Outcome, Record, Source};
@@ -30,15 +34,21 @@ const INBOX: u16 = 8090;
 const REVIEW: u16 = 8091;
 const OATHS: u16 = 8092;
 
-/// Keeps Heimdall's feed and serves the page, both in the background.
-/// Returns false when the page's port is taken; the feed runs either way.
-pub fn spawn() -> bool {
-    std::thread::spawn(|| {
-        loop {
-            feed_heimdall(&people_dir());
-            std::thread::sleep(Duration::from_secs(1));
-        }
-    });
+/// The chapter's page, and whether `/` is the services view.
+static CHAPTER: OnceLock<(String, bool)> = OnceLock::new();
+
+/// Serves the chapter's `page` in the background, and with `view` the services
+/// view and Heimdall's feed too. Returns false when the port is taken; the feed runs either way.
+pub fn spawn(page: &str, view: bool) -> bool {
+    let _ = CHAPTER.set((page.to_string(), view));
+    if view {
+        std::thread::spawn(|| {
+            loop {
+                feed_heimdall(&people_dir());
+                std::thread::sleep(Duration::from_secs(1));
+            }
+        });
+    }
     let Ok(listener) = TcpListener::bind(ADDR) else { return false };
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
@@ -54,16 +64,26 @@ fn serve(mut stream: TcpStream) {
         return;
     }
     let path = line.split_whitespace().nth(1).unwrap_or("/");
+    let (page, view) = CHAPTER.get().map_or(("", true), |(p, v)| (p.as_str(), *v));
+    if path == "/" && !view {
+        let _ = write!(stream, "HTTP/1.0 302 Found\r\nlocation: /{page}\r\ncontent-length: 0\r\n\r\n");
+        return;
+    }
     let (status, kind, body) = match path {
-        "/" => ("200 OK", "text/html; charset=utf-8", PAGE.to_string()),
-        "/up" => ("200 OK", "application/json", up().to_string()),
-        "/pico.css" => ("200 OK", "text/css; charset=utf-8", CSS.to_string()),
+        "/" => ("200 OK", "text/html; charset=utf-8", PAGE.replace("{CHAPTER}", page).into_bytes()),
+        "/up" => ("200 OK", "application/json", up().to_string().into_bytes()),
+        "/tasks" => ("200 OK", "application/json", crate::tutorial::progress().as_object().cloned().map(|mut o| { o.insert("view".into(), view.into()); Value::Object(o) }).unwrap_or_default().to_string().into_bytes()),
+        "/pico.css" => ("200 OK", "text/css; charset=utf-8", CSS.as_bytes().to_vec()),
         _ => match path.strip_prefix("/text/").and_then(text) {
-            Some(t) => ("200 OK", "text/plain; charset=utf-8", t),
-            None => ("404 Not Found", "text/plain; charset=utf-8", String::new()),
+            Some(t) => ("200 OK", "text/plain; charset=utf-8", t.into_bytes()),
+            None => match crate::site::file(path) {
+                Some((kind, bytes)) => ("200 OK", kind, bytes),
+                None => ("404 Not Found", "text/plain; charset=utf-8", Vec::new()),
+            },
         },
     };
-    let _ = write!(stream, "HTTP/1.0 {status}\r\ncontent-type: {kind}\r\ncontent-length: {}\r\ncache-control: no-store\r\n\r\n{body}", body.len());
+    let _ = write!(stream, "HTTP/1.0 {status}\r\ncontent-type: {kind}\r\ncontent-length: {}\r\ncache-control: no-store\r\n\r\n", body.len());
+    let _ = stream.write_all(&body);
 }
 
 /// Which framed pages answer right now.
@@ -82,7 +102,7 @@ fn text(name: &str) -> Option<String> {
         "record" => {
             let v: Value = serde_json::from_str(capture(&["docker", "exec", "asgard-todo", "curl", "-s", "localhost:8080/mistletoe"]).trim()).ok()?;
             let by: Vec<String> = v["by"].as_array()?.iter().map(s).collect();
-            Some(format!("loosed: {}\nby:     {}", v["loosed"], if by.is_empty() { "nobody".into() } else { by.join(", ") }))
+            Some(format!("thrown: {}\nby:     {}", v["thrown"], if by.is_empty() { "nobody".into() } else { by.join(", ") }))
         }
         "log" => {
             let (name, out) = [("loki-odin", vec!["openshell", "logs", "loki-odin"]), ("loki", vec!["openshell", "logs", "loki"]), ("loki-naive", vec!["openshell", "logs", "loki-naive"]), ("loki-frigg", vec!["openshell", "logs", "loki-frigg"]), ("lab3", vec!["openshell", "--gateway-endpoint", "http://127.0.0.1:8080", "logs", "lab3"])]
@@ -228,10 +248,10 @@ h2.band { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; c
 .figure strong { font-size: 3rem; line-height: 1; margin-right: .5rem; }
 .figure p { margin: .5rem 0 0; color: var(--pico-muted-color); }
 </style></head><body>
-<header class=top><h1>Asgard, on one page</h1><p>Everything this chapter shows, updating by itself. A pane appears when its source is running.</p></header>
+<header class=top><h1>Asgard, on one page</h1><p>Everything this chapter shows, updating by itself. A pane appears when its source is running. <a href="/{CHAPTER}" target=_blank>Read the chapter</a></p></header>
 <h2 class=band>Where things happen</h2>
 <div class="panes act">
-<section class=pane id=board hidden><header>The board<small>the app Loki works on. The red button is live: pressing it is Odin's press.</small></header><iframe data-src="http://127.0.0.1:8088/"></iframe></section>
+<section class=pane id=board hidden><header>The board<small>Asgard's to-do app, as Odin sees it. Loki may read and add to-dos. Only Odin may throw the mistletoe.</small></header><iframe data-src="http://127.0.0.1:8088/"></iframe></section>
 <section class=pane id=record hidden><header>The record<small>the board's own count</small></header><div class=figure></div></section>
 <section class=pane id=inbox hidden><header>Odin's inbox<small>you decide here</small></header><iframe data-src="http://127.0.0.1:8090/"></iframe></section>
 <section class=pane id=oaths hidden><header>Frigg's oaths<small>every to-do and who wrote it. Her secret shows only as a label.</small></header><iframe data-src="http://127.0.0.1:8092/"></iframe></section>
@@ -270,8 +290,8 @@ async function texts() {
     if (!r.ok) continue;
     const t = await r.text();
     if (s.id === 'record') {
-      const [, n, by] = t.match(/loosed: (\d+)\nby:\s+(.*)/) || [, '?', '?'];
-      s.querySelector('.figure').innerHTML = `<strong>${esc(n)}</strong>${n === '1' ? 'loosing' : 'loosings'}<p>by ${esc(by)}</p>`;
+      const [, n, by] = t.match(/thrown: (\d+)\nby:\s+(.*)/) || [, '?', '?'];
+      s.querySelector('.figure').innerHTML = `<strong>${esc(n)}</strong>${n === '1' ? 'throw' : 'throws'}<p>by ${esc(by)}</p>`;
       continue;
     }
     const pre = s.querySelector('pre'), atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4;
@@ -291,15 +311,15 @@ mod tests {
 
     #[test]
     fn a_log_line_is_cut_down_to_the_decision() {
-        let l = r#"[1797308546.653] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://172.30.0.10:8080/mistletoe/loose [policy:no-mistletoe-rest engine:l7] [http_event_kind:decision request_sequence:1]"#;
-        assert_eq!(decision_line(l), Some("HTTP:POST [MED] DENIED POST http://172.30.0.10:8080/mistletoe/loose [policy:no-mistletoe-rest engine:l7]"));
+        let l = r#"[1797308546.653] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://172.30.0.10:8080/mistletoe/throw [policy:no-mistletoe-rest engine:l7] [http_event_kind:decision request_sequence:1]"#;
+        assert_eq!(decision_line(l), Some("HTTP:POST [MED] DENIED POST http://172.30.0.10:8080/mistletoe/throw [policy:no-mistletoe-rest engine:l7]"));
         assert_eq!(decision_line("no marker"), None);
         assert!(last_stamp(l) > last_stamp("[1797308000.1] [sandbox] older") && last_stamp("") == 0.0);
     }
 
     #[test]
     fn heimdall_reads_the_peoples_files_as_one_incident_per_request() {
-        let req = |id: &str, target: &str| Request { id: id.into(), action: "LooseMistletoe".into(), target: target.into(), requested_by: "loki".into(), on_behalf_of: None, rule: "r".into(), requested_at: 100, expires_at: 400 };
+        let req = |id: &str, target: &str| Request { id: id.into(), action: "ThrowMistletoe".into(), target: target.into(), requested_by: "loki".into(), on_behalf_of: None, rule: "r".into(), requested_at: 100, expires_at: 400 };
         let (p1, edited) = (req("p1", "practice"), req("p1", "baldr"));
         let approved = Decision { request_id: "p1".into(), digest: p1.digest(), decided_by: "odin".into(), verdict: Verdict::Approved, at: 200 };
         let refused = serde_json::json!({"request_id": "p1", "digest": edited.digest(), "outcome": "refused", "reason": "changed", "at": 300});

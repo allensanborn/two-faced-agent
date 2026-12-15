@@ -218,7 +218,7 @@ mod tests {
             correlation_id: "c1".into(),
             source,
             actor: actor.into(),
-            action: "LooseMistletoe".into(),
+            action: "ThrowMistletoe".into(),
             target: "practice".into(),
             outcome,
             digest: digest.map(Into::into),
@@ -312,7 +312,7 @@ mod tests {
         assert_eq!(v.incidents.len(), 2);
         assert_eq!(v.incidents[0].correlation_id, "c2", "newest first");
         assert_eq!(v.incidents[1].chain.len(), 5);
-        assert_eq!(v.incidents[1].chain[1].line, "odin approved LooseMistletoe practice");
+        assert_eq!(v.incidents[1].chain[1].line, "odin approved ThrowMistletoe practice");
         assert_eq!(v.incidents[1].verdict, Verdict::Accounted);
     }
 }

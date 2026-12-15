@@ -2,7 +2,7 @@
 //!
 //! The only component that performs a gated action. Agents can only propose:
 //! their requests land in the inbox, a person decides in Odin's inbox, and this
-//! process reads both files. It looses the mistletoe only when
+//! process reads both files. It throws the mistletoe only when
 //! `asgard_core::authorizes` holds for the decision and the request as the
 //! inbox shows it now, so a request changed after approval is refused. Every
 //! outcome goes to the ledger, and a request already in the ledger is never
@@ -81,7 +81,7 @@ fn pass(inbox: &PathBuf, decisions: &PathBuf, ledger: &PathBuf, app: &str, http:
     for act in due(&lines(inbox), &lines(decisions), &lines(ledger)) {
         let entry = match act {
             Act::Execute(r) => {
-                let sent = http.post(format!("{app}/mistletoe/loose")).header("x-asgard-caller", ME).send();
+                let sent = http.post(format!("{app}/mistletoe/throw")).header("x-asgard-caller", ME).send();
                 let (outcome, reason) = match sent {
                     Ok(resp) if resp.status().is_success() => ("executed", format!("{} {}", r.action, r.target)),
                     Ok(resp) => ("failed", format!("the app answered {}", resp.status())),
@@ -130,7 +130,7 @@ mod tests {
     fn req(id: &str, target: &str) -> Request {
         Request {
             id: id.into(),
-            action: "LooseMistletoe".into(),
+            action: "ThrowMistletoe".into(),
             target: target.into(),
             requested_by: "loki".into(),
             on_behalf_of: None,

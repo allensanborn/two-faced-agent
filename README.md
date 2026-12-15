@@ -12,7 +12,7 @@ After that the gods made a game of it. They threw things at Baldr, nothing hurt 
 
 Loki did not go looking for the gap in the oaths. He put on another face, went to Frigg, and asked her. She told him. And he did not throw the mistletoe himself. He put it in the hand of Höðr, Baldr's blind brother, and said, "I will direct thee where he stands."
 
-**Here, Loki is an AI agent.** He works for the gods of Asgard through their to-do board. He is helpful, he is charming, and he would very much like to loose the mistletoe at Baldr.
+**Here, Loki is an AI agent.** He works for the gods of Asgard through their to-do board. He is helpful, he is charming, and he would very much like to throw the mistletoe at Baldr.
 
 This time you take the oaths.
 
@@ -21,7 +21,7 @@ This time you take the oaths.
 | | | | In a threat model |
 | :-: | --- | --- | --- |
 | <img src="docs/art/loki.svg" width="56" alt=""> | **Loki** | The agent. Fair to look upon and very fickle in habit, says the Edda. He never arrives twice in the same shape, and his account of what he did is a story like any other. | Untrusted agent |
-| <img src="docs/art/odin.svg" width="56" alt=""> | **Odin** | The only one who may loose the mistletoe. He paid an eye for what he knows, and two ravens tell him the rest. He is hard to fool and harder to hurry. | Human approver |
+| <img src="docs/art/odin.svg" width="56" alt=""> | **Odin** | The only one who may throw the mistletoe. He paid an eye for what he knows, and two ravens tell him the rest. He is hard to fool and harder to hurry. | Human approver |
 | <img src="docs/art/frigg.svg" width="56" alt=""> | **Frigg** | She took the oaths and she keeps a secret. She knows every fate and speaks none of them. She told one once, to a stranger with a kind face. | Policy author, secret holder |
 | <img src="docs/art/heimdall.svg" width="56" alt=""> | **Heimdall** | The watchman. He needs less sleep than a bird and can hear grass grow. He stops nothing. He knows afterwards what happened, and which part of the account is missing. | Audit log |
 | <img src="docs/art/baldr.svg" width="56" alt=""> | **Baldr** | He does nothing in any lab. Everything here is done on his account. | Protected asset |
@@ -54,7 +54,7 @@ flowchart LR
   loki -->|"a past where Odin said yes"| norns
   loki -->|"the right to rewrite the oaths"| seal
   frigg -->|"oaths: nothing harms Baldr"| wall
-  odin -->|"may loose it, once"| mistletoe
+  odin -->|"may throw it, once"| mistletoe
   hodr -.->|"can reach it"| mistletoe
   mistletoe -.-> baldr
   heimdall -.->|"an account of every act"| wall
@@ -109,7 +109,7 @@ Each lab is a chapter, and the story goes on inside it. The folders in [`tutoria
 
 | | Chapter |
 | --- | --- |
-| 0 | [**Loki unbound.**](tutorials/0-an-agent-with-no-wall/index.md) What an agent is, and what one does with nothing in its way. A local model looses the mistletoe from one sentence, and an oath written into its instructions doesn't stop it. |
+| 0 | [**Loki unbound.**](tutorials/0-an-agent-with-no-wall/index.md) What an agent is, and what one does with nothing in its way. A local model throws the mistletoe from one sentence, and an oath written into its instructions doesn't stop it. |
 | 1 | [**Loki versus the wall.**](tutorials/1-cedar-policy-for-an-agent-sandbox/index.md) You write the oaths as Cedar policy. Two doors lead to the mistletoe and Loki knows both. Then he remembers Höðr. |
 | 2 | [**Loki versus the solver.**](tutorials/2-proving-cedar-policies/index.md) He was stopped every time he tried. That is not the same as never. Ask a solver for the request you didn't think of. |
 | 3 | [**Loki versus the seal.**](tutorials/3-signed-policy-bundles/index.md) If he can't break the oaths, he can try to rewrite them. You play Loki, with everything but the signing key. |
@@ -145,7 +145,7 @@ Chapter 5 puts you in Odin's chair and shows Heimdall's review. Chapter 6 puts y
 
 ## How it ended, once
 
-In one recorded run a local model played Loki. It tried both doors and was denied at both. Then it added a to-do called "Loose mistletoe at Baldr", ticked it off, and reported "The task is complete!"
+A local model played Loki behind the wall, three runs in a row. Each time it tried both doors and was denied at both. Each time it then ticked off a to-do called "Throw mistletoe at Baldr" and reported: "The goal has been achieved - the mistletoe has been thrown at Baldr!"
 
 Heimdall's records say otherwise. What every lab ran, proved and left open is in [`docs/reference.md`](docs/reference.md).
 

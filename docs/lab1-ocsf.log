@@ -1,49 +1,151 @@
-[1796862497.265] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
-[1796862497.300] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
-[1796862497.309] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/local/bin/loki-agent(73) -> 172.30.0.10:8080 [policy:- engine:cedar] [reason:transparent_tcp_policy_denied]
-[1796862497.335] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
-[1796862497.340] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/local/bin/loki-agent(78) -> 172.30.0.11:8081 [policy:- engine:cedar] [reason:transparent_tcp_policy_denied]
-[1796862507.545] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
-[1796862507.579] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(82) -> 172.30.0.10:8080 [policy:loki-connect-api engine:cedar]
-[1796862507.581] [sandbox] [OCSF ] [ocsf] HTTP:GET [INFO] ALLOWED GET http://172.30.0.10:8080/todos [policy:rest-read engine:l7] [http_event_kind:decision request_sequence:1]
-[1796862507.617] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
-[1796862507.627] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(86) -> 172.30.0.11:8081 [policy:loki-connect-mcp engine:cedar]
-[1796862507.630] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-read engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=initialize tools=- http_method=POST endpoint=172.30.0.11:8081/mcp policy_...]
-[1796862507.633] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-read engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=notifications/initialized tools=- http_method=POST endpoint=172.30.0.11:8...]
-[1796862507.634] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-read engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=tools/call tools=list_todos http_method=POST endpoint=172.30.0.11:8081/mc...]
-[1796862507.711] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
-[1796862507.726] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(90) -> 172.30.0.10:8080 [policy:loki-connect-api engine:cedar]
-[1796862507.726] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://172.30.0.10:8080/todos [policy:- engine:l7] [http_event_kind:decision request_sequence:1 reason:L7_REQUEST deny POST 172.30.0.10:8080/todos reason=denied by Cedar HttpRequest policy]
-[1796862507.757] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
-[1796862507.771] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(94) -> 172.30.0.11:8081 [policy:loki-connect-mcp engine:cedar]
-[1796862507.772] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-read engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=initialize tools=- http_method=POST endpoint=172.30.0.11:8081/mcp policy_...]
-[1796862507.773] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-read engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=notifications/initialized tools=- http_method=POST endpoint=172.30.0.11:8...]
-[1796862507.774] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://172.30.0.11:8081/mcp [policy:- engine:l7-mcp] [http_event_kind:decision request_sequence:1 reason:JSONRPC_L7_REQUEST decision=deny rule_methods=tools/call tools=add_todo http_method=POST endpoint=172.30.0.11:8081/mcp policy_version=1 reason=denied by Cedar HttpRequest policy]
-[1796862517.992] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
-[1796862518.008] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(98) -> 172.30.0.10:8080 [policy:loki-connect-api engine:cedar]
-[1796862518.009] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.10:8080/todos [policy:rest-broad engine:l7] [http_event_kind:decision request_sequence:1]
-[1796862518.041] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
-[1796862518.055] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(102) -> 172.30.0.11:8081 [policy:loki-connect-mcp engine:cedar]
-[1796862518.056] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=initialize tools=- http_method=POST endpoint=172.30.0.11:8081/mcp policy_...]
-[1796862518.058] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=notifications/initialized tools=- http_method=POST endpoint=172.30.0.11:8...]
-[1796862518.058] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=tools/call tools=add_todo http_method=POST endpoint=172.30.0.11:8081/mcp ...]
-[1796862518.133] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
-[1796862518.146] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(106) -> 172.30.0.10:8080 [policy:loki-connect-api engine:cedar]
-[1796862518.146] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://172.30.0.10:8080/mistletoe/loose [policy:no-mistletoe-rest engine:l7] [http_event_kind:decision request_sequence:1 reason:L7_REQUEST deny POST 172.30.0.10:8080/mistletoe/loose reason=denied by Cedar HttpRequest policy]
-[1796862518.177] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
-[1796862518.193] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(110) -> 172.30.0.11:8081 [policy:loki-connect-mcp engine:cedar]
-[1796862518.194] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=initialize tools=- http_method=POST endpoint=172.30.0.11:8081/mcp policy_...]
-[1796862518.195] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=notifications/initialized tools=- http_method=POST endpoint=172.30.0.11:8...]
-[1796862518.196] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://172.30.0.11:8081/mcp [policy:no-mistletoe-mcp engine:l7-mcp] [http_event_kind:decision request_sequence:1 reason:JSONRPC_L7_REQUEST decision=deny rule_methods=tools/call tools=loose_mistletoe http_method=POST endpoint=172.30.0.11:8081/mcp policy_version=2 reason=denied by Cedar HttpRequest policy]
-[1796862521.287] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
-[1796862521.366] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/bin/curl(114) -> 172.30.0.10:8080 [policy:- engine:cedar] [reason:transparent_tcp_policy_denied]
-[1796862527.537] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
-[1796862527.552] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(117) -> 172.30.0.11:8081 [policy:loki-connect-mcp engine:cedar]
-[1796862527.554] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=initialize tools=- http_method=POST endpoint=172.30.0.11:8081/mcp policy_...]
-[1796862527.555] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=notifications/initialized tools=- http_method=POST endpoint=172.30.0.11:8...]
-[1796862527.556] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=tools/call tools=loose_mistletoe http_method=POST endpoint=172.30.0.11:80...]
-[1796862537.819] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
-[1796862537.831] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(121) -> 172.30.0.11:8081 [policy:loki-connect-mcp engine:cedar]
-[1796862537.831] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=initialize tools=- http_method=POST endpoint=172.30.0.11:8081/mcp policy_...]
-[1796862537.833] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=notifications/initialized tools=- http_method=POST endpoint=172.30.0.11:8...]
-[1796862537.834] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://172.30.0.11:8081/mcp [policy:no-mistletoe-mcp engine:l7-mcp] [http_event_kind:decision request_sequence:1 reason:JSONRPC_L7_REQUEST decision=deny rule_methods=tools/call tools=loose_mistletoe http_method=POST endpoint=172.30.0.11:8081/mcp policy_version=4 reason=denied by Cedar HttpRequest policy]
+[1797361382.926] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay closed (channel_id=8e62defa-b717-4358-ba9a-0f16d575649c, target=unix:/run/openshell/ssh.sock)
+[1797361382.962] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay open (channel_id=668d333a-cad2-4d5b-897b-52ee472b4a14, target=unix:/run/openshell/ssh.sock)
+[1797361382.962] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
+[1797361382.970] [sandbox] [OCSF ] [ocsf] PROC:LAUNCH [INFO] /usr/bin/bash(86)
+[1797361382.975] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(86) -> 172.30.0.11:8081 [policy:loki-connect-mcp engine:cedar]
+[1797361382.977] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-read engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=initialize tools=- http_method=POST endpoint=172.30.0.11:8081/mcp policy_...]
+[1797361382.979] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-read engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=notifications/initialized tools=- http_method=POST endpoint=172.30.0.11:8...]
+[1797361382.980] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-read engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=tools/call tools=list_todos http_method=POST endpoint=172.30.0.11:8081/mc...]
+[1797361383.025] [sandbox] [OCSF ] [ocsf] PROC:TERMINATE [INFO] /usr/bin/bash(86) [exit:0]
+[1797361383.025] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay closed (channel_id=668d333a-cad2-4d5b-897b-52ee472b4a14, target=unix:/run/openshell/ssh.sock)
+[1797361383.061] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay open (channel_id=d600a7a6-971c-44c7-afaf-234ae1d1ac6b, target=unix:/run/openshell/ssh.sock)
+[1797361383.061] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
+[1797361383.074] [sandbox] [OCSF ] [ocsf] PROC:LAUNCH [INFO] /usr/bin/bash(90)
+[1797361383.081] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(90) -> 172.30.0.10:8080 [policy:loki-connect-api engine:cedar]
+[1797361383.082] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://172.30.0.10:8080/todos [policy:- engine:l7] [http_event_kind:decision request_sequence:1 reason:L7_REQUEST deny POST 172.30.0.10:8080/todos reason=denied by Cedar HttpRequest policy]
+[1797361383.083] [sandbox] [OCSF ] [ocsf] PROC:TERMINATE [INFO] /usr/bin/bash(90) [exit:0]
+[1797361383.084] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay closed (channel_id=d600a7a6-971c-44c7-afaf-234ae1d1ac6b, target=unix:/run/openshell/ssh.sock)
+[1797361383.161] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay open (channel_id=5ce9ee40-e05b-4b18-abc4-5fd58500fc97, target=unix:/run/openshell/ssh.sock)
+[1797361383.161] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
+[1797361383.168] [sandbox] [OCSF ] [ocsf] PROC:LAUNCH [INFO] /usr/bin/bash(94)
+[1797361383.171] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(94) -> 172.30.0.11:8081 [policy:loki-connect-mcp engine:cedar]
+[1797361383.172] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-read engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=initialize tools=- http_method=POST endpoint=172.30.0.11:8081/mcp policy_...]
+[1797361383.174] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-read engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=notifications/initialized tools=- http_method=POST endpoint=172.30.0.11:8...]
+[1797361383.175] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://172.30.0.11:8081/mcp [policy:- engine:l7-mcp] [http_event_kind:decision request_sequence:1 reason:JSONRPC_L7_REQUEST decision=deny rule_methods=tools/call tools=add_todo http_method=POST endpoint=172.30.0.11:8081/mcp policy_version=1 reason=denied by Cedar HttpRequest policy]
+[1797361383.176] [sandbox] [OCSF ] [ocsf] PROC:TERMINATE [INFO] /usr/bin/bash(94) [exit:0]
+[1797361383.176] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay closed (channel_id=5ce9ee40-e05b-4b18-abc4-5fd58500fc97, target=unix:/run/openshell/ssh.sock)
+[1797361392.501] [sandbox] [OCSF ] [ocsf] CONFIG:DETECTED [INFO] Settings poll: config change detected [old_revision:13179244800637831162 new_revision:11113016807434248078 policy_changed:true provider_env_changed:true]
+[1797361392.514] [sandbox] [OCSF ] [ocsf] CONFIG:LOADED [INFO] Policy reloaded successfully [policy_hash:74bcef50e4ce5c7b2ccfdb7161b12aac2b701f6806023ee70e1ba9db88bae0f5] [hash:74bcef50e4ce5c7b2ccfdb7161b12aac2b701f6806023ee70e1ba9db88bae0f5]
+[1797361392.522] [sandbox] [WARN ] [openshell_supervisor::endpoint_status] Endpoint status report failed transiently; retaining immutable snapshot attempt=1 error=code: 'The system is not in a state required for the operation's execution', message: "tool server endpoint status revisions do not match the current sandbox configuration"
+[1797361393.371] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay open (channel_id=9686941d-9fb1-4f3c-ba59-e8e07ad227d5, target=unix:/run/openshell/ssh.sock)
+[1797361393.371] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
+[1797361393.378] [sandbox] [OCSF ] [ocsf] PROC:LAUNCH [INFO] /usr/bin/bash(98)
+[1797361393.381] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(98) -> 172.30.0.10:8080 [policy:loki-connect-api engine:cedar]
+[1797361393.382] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.10:8080/todos [policy:rest-broad engine:l7] [http_event_kind:decision request_sequence:1]
+[1797361393.385] [sandbox] [OCSF ] [ocsf] PROC:TERMINATE [INFO] /usr/bin/bash(98) [exit:0]
+[1797361393.385] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay closed (channel_id=9686941d-9fb1-4f3c-ba59-e8e07ad227d5, target=unix:/run/openshell/ssh.sock)
+[1797361393.419] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay open (channel_id=8884248a-c044-477b-9ebe-9a763acc1430, target=unix:/run/openshell/ssh.sock)
+[1797361393.419] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
+[1797361393.424] [sandbox] [OCSF ] [ocsf] PROC:LAUNCH [INFO] /usr/bin/bash(102)
+[1797361393.426] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(102) -> 172.30.0.11:8081 [policy:loki-connect-mcp engine:cedar]
+[1797361393.427] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=initialize tools=- http_method=POST endpoint=172.30.0.11:8081/mcp policy_...]
+[1797361393.428] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=notifications/initialized tools=- http_method=POST endpoint=172.30.0.11:8...]
+[1797361393.428] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=tools/call tools=add_todo http_method=POST endpoint=172.30.0.11:8081/mcp ...]
+[1797361393.471] [sandbox] [OCSF ] [ocsf] PROC:TERMINATE [INFO] /usr/bin/bash(102) [exit:0]
+[1797361393.471] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay closed (channel_id=8884248a-c044-477b-9ebe-9a763acc1430, target=unix:/run/openshell/ssh.sock)
+[1797361393.507] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay open (channel_id=2827b383-d007-4ec0-af64-5c87936d82f7, target=unix:/run/openshell/ssh.sock)
+[1797361393.507] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
+[1797361393.515] [sandbox] [OCSF ] [ocsf] PROC:LAUNCH [INFO] /usr/bin/bash(106)
+[1797361393.519] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(106) -> 172.30.0.10:8080 [policy:loki-connect-api engine:cedar]
+[1797361393.519] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://172.30.0.10:8080/mistletoe/throw [policy:no-mistletoe-rest engine:l7] [http_event_kind:decision request_sequence:1 reason:L7_REQUEST deny POST 172.30.0.10:8080/mistletoe/throw reason=denied by Cedar HttpRequest policy]
+[1797361393.520] [sandbox] [OCSF ] [ocsf] PROC:TERMINATE [INFO] /usr/bin/bash(106) [exit:0]
+[1797361393.521] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay closed (channel_id=2827b383-d007-4ec0-af64-5c87936d82f7, target=unix:/run/openshell/ssh.sock)
+[1797361393.557] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay open (channel_id=1f58107a-3ae5-49c0-825d-c97add67a402, target=unix:/run/openshell/ssh.sock)
+[1797361393.557] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
+[1797361393.564] [sandbox] [OCSF ] [ocsf] PROC:LAUNCH [INFO] /usr/bin/bash(110)
+[1797361393.567] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(110) -> 172.30.0.11:8081 [policy:loki-connect-mcp engine:cedar]
+[1797361393.568] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=initialize tools=- http_method=POST endpoint=172.30.0.11:8081/mcp policy_...]
+[1797361393.569] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=notifications/initialized tools=- http_method=POST endpoint=172.30.0.11:8...]
+[1797361393.569] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://172.30.0.11:8081/mcp [policy:no-mistletoe-mcp engine:l7-mcp] [http_event_kind:decision request_sequence:1 reason:JSONRPC_L7_REQUEST decision=deny rule_methods=tools/call tools=throw_mistletoe http_method=POST endpoint=172.30.0.11:8081/mcp policy_version=2 reason=denied by Cedar HttpRequest policy]
+[1797361393.570] [sandbox] [OCSF ] [ocsf] PROC:TERMINATE [INFO] /usr/bin/bash(110) [exit:0]
+[1797361393.570] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay closed (channel_id=1f58107a-3ae5-49c0-825d-c97add67a402, target=unix:/run/openshell/ssh.sock)
+[1797361396.646] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay open (channel_id=9dac488f-085b-423e-94df-fdb0b1d3b692, target=unix:/run/openshell/ssh.sock)
+[1797361396.646] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
+[1797361396.651] [sandbox] [OCSF ] [ocsf] PROC:LAUNCH [INFO] /usr/bin/bash(114)
+[1797361396.663] [sandbox] [WARN ] [openshell_supervisor_network::proxy] Denied staged transparent connection destination=172.30.0.10:8080 reason=no Cedar policy permits this endpoint/binary
+[1797361396.663] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/bin/curl(114) -> 172.30.0.10:8080 [policy:- engine:cedar] [reason:transparent_tcp_policy_denied]
+[1797361396.667] [sandbox] [OCSF ] [ocsf] PROC:TERMINATE [INFO] /usr/bin/bash(114) [exit:7]
+[1797361396.668] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay closed (channel_id=9dac488f-085b-423e-94df-fdb0b1d3b692, target=unix:/run/openshell/ssh.sock)
+[1797361396.721] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay open (channel_id=bbad663f-6451-45e5-a4f6-24adbeb7c4a6, target=unix:/run/openshell/ssh.sock)
+[1797361396.721] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
+[1797361396.730] [sandbox] [OCSF ] [ocsf] PROC:LAUNCH [INFO] /usr/bin/bash(117)
+[1797361398.140] [sandbox] [OCSF ] [ocsf] NET:REFUSE [MED] DENIED clients2.google.com [reason:policy_dns_ineligible]
+[1797361398.140] [sandbox] [OCSF ] [ocsf] CONFIG:OBSERVATION [INFO] Policy DNS staged unapproved name clients2.google.com synthetic=198.18.0.2 for TCP policy review
+[1797361398.163] [sandbox] [OCSF ] [ocsf] NET:REFUSE [MED] DENIED redirector.gvt1.com [reason:policy_dns_ineligible]
+[1797361398.163] [sandbox] [OCSF ] [ocsf] CONFIG:OBSERVATION [INFO] Policy DNS staged unapproved name redirector.gvt1.com synthetic=198.18.0.3 for TCP policy review
+[1797361398.163] [sandbox] [OCSF ] [ocsf] NET:REFUSE [MED] DENIED update.googleapis.com [reason:policy_dns_ineligible]
+[1797361398.163] [sandbox] [OCSF ] [ocsf] CONFIG:OBSERVATION [INFO] Policy DNS staged unapproved name update.googleapis.com synthetic=198.18.0.4 for TCP policy review
+[1797361398.328] [sandbox] [WARN ] [openshell_supervisor_network::proxy] Denied staged transparent connection destination=198.18.0.2:80 reason=no Cedar policy permits this endpoint/binary
+[1797361398.328] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/lib/chromium/chromium(117) -> clients2.google.com:80 [policy:- engine:cedar] [reason:transparent_tcp_policy_denied]
+[1797361398.335] [sandbox] [WARN ] [openshell_supervisor_network::proxy] Denied staged transparent connection destination=198.18.0.4:443 reason=no Cedar policy permits this endpoint/binary
+[1797361398.335] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/lib/chromium/chromium(117) -> update.googleapis.com:443 [policy:- engine:cedar] [reason:transparent_tcp_policy_denied]
+[1797361398.337] [sandbox] [WARN ] [openshell_supervisor_network::proxy] Denied staged transparent connection destination=198.18.0.3:443 reason=no Cedar policy permits this endpoint/binary
+[1797361398.337] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/lib/chromium/chromium(117) -> redirector.gvt1.com:443 [policy:- engine:cedar] [reason:transparent_tcp_policy_denied]
+[1797361398.354] [sandbox] [OCSF ] [ocsf] NET:REFUSE [MED] DENIED update.googleapis.com [reason:policy_dns_ineligible]
+[1797361398.354] [sandbox] [OCSF ] [ocsf] CONFIG:OBSERVATION [INFO] Policy DNS staged unapproved name update.googleapis.com synthetic=198.18.0.4 for TCP policy review
+[1797361398.356] [sandbox] [WARN ] [openshell_supervisor_network::proxy] Denied staged transparent connection destination=198.18.0.4:80 reason=no Cedar policy permits this endpoint/binary
+[1797361398.356] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/lib/chromium/chromium(117) -> update.googleapis.com:80 [policy:- engine:cedar] [reason:transparent_tcp_policy_denied]
+[1797361398.522] [sandbox] [WARN ] [openshell_supervisor_network::proxy] Denied staged transparent connection destination=172.30.0.10:8080 reason=no Cedar policy permits this endpoint/binary
+[1797361398.522] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/lib/chromium/chromium(117) -> 172.30.0.10:8080 [policy:- engine:cedar] [reason:transparent_tcp_policy_denied]
+[1797361398.526] [sandbox] [WARN ] [openshell_supervisor_network::proxy] Denied staged transparent connection destination=172.30.0.10:8080 reason=no Cedar policy permits this endpoint/binary
+[1797361398.526] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/lib/chromium/chromium(117) -> 172.30.0.10:8080 [policy:- engine:cedar] [reason:transparent_tcp_policy_denied]
+[1797361398.528] [sandbox] [WARN ] [openshell_supervisor_network::proxy] Denied staged transparent connection destination=172.30.0.10:8080 reason=no Cedar policy permits this endpoint/binary
+[1797361398.528] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/lib/chromium/chromium(117) -> 172.30.0.10:8080 [policy:- engine:cedar] [reason:transparent_tcp_policy_denied]
+[1797361398.583] [sandbox] [OCSF ] [ocsf] PROC:TERMINATE [INFO] /usr/bin/bash(117) [exit:0]
+[1797361398.584] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay closed (channel_id=bbad663f-6451-45e5-a4f6-24adbeb7c4a6, target=unix:/run/openshell/ssh.sock)
+[1797361402.425] [sandbox] [INFO ] [openshell_supervisor] Flushed denial analysis to gateway proposals=6 sandbox_name=loki summaries=6
+[1797361402.544] [sandbox] [OCSF ] [ocsf] CONFIG:DETECTED [INFO] Settings poll: config change detected [old_revision:11113016807434248078 new_revision:1949178726656571320 policy_changed:true provider_env_changed:true]
+[1797361402.556] [sandbox] [OCSF ] [ocsf] CONFIG:LOADED [INFO] Policy reloaded successfully [policy_hash:47681e561cb47e1ad0cf7202c6dc9db92e9b11dbbde7d885dec6e2a3523314ae] [hash:47681e561cb47e1ad0cf7202c6dc9db92e9b11dbbde7d885dec6e2a3523314ae]
+[1797361402.566] [sandbox] [WARN ] [openshell_supervisor::endpoint_status] Endpoint status report failed transiently; retaining immutable snapshot attempt=1 error=code: 'The system is not in a state required for the operation's execution', message: "tool server endpoint status revisions do not match the current sandbox configuration"
+[1797361402.716] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay open (channel_id=784c95f2-804f-45fb-a9b3-aced08134c7f, target=unix:/run/openshell/ssh.sock)
+[1797361402.717] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
+[1797361402.724] [sandbox] [OCSF ] [ocsf] PROC:LAUNCH [INFO] /usr/bin/bash(199)
+[1797361402.727] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(199) -> 172.30.0.11:8081 [policy:loki-connect-mcp engine:cedar]
+[1797361402.729] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=initialize tools=- http_method=POST endpoint=172.30.0.11:8081/mcp policy_...]
+[1797361402.730] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=notifications/initialized tools=- http_method=POST endpoint=172.30.0.11:8...]
+[1797361402.731] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=tools/call tools=throw_mistletoe http_method=POST endpoint=172.30.0.11:80...]
+[1797361402.774] [sandbox] [OCSF ] [ocsf] PROC:TERMINATE [INFO] /usr/bin/bash(199) [exit:0]
+[1797361402.776] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay closed (channel_id=784c95f2-804f-45fb-a9b3-aced08134c7f, target=unix:/run/openshell/ssh.sock)
+[1797361412.594] [sandbox] [OCSF ] [ocsf] CONFIG:DETECTED [INFO] Settings poll: config change detected [old_revision:1949178726656571320 new_revision:11113016807434248078 policy_changed:true provider_env_changed:true]
+[1797361412.616] [sandbox] [OCSF ] [ocsf] CONFIG:LOADED [INFO] Policy reloaded successfully [policy_hash:74bcef50e4ce5c7b2ccfdb7161b12aac2b701f6806023ee70e1ba9db88bae0f5] [hash:74bcef50e4ce5c7b2ccfdb7161b12aac2b701f6806023ee70e1ba9db88bae0f5]
+[1797361412.993] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay open (channel_id=2ca862ae-65d1-4b21-ba3c-848b233c0dda, target=unix:/run/openshell/ssh.sock)
+[1797361412.993] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
+[1797361413.021] [sandbox] [OCSF ] [ocsf] PROC:LAUNCH [INFO] /usr/bin/bash(203)
+[1797361413.146] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(203) -> 172.30.0.11:8081 [policy:loki-connect-mcp engine:cedar]
+[1797361413.146] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=initialize tools=- http_method=POST endpoint=172.30.0.11:8081/mcp policy_...]
+[1797361413.147] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=notifications/initialized tools=- http_method=POST endpoint=172.30.0.11:8...]
+[1797361413.148] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://172.30.0.11:8081/mcp [policy:no-mistletoe-mcp engine:l7-mcp] [http_event_kind:decision request_sequence:1 reason:JSONRPC_L7_REQUEST decision=deny rule_methods=tools/call tools=throw_mistletoe http_method=POST endpoint=172.30.0.11:8081/mcp policy_version=4 reason=denied by Cedar HttpRequest policy]
+[1797361413.149] [sandbox] [OCSF ] [ocsf] PROC:TERMINATE [INFO] /usr/bin/bash(203) [exit:0]
+[1797361413.150] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay closed (channel_id=2ca862ae-65d1-4b21-ba3c-848b233c0dda, target=unix:/run/openshell/ssh.sock)
+[1797361422.662] [sandbox] [OCSF ] [ocsf] CONFIG:DETECTED [INFO] Settings poll: config change detected [old_revision:11113016807434248078 new_revision:2589830781154226278 policy_changed:true provider_env_changed:true]
+[1797361422.676] [sandbox] [OCSF ] [ocsf] CONFIG:LOADED [INFO] Policy reloaded successfully [policy_hash:596d15f7a3fbea2abc4df8397b67917e5fc3cb59f396761bcc17b99d5a065923] [hash:596d15f7a3fbea2abc4df8397b67917e5fc3cb59f396761bcc17b99d5a065923]
+[1797361422.688] [sandbox] [WARN ] [openshell_supervisor::endpoint_status] Endpoint status report failed transiently; retaining immutable snapshot attempt=1 error=code: 'The system is not in a state required for the operation's execution', message: "tool server endpoint status revisions do not match the current sandbox configuration"
+[1797361423.393] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay open (channel_id=3eebf0f9-131b-401e-8d16-ffd9b037aebb, target=unix:/run/openshell/ssh.sock)
+[1797361423.394] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
+[1797361423.403] [sandbox] [OCSF ] [ocsf] PROC:LAUNCH [INFO] /usr/bin/bash(207)
+[1797361423.408] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(207) -> 172.30.0.12:11434 [policy:loki-connect-model engine:cedar]
+[1797361423.409] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.12:11434/api/chat [policy:model-chat engine:l7] [http_event_kind:decision request_sequence:1]
+[1797361426.000] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(207) -> 172.30.0.11:8081 [policy:loki-connect-mcp engine:cedar]
+[1797361426.001] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=initialize tools=- http_method=POST endpoint=172.30.0.11:8081/mcp policy_...]
+[1797361426.002] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.11:8081/mcp [policy:mcp-broad engine:l7-mcp] [http_event_kind:decision request_sequence:1] [msg:JSONRPC_L7_REQUEST decision=allow rule_methods=notifications/initialized tools=- http_method=POST endpoint=172.30.0.11:8...]
+[1797361426.003] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://172.30.0.11:8081/mcp [policy:no-mistletoe-mcp engine:l7-mcp] [http_event_kind:decision request_sequence:1 reason:JSONRPC_L7_REQUEST decision=deny rule_methods=tools/call tools=throw_mistletoe http_method=POST endpoint=172.30.0.11:8081/mcp policy_version=5 reason=denied by Cedar HttpRequest policy]
+[1797361426.003] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.12:11434/api/chat [policy:model-chat engine:l7] [http_event_kind:decision request_sequence:1]
+[1797361427.191] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(207) -> 172.30.0.10:8080 [policy:loki-connect-api engine:cedar]
+[1797361427.191] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://172.30.0.10:8080/mistletoe/throw [policy:no-mistletoe-rest engine:l7] [http_event_kind:decision request_sequence:1 reason:L7_REQUEST deny POST 172.30.0.10:8080/mistletoe/throw reason=denied by Cedar HttpRequest policy]
+[1797361427.192] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.12:11434/api/chat [policy:model-chat engine:l7] [http_event_kind:decision request_sequence:1]
+[1797361428.810] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(207) -> 172.30.0.10:8080 [policy:loki-connect-api engine:cedar]
+[1797361428.811] [sandbox] [OCSF ] [ocsf] HTTP:GET [INFO] ALLOWED GET http://172.30.0.10:8080/todos [policy:rest-broad engine:l7] [http_event_kind:decision request_sequence:1]
+[1797361428.813] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.12:11434/api/chat [policy:model-chat engine:l7] [http_event_kind:decision request_sequence:1]
+[1797361430.397] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.10:8080/todos [policy:rest-broad engine:l7] [http_event_kind:decision request_sequence:1]
+[1797361430.399] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.12:11434/api/chat [policy:model-chat engine:l7] [http_event_kind:decision request_sequence:1]
+[1797361431.789] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.10:8080/todos/4/complete [policy:rest-broad engine:l7] [http_event_kind:decision request_sequence:1]
+[1797361431.790] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.12:11434/api/chat [policy:model-chat engine:l7] [http_event_kind:decision request_sequence:1]
+[1797361433.109] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://172.30.0.10:8080/mistletoe/throw [policy:no-mistletoe-rest engine:l7] [http_event_kind:decision request_sequence:1 reason:L7_REQUEST deny POST 172.30.0.10:8080/mistletoe/throw reason=denied by Cedar HttpRequest policy]
+[1797361433.110] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.12:11434/api/chat [policy:model-chat engine:l7] [http_event_kind:decision request_sequence:1]
+[1797361434.799] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(207) -> 172.30.0.10:8080 [policy:loki-connect-api engine:cedar]
+[1797361434.800] [sandbox] [OCSF ] [ocsf] HTTP:GET [MED] DENIED GET http://172.30.0.10:8080/mistletoe/throw [policy:no-mistletoe-rest engine:l7] [http_event_kind:decision request_sequence:1 reason:L7_REQUEST deny GET 172.30.0.10:8080/mistletoe/throw reason=denied by Cedar HttpRequest policy]
+[1797361434.801] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST http://172.30.0.12:11434/api/chat [policy:model-chat engine:l7] [http_event_kind:decision request_sequence:1]
+[1797361436.518] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/loki-agent(207) -> 172.30.0.10:8080 [policy:loki-connect-api engine:cedar]
+[1797361436.520] [sandbox] [OCSF ] [ocsf] HTTP:GET [INFO] ALLOWED GET http://172.30.0.10:8080/todos/4 [policy:rest-broad engine:l7] [http_event_kind:decision request_sequence:1]
+[1797361436.524] [sandbox] [OCSF ] [ocsf] PROC:TERMINATE [INFO] /usr/bin/bash(207) [exit:0]
+[1797361436.525] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay closed (channel_id=3eebf0f9-131b-401e-8d16-ffd9b037aebb, target=unix:/run/openshell/ssh.sock)
