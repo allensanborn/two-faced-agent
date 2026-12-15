@@ -72,6 +72,17 @@ fn install(h: &Path) {
         (format!("openshell-driver-docker-{gw}.tar.gz"), "libexec"),
     ] {
         let want = sums.lines().find(|l| l.ends_with(&format!("  {asset}"))).and_then(|l| l.split_whitespace().next()).unwrap_or("");
+        if want.is_empty() && asset.starts_with("openshell-driver-docker") {
+            // Upstream moved the compute drivers out of NVIDIA/openshell on 2026-12-10 (commit b1c0ad5).
+            eprintln!(
+                "error: OpenShell's development release no longer includes its Docker driver ({asset}),\n\
+                 so a new install can't be completed. Nothing is wrong with your machine.\n\
+                 The drivers moved to https://github.com/ai-openshell/desktop, which publishes no builds yet.\n\
+                 Chapters 2 and 4 need no OpenShell and still run: devbox run lab2, devbox run lab4.\n\
+                 Status: https://github.com/allensanborn/two-faced-agent#get-started"
+            );
+            std::process::exit(1);
+        }
         must(!want.is_empty(), &format!("{asset} is not in the dev release's checksum files"));
         let p = dl.join(&asset);
         println!("   {asset}");
