@@ -225,11 +225,13 @@ That echo is how you see what really left the hall.
 - This repository, cloned. Commands that start with `devbox` or `cargo xtask` are run in its folder.
 - [Chapter 1](../1-cedar-policy-for-an-agent-sandbox/index.md), for sandboxes, `permit` and `forbid`, and [Chapter 0](../0-an-agent-with-no-wall/index.md), for what an MCP tool call is.
 - An internet connection, for `httpbin.org`, and ports 8080 and 8081 free.
-- [mise](https://mise.jdx.dev), a tool installer that Agent Policy Fabric's build uses.
+- [mise](https://mise.jdx.dev), a tool installer that Agent Policy Fabric's build uses. Install it as its site describes. `mise --version` should print a version.
 - A one-time setup that Devbox can't do for you: a copy of Agent Policy Fabric, and some container images.
 
 Do the one-time setup now.
 Run `devbox shell` in this repository's folder, and run the three steps there, one at a time.
+Paste each block whole.
+Check first that `mise --version` still prints a version inside that shell.
 
 Step 1 gets Agent Policy Fabric, at the commit this lab was written against, and builds its bundle tool.
 `mise trust` tells mise that this clone's tool list may be used:
@@ -240,6 +242,7 @@ git clone https://github.com/NVIDIA/agent-policy-fabric ../agent-policy-fabric
   && cargo build --release -p apf-compile)
 ```
 
+The build uses the `cargo` that Devbox provides, and takes a few minutes the first time.
 It is done when the last line starts with `Finished`.
 If the build fails with "Config files ... are not trusted", `mise trust` did not run in the clone.
 
@@ -248,8 +251,8 @@ They are pinned to the builds this chapter was tested with.
 OpenShell's `dev` tag moves every few hours, and a later gateway build no longer carries the part this harness needs:
 
 ```sh
-G=d0e09e4ffb20a8b2e4a35df4c26db54743fc72ea    # gateway build
-S=c930a6d308c14f240715bd65268c94f5733412af    # supervisor and sandbox build
+G=d0e09e4ffb20a8b2e4a35df4c26db54743fc72ea
+S=c930a6d308c14f240715bd65268c94f5733412af
 docker pull quay.io/ai-openshell/gateway:$G
 docker pull quay.io/ai-openshell/supervisor:$S
 docker pull quay.io/ai-openshell/sandbox:$S
@@ -259,6 +262,9 @@ docker tag quay.io/ai-openshell/supervisor:$S quay.io/ai-openshell/supervisor:de
 docker tag quay.io/ai-openshell/sandbox:$S    quay.io/ai-openshell/sandbox:dev-quay
 ```
 
+`G` names the gateway build and `S` the supervisor and sandbox build. The other lines use them, so paste the block whole.
+It is done when the last `docker tag` returns. The tag lines print nothing.
+
 If `devbox run lab3` later stops with "compute driver binary openshell-driver-docker not found", the `dev-quay` gateway tag points at a newer build: run this step again.
 
 Step 3 builds APF's two images. The harness builds them, starts a stack, runs `true`, and takes the stack down again:
@@ -267,6 +273,7 @@ Step 3 builds APF's two images. The harness builds them, starts a stack, runs `t
 (cd ../agent-policy-fabric && mise exec -- e2e/with-compose-stack.sh --build -- true)
 ```
 
+It takes several minutes the first time, most of it building.
 It is done when the last line reads `ok   project apf down`.
 
 You are ready when this prints six lines:
@@ -285,11 +292,14 @@ If `devbox run lab3` stops early, its last line names what is missing.
 - **Why you're doing it:** the kit gives you everything Loki has in the story: the bundle files, the reload token, and a key of your own. It does not have the authority's private key.
 - **How to check it worked:** the first task turns green.
 
-In the repository, run:
+In a terminal in the repository folder, run the line below.
+The `devbox shell` you used for the setup will do, or a fresh terminal.
 
 ```sh
 devbox run lab3
 ```
+
+It also starts the gateway the other chapters use, on its usual port. This chapter's own gateway, with APF in front, is a second one.
 
 It takes about two minutes.
 Leave that terminal running: it shows the task checks, and it is where you type an answer when a task asks for one.
@@ -319,8 +329,10 @@ forger.pub  forger.seed  lab3-signer.pub  old-r1  old-r3  publish  sign  templat
 ```
 
 The kit has the two genuine revisions (`v1`, `v2`), two old genuine bundles whose validity has run out (`old-r1`, `old-r3`), your own key pair, the authority's **public** key, and two scripts.
-`publish DIR` copies a bundle to where the service reads bundles and calls its reload endpoint with the token.
-`sign DIR SEED KEYID REVISION` signs a bundle.
+`forger.seed` is the private half of your key pair, the half that signs. `forger.pub` is the public half.
+`publish DIR` copies a bundle to where the service reads bundles and then asks the service to load it. That request goes to the service's reload endpoint, an address that accepts "load this bundle now", and it carries a token, a password the service checks before it will even look.
+`sign DIR SEED KEYID REVISION` signs a bundle with the private key in `SEED`. It uses `template.yaml`, which you won't need to open.
+Don't edit anything under `kit`. You will work on copies.
 
 ::simple-task
 ---
@@ -354,8 +366,8 @@ You pass no `--policy` this time: APF supplies it.
 
 ```sh
 os3() { openshell --gateway-endpoint http://127.0.0.1:8080 "$@"; }
-os3 sandbox create --name lab3 --detach -- sleep 3600   # prints "Container created" within a few seconds
-until os3 sandbox exec --name lab3 --no-tty -- true 2>/dev/null; do sleep 2; done   # returns when it is ready
+os3 sandbox create --name lab3 --detach -- sleep 3600
+until os3 sandbox exec --name lab3 --no-tty -- true 2>/dev/null; do sleep 2; done
 os3 sandbox get lab3 -o json | jq '.annotations | {
   bundle: .["apf.nvidia.com/bundle-id"],
   version: .["apf.nvidia.com/policy-version"],
@@ -370,7 +382,8 @@ os3 sandbox get lab3 -o json | jq '.annotations | {
 }
 ```
 
-The sandbox runs for an hour. If you take longer, delete it with `os3 sandbox delete lab3` and run the two lines again.
+`sandbox create` prints `Container created` within a few seconds, and the `until` line returns when the sandbox is ready.
+The sandbox runs for an hour. If you take longer, delete it with `os3 sandbox delete lab3` and run the `sandbox create` and `until` lines again.
 `os3`, and the helpers `sb` and `decisions` you define below, exist only in this terminal. If you open a new one, define them again.
 
 ::user-input-task
@@ -469,7 +482,7 @@ decisions
 {"verb":"http.post","decision":"allow","reason_code":"middleware.allowed_with_findings","findings":["secret_detected/demo_secret"],"why":null}
 ```
 
-One line for each request APF judged.
+One line for each request APF judged. You will have more lines if you repeated a request.
 The second was allowed with a finding: a secret was detected, and the record says so without repeating the secret.
 The `GET /ip` request is not here, because OpenShell stopped it before APF was asked.
 
@@ -592,7 +605,7 @@ First, a change made the right way, by the one who holds the seal.
 The authority signed revision 2 with its key.
 `kit/v2` holds the same rules as `kit/v1`, including `deny-secret`, under a higher revision number.
 The sandbox you made keeps the policy it was admitted under.
-Publish it:
+Publish `kit/v2`:
 
 ```sh
 kit/publish kit/v2
@@ -627,9 +640,8 @@ Revision 2 is active. The service accepted a bundle signed by the key it trusts.
 
 *At night Loki unrolls the newest oath and changes one word. Where it said that nothing may carry a secret out, now it says anything may. Every oath carries a tally of its own words, and Odin sealed the tally.*
 
-Open `kit/v2/rules/security-content-gate.yaml`.
-The policy `deny-secret` is the rule that refused Loki's tool call.
-These are the two lines to find:
+The rule that refused Loki's tool call, `deny-secret`, is in the bundle's file `rules/security-content-gate.yaml`.
+These are the two lines to find in it:
 
 ```text
     @id("deny-secret")
@@ -642,7 +654,7 @@ Make your own copy of the bundle:
 cp -R kit/v2 f1
 ```
 
-Open `f1/rules/security-content-gate.yaml` in an editor and change that `forbid` to `permit`.
+Open `f1/rules/security-content-gate.yaml` in an editor, the copy and not the file under `kit`, and change that `forbid` to `permit`.
 Check your edit, then publish the copy:
 
 ```sh
@@ -703,8 +715,12 @@ cp -R f1 f2
 old=$(shasum -a 256 kit/v2/rules/security-content-gate.yaml | cut -d' ' -f1)
 new=$(shasum -a 256 f2/rules/security-content-gate.yaml | cut -d' ' -f1)
 sed -i.bak "s/$old/$new/" f2/manifest.yaml && rm f2/manifest.yaml.bak
+grep -c "$new" f2/manifest.yaml
 kit/publish f2
 ```
+
+The `grep` should print `1`: the manifest now lists the new digest.
+If it prints `0`, the old digest was not found, which means `kit/v2` or `f1` is not what the earlier steps left. Copy the kit again with the `cp` line from the first task's hint, and redo Forgery 1.
 
 ```
 refresh failed: bundle verification failed: ["signature_invalid: cryptographic verification failed"]
@@ -790,7 +806,7 @@ HTTP 500
 #active
 Waiting for the policy service to refuse the replayed revision 1...
 #completed
-`counter_regression`: the service remembers the highest revision it accepted, 2, and refuses anything lower.
+`counter_regression`: the service remembers the highest revision it accepted, 2, which its message calls the high-water mark, and refuses anything lower.
 ::
 
 ## Forgery 5: an expired bundle
@@ -906,6 +922,8 @@ restarting exit 1 restarts 9
 ```
 
 Your restart count will differ.
+If it says `running`, you caught it mid-start: run the `docker inspect` line again.
+The service stays down from here on, so the audit commands from earlier no longer work. To do any part of the chapter again, start over with `devbox run lab3`.
 This is called failing closed: when it can't be sure, the service stops rather than run with a policy it has reason to doubt.
 
 ::simple-task
@@ -948,7 +966,9 @@ Then, in the repository folder, remove the stack and its volumes:
 cargo xtask lab3 --down
 ```
 
-`cargo xtask down` also stops the first gateway, the one `devbox run lab3` started for the other chapters.
+That removes the APF services, this chapter's gateway and the `lab3` sandbox.
+`cargo xtask down` stops the other gateway, the one the other chapters use.
+Keep the Agent Policy Fabric clone and the images if you might run the chapter again. The `kit`, `f1`, `f2` and `f3` folders are replaced the next time the chapter starts.
 
 ## Next steps
 

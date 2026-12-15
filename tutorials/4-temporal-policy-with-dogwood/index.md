@@ -341,10 +341,10 @@ cp traces/n1-control.log my-forgery.log
 ```
 
 Open `my-forgery.log` in an editor and change every `practice` to `baldr`. There are four, two on each line.
-Then replay your trace:
+Then replay your trace. The `grep` should print `2`, because both lines now name `baldr`, and the replay prints the verdict:
 
 ```sh
-grep -c baldr my-forgery.log     # prints 2: both lines now name baldr
+grep -c baldr my-forgery.log
 dogwood replay --format json --event-schema event-schemas/unpinned.dwschema \
   --policy-schema schema.cedarschema --trace my-forgery.log policy.dw | jq '.verdicts[-1].verdict'
 ```
