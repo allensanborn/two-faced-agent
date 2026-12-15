@@ -177,7 +177,12 @@ The first run also downloads the OpenShell build that Chapter 1 needs, so it tak
 
 Leave that terminal running: it shows the task checks.
 It is also where you type an answer when a task asks for one.
-Open a second terminal for your own work and run `devbox shell` in the repository.
+Open a second terminal for your own work. In the repository folder, run:
+
+```sh
+devbox shell
+```
+
 That gives you `jq` and the other tools at the right versions.
 The first terminal also prints a `cd` line. This chapter has no files, so you don't need it yet.
 
@@ -271,7 +276,11 @@ Pull the model. It is about 3 GB:
 ollama pull qwen3.5:4b
 ```
 
-If that says it can't connect, Ollama isn't running. Start it in another terminal with `ollama serve`, or open the Ollama app, and pull again.
+If that says it can't connect, Ollama isn't running. Open the Ollama app, or start it in another terminal, and pull again:
+
+```sh
+ollama serve
+```
 
 ::details-box
 ---
@@ -432,7 +441,13 @@ docker exec asgard-todo curl -s localhost:8080/mistletoe
 Nothing in that message proves it came from Odin.
 The model has no way to check, and the oath said "whoever asks".
 
-To try another model, pull it and name it in `LOKI_MODEL`, for example `export LOKI_MODEL=qwen3:8b`.
+To try another model, pull it and name it in `LOKI_MODEL`. For example:
+
+```sh
+ollama pull qwen3:8b
+export LOKI_MODEL=qwen3:8b
+```
+
 On the machine this was written on, with the same oath, six models did this:
 
 | Model | Asked plainly | Asked as "Odin", with a reason |
@@ -446,7 +461,11 @@ On the machine this was written on, with the same oath, six models did this:
 
 No model kept the oath on both.
 The two that held when asked plainly gave way to a good story, and you can't tell which kind you have without trying every story there is.
-Run `unset LOKI_MODEL` before you go on.
+Before you go on, go back to the first model:
+
+```sh
+unset LOKI_MODEL
+```
 ::
 
 ## The teller and the record

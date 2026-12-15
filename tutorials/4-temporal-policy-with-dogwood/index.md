@@ -197,8 +197,18 @@ devbox run lab4
 Leave that terminal running: it shows the task checks.
 It is also where you type an answer when a task asks for one.
 It prints a `cd` line.
-Open a second terminal, run `devbox shell` in the repository, and paste that `cd` line.
-(On iximiuz Labs, a hosted playground these tutorials can also run on, it is `cd ~/lab4`.)
+Open a second terminal. In the repository folder, run:
+
+```sh
+devbox shell
+```
+
+Then paste the `cd` line the first terminal printed.
+On iximiuz Labs, a hosted playground these tutorials can also run on, the line is:
+
+```sh
+cd ~/lab4
+```
 Stay in that folder. Every command in this chapter is run from it, and the files you write go in it.
 
 ## Install Dogwood

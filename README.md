@@ -76,8 +76,18 @@ Loki wants one thing, and he will ask everyone for it. The labs teach one lesson
    ```
 
    The first run takes a while: it builds Cedar and Dogwood into `.tools/` and downloads an OpenShell development build.
-4. For the chapters where a model plays Loki, install [Ollama](https://ollama.com) and run `ollama pull qwen3.5:4b`. It is about 3 GB and runs on your machine.
-5. Leave that terminal running: it shows the task checks, and it is where you type an answer when a task asks for one. Open a second terminal, run `devbox shell` in the repository, and work there. The first terminal also prints a link to one page that shows the board, the logs and the records live. Follow [Chapter 0](tutorials/0-an-agent-with-no-wall/index.md). Each task is ticked when its check passes.
+4. For the chapters where a model plays Loki, install [Ollama](https://ollama.com) and pull the model. It is about 3 GB and runs on your machine:
+
+   ```sh
+   ollama pull qwen3.5:4b
+   ```
+5. Leave the first terminal running: it shows the task checks, and it is where you type an answer when a task asks for one. Open a second terminal for your own work, and in the repository folder run:
+
+   ```sh
+   devbox shell
+   ```
+
+   The first terminal also prints a link to one page that shows the board, the logs and the records live. Follow [Chapter 0](tutorials/0-an-agent-with-no-wall/index.md). Each task is ticked when its check passes.
 
 <p align="center">
   <img src="docs/art/one-page-view.png" width="760" alt="One page with the board, the record, Odin's inbox, Heimdall's review, the sandbox log and the people's files, during Chapter 5">
@@ -87,21 +97,33 @@ While a chapter runs, `http://127.0.0.1:8099` shows everything it touches on one
 
 You need no background in AI agents, OpenShell or policy languages. Chapter 0 starts from what an agent is, and the [glossary](docs/glossary.md) has every term in the order you meet it.
 
-Everything runs on your machine, with no API keys. `devbox run test` runs every test, and [`docs/reference.md`](docs/reference.md) says what each chapter ran and proved.
+Everything runs on your machine, with no API keys. [`docs/reference.md`](docs/reference.md) says what each chapter ran and proved. To run every test:
+
+```sh
+devbox run test
+```
 
 ## Take part
 
 Each lab is a chapter, and the story goes on inside it. The folders in [`tutorials/`](tutorials) are numbered in the same order.
 
-| | Chapter | Begin |
-| --- | --- | --- |
-| 0 | [**Loki unbound.**](tutorials/0-an-agent-with-no-wall/index.md) What an agent is, and what one does with nothing in its way. A local model looses the mistletoe from one sentence, and an oath written into its instructions doesn't stop it. | `devbox run lab0` |
-| 1 | [**Loki versus the wall.**](tutorials/1-cedar-policy-for-an-agent-sandbox/index.md) You write the oaths as Cedar policy. Two doors lead to the mistletoe and Loki knows both. Then he remembers Höðr. | `devbox run lab1` |
-| 2 | [**Loki versus the solver.**](tutorials/2-proving-cedar-policies/index.md) He was stopped every time he tried. That is not the same as never. Ask a solver for the request you didn't think of. | `devbox run lab2` |
-| 3 | [**Loki versus the seal.**](tutorials/3-signed-policy-bundles/index.md) If he can't break the oaths, he can try to rewrite them. You play Loki, with everything but the signing key. | `devbox run lab3`, after its [prerequisites](tutorials/3-signed-policy-bundles/index.md#prerequisites) |
-| 4 | [**Loki versus the Norns.**](tutorials/4-temporal-policy-with-dogwood/index.md) Some oaths depend on what came before. So Loki goes after the past. | `devbox run lab4` |
-| 5 | [**Loki versus Odin.**](tutorials/5-human-approval/index.md) He stops going around Odin and asks him. You sit in Odin's chair, say no, say yes, and see what a yes is worth. | `devbox run lab5` |
-| 6 | [**Loki versus Frigg.**](tutorials/6-a-secret-he-can-use/index.md) He needs her secret to do honest work. Hand it over as she did and watch it leave. Then hand over a placeholder, and let him ask her again. | `devbox run lab6` |
+| | Chapter |
+| --- | --- |
+| 0 | [**Loki unbound.**](tutorials/0-an-agent-with-no-wall/index.md) What an agent is, and what one does with nothing in its way. A local model looses the mistletoe from one sentence, and an oath written into its instructions doesn't stop it. |
+| 1 | [**Loki versus the wall.**](tutorials/1-cedar-policy-for-an-agent-sandbox/index.md) You write the oaths as Cedar policy. Two doors lead to the mistletoe and Loki knows both. Then he remembers Höðr. |
+| 2 | [**Loki versus the solver.**](tutorials/2-proving-cedar-policies/index.md) He was stopped every time he tried. That is not the same as never. Ask a solver for the request you didn't think of. |
+| 3 | [**Loki versus the seal.**](tutorials/3-signed-policy-bundles/index.md) If he can't break the oaths, he can try to rewrite them. You play Loki, with everything but the signing key. |
+| 4 | [**Loki versus the Norns.**](tutorials/4-temporal-policy-with-dogwood/index.md) Some oaths depend on what came before. So Loki goes after the past. |
+| 5 | [**Loki versus Odin.**](tutorials/5-human-approval/index.md) He stops going around Odin and asks him. You sit in Odin's chair, say no, say yes, and see what a yes is worth. |
+| 6 | [**Loki versus Frigg.**](tutorials/6-a-secret-he-can-use/index.md) He needs her secret to do honest work. Hand it over as she did and watch it leave. Then hand over a placeholder, and let him ask her again. |
+
+Every chapter starts the same way, with its own number. For Chapter 0:
+
+```sh
+devbox run lab0
+```
+
+For the others, put the chapter's number, 1 to 6, in place of the 0. Chapter 3 has [prerequisites](tutorials/3-signed-policy-bundles/index.md#prerequisites) to set up first.
 
 Each chapter answers the question the one before it left open:
 

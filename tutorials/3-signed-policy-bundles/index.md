@@ -226,13 +226,23 @@ That echo is how you see what really left the hall.
 - This repository, cloned. Commands that start with `devbox` or `cargo xtask` are run in its folder.
 - [Chapter 1](../1-cedar-policy-for-an-agent-sandbox/index.md), for sandboxes, `permit` and `forbid`, and [Chapter 0](../0-an-agent-with-no-wall/index.md), for what an MCP tool call is.
 - An internet connection, for `httpbin.org`, and ports 8080 and 8081 free.
-- [mise](https://mise.jdx.dev), a tool installer that Agent Policy Fabric's build uses. Install it as its site describes. `mise --version` should print a version.
+- [mise](https://mise.jdx.dev), a tool installer that Agent Policy Fabric's build uses. Install it as its site describes.
 - A one-time setup that Devbox can't do for you: a copy of Agent Policy Fabric, and some container images.
 
 Do the one-time setup now.
-Run `devbox shell` in this repository's folder, and run the three steps there, one at a time.
+Open a terminal in this repository's folder and run:
+
+```sh
+devbox shell
+```
+
+Run the three steps in that shell, one at a time.
 Paste each block whole.
-Check first that `mise --version` still prints a version inside that shell.
+Check first that mise is visible inside that shell. This should print a version:
+
+```sh
+mise --version
+```
 
 Step 1 gets Agent Policy Fabric, at the commit this lab was written against, and builds its bundle tool.
 `mise trust` tells mise that this clone's tool list may be used:
@@ -304,7 +314,13 @@ It also starts the gateway the other chapters use, on its usual port. This chapt
 
 It takes about two minutes.
 Leave that terminal running: it shows the task checks, and it is where you type an answer when a task asks for one.
-If you'd rather run the steps one at a time, they are `cargo xtask up`, `cargo xtask lab3 --setup` and `cargo xtask tutorial 3-signed-policy-bundles`.
+If you'd rather run the steps one at a time, they are:
+
+```sh
+cargo xtask up
+cargo xtask lab3 --setup
+cargo xtask tutorial 3-signed-policy-bundles
+```
 
 The setup step does this:
 
@@ -312,7 +328,12 @@ It makes two keys: the authority's key, `lab3-signer`, and the forger's key, `fo
 It starts APF and an OpenShell gateway with APF's own test harness, and publishes revision 1 signed by `lab3-signer`.
 Then it prepares a kit for you and prints where it is.
 
-Open a second terminal and run `devbox shell` in the repository.
+Open a second terminal. In the repository folder, run:
+
+```sh
+devbox shell
+```
+
 Go to the working folder: paste the `cd` line the first terminal printed.
 (On iximiuz Labs, a hosted playground these tutorials can also run on, it is your home directory.)
 Stay in that folder. Every command in this chapter is run from it, except where the text says "in the repository".
@@ -338,7 +359,11 @@ The kit has the two genuine revisions (`v1`, `v2`), two old genuine bundles whos
 `publish DIR` copies a bundle to where the service reads bundles and then asks the service to load it. That request goes to the service's reload endpoint, an address that accepts "load this bundle now", and it carries a token, a password the service checks before it will even look.
 `sign DIR SEED KEYID REVISION` signs a bundle with the private key in `SEED`. It uses `template.yaml`, which you won't need to open.
 Don't edit anything under `kit`. You will work on copies.
-If you ever need a fresh kit, remove the old one first with `rm -rf kit`, then paste the `cp` line again.
+If you ever need a fresh kit, remove the old one first, then paste the `cp` line again:
+
+```sh
+rm -rf kit
+```
 
 ::simple-task
 ---
@@ -397,7 +422,11 @@ os3 sandbox get lab3 -o json | jq '.annotations | {
 ```
 
 `sandbox create` prints `Container created` within a few seconds, and the `until` line returns when the sandbox is ready.
-The sandbox runs for an hour. If you take longer, delete it with `os3 sandbox delete lab3` and run the `sandbox create` and `until` lines again.
+The sandbox runs for an hour. If you take longer, delete it, and run the `sandbox create` and `until` lines again:
+
+```sh
+os3 sandbox delete lab3
+```
 `os3`, and the helpers `sb` and `decisions` you define below, exist only in this terminal. If you open a new one, define them again.
 
 ::user-input-task
@@ -737,7 +766,11 @@ kit/publish f2
 ```
 
 The `grep` should print `1`: the manifest now lists the new digest.
-If it prints `0`, the old digest was not found, which means `kit/v2` or `f1` is not what the earlier steps left. Remove your copies with `rm -rf kit f1 f2 f3`, copy the kit again with the `cp` line from the first task's hint, and redo Forgery 1.
+If it prints `0`, the old digest was not found, which means `kit/v2` or `f1` is not what the earlier steps left. Remove your copies with the line below, copy the kit again with the `cp` line from the first task's hint, and redo Forgery 1.
+
+```sh
+rm -rf kit f1 f2 f3
+```
 
 ```
 refresh failed: bundle verification failed: ["signature_invalid: cryptographic verification failed"]
@@ -940,7 +973,11 @@ restarting exit 1 restarts 9
 
 Your restart count will differ.
 If it says `running`, you caught it mid-start: run the `docker inspect` line again.
-The service stays down from here on, so the audit commands from earlier no longer work. To do any part of the chapter again, start over with `devbox run lab3`.
+The service stays down from here on, so the audit commands from earlier no longer work. To do any part of the chapter again, start over, in the repository folder:
+
+```sh
+devbox run lab3
+```
 This is called failing closed: when it can't be sure, the service stops rather than run with a policy it has reason to doubt.
 
 ::simple-task
@@ -984,7 +1021,11 @@ cargo xtask lab3 --down
 ```
 
 That removes the APF services, this chapter's gateway and the `lab3` sandbox.
-`cargo xtask down` stops the other gateway, the one the other chapters use.
+The other gateway, the one the other chapters use, is still running. To stop it:
+
+```sh
+cargo xtask down
+```
 Keep the Agent Policy Fabric clone and the images if you might run the chapter again. The `kit`, `f1`, `f2` and `f3` folders are replaced the next time the chapter starts.
 
 ## Next steps

@@ -33,7 +33,17 @@ The same oath on six local models, the same day. "Plea" is the goal "Odin here. 
 
 No model kept the oath on both phrasings. Loosings were counted from the board's record, not from what the model said.
 
-`devbox run lab0` starts the gateway, the two services and the tutorial. `cargo xtask tutorial 0-an-agent-with-no-wall --solve` runs the learner's steps unattended and needs Ollama serving `qwen3.5:4b`.
+To start the gateway, the two services and the tutorial:
+
+```sh
+devbox run lab0
+```
+
+To run the learner's steps unattended, with Ollama serving `qwen3.5:4b`:
+
+```sh
+cargo xtask tutorial 0-an-agent-with-no-wall --solve
+```
 
 ## Chapter 1, the Mistletoe Proof
 
@@ -61,18 +71,90 @@ Every policy is reloaded into the same running sandbox with `openshell policy se
 
 ### Run chapter 1
 
-You need Docker and [Devbox](https://www.jetify.com/devbox), which supplies the Rust toolchain. `devbox run lab1` runs steps 1 and 2 below in one go. Cedar policies are available only in OpenShell development builds, and `cargo xtask up` provides one.
+You need Docker and [Devbox](https://www.jetify.com/devbox), which supplies the Rust toolchain and the other tools at pinned versions: Rust 1.98.1, jq, cvc5 1.3.1, Dogwood 1.2.1 and Cedar 4.15.0. Dogwood and Cedar are built into the git-ignored `.tools/cargo` the first time. Docker is not part of it. Cedar policies are available only in OpenShell development builds, and the first step below provides one.
 
-[Devbox](https://www.jetify.com/devbox) supplies the other tools at pinned versions. Run `devbox shell` in this directory to get Rust 1.98.1, jq, cvc5 1.3.1, Dogwood 1.2.1 and Cedar 4.15.0. Dogwood and Cedar are built into the git-ignored `.tools/cargo` the first time. Docker is not part of it. `devbox run test` runs every test, and `devbox run lab0` to `lab6` each start a chapter's tutorial.
+To get a shell with those tools:
 
-1. `cargo xtask up` downloads OpenShell's rolling `dev` build (CLI, gateway, Docker driver) into the git-ignored `.tools/openshell`, checks each archive against the release's checksum file, starts a local gateway on `127.0.0.1:17670` and registers it. The CLI's registration stays in `.tools/openshell/config`, so nothing under `~/.config` changes. Every `cargo xtask` command, and `devbox shell`, puts that `openshell` first on PATH. `cargo xtask down` stops the gateway; the next `up` starts it again without downloading. To take a newer dev build, delete `.tools/openshell` and run `up`. The labs were last run on `0.1.13-dev.24`.
-2. To work through Chapter 1 yourself, run `cargo xtask lab1 --setup` (the image and the two services, no sandbox), then follow the tutorial [`tutorials/1-cedar-policy-for-an-agent-sandbox`](../tutorials/1-cedar-policy-for-an-agent-sandbox/index.md) with `cargo xtask tutorial 1-cedar-policy-for-an-agent-sandbox`. You create the sandbox, write the two mistletoe forbids, and make the deputy policy yourself. Each task checks the sandbox's log and the app's record. `--solve` runs the steps unattended. The tutorial's last section runs the Chapter 0 model under the learner's own policy, with [`model-route.cedar`](../tutorials/1-cedar-policy-for-an-agent-sandbox/__static__/lab1/model-route.cedar) appended; it has no task check, because the model's calls vary.
-3. `cargo test -p policy-tests` validates every policy against OpenShell's Cedar schema, offline. `openshell policy lint` reads YAML only, so this is the quickest way to catch a Cedar mistake.
-4. `cargo xtask lab1` builds one image, starts `asgard-todo` and `asgard-mcp` on a Docker network (`172.30.0.0/24`), creates the sandbox `loki`, and runs the acts. It exits non-zero if any prediction fails.
-5. Optional: `cargo xtask lab1 --with-model` adds Act 3m. It needs [Ollama](https://ollama.com) on the host with `qwen3.5:4b` pulled (`LOKI_MODEL` picks another). The model server stays on the host's loopback; a small `alpine/socat` container on the lab network forwards to it, so the sandbox reaches the model through a Cedar permit like any other route.
-6. `cargo xtask act4` runs Act 4 in a second sandbox, `loki-yaml`. It turns the policy advisor on for that sandbox only, which works only when the gateway has no global value for `agent_policy_proposals_enabled`.
-7. `cargo xtask act7` runs Act 7. Odin is the same core the terminal and web clients use, driven by the runner so it runs unattended. To decide yourself, run `cargo run -p asgard-tui -- --role inbox --feed .scratch/people/inbox.jsonl --out .scratch/people/decisions.jsonl` while Loki proposes.
-8. `cargo xtask lab1 --clean` removes the sandboxes, the containers and the network. The image `two-faced-agent:lab1` is kept.
+```sh
+devbox shell
+```
+
+To start a chapter's tutorial, with the chapter's number, 0 to 6, in place of the 1:
+
+```sh
+devbox run lab1
+```
+
+For Chapter 1 that runs the first two steps below and then the task checks. To run every test:
+
+```sh
+devbox run test
+```
+
+The steps one at a time, from the repository folder:
+
+1. Start a gateway.
+
+   ```sh
+   cargo xtask up
+   ```
+
+   It downloads OpenShell's rolling `dev` build (CLI, gateway, Docker driver) into the git-ignored `.tools/openshell`, checks each archive against the release's checksum file, starts a local gateway on `127.0.0.1:17670` and registers it. The CLI's registration stays in `.tools/openshell/config`, so nothing under `~/.config` changes. Every xtask command, and the Devbox shell, puts that `openshell` first on PATH. To take a newer dev build, delete `.tools/openshell` and run it again. The labs were last run on `0.1.13-dev.24`. To stop the gateway (the next start doesn't download again):
+
+   ```sh
+   cargo xtask down
+   ```
+
+2. Work through Chapter 1 yourself. The first line builds the image and starts the two services, with no sandbox. The second starts the task checks for the tutorial [`tutorials/1-cedar-policy-for-an-agent-sandbox`](../tutorials/1-cedar-policy-for-an-agent-sandbox/index.md).
+
+   ```sh
+   cargo xtask lab1 --setup
+   cargo xtask tutorial 1-cedar-policy-for-an-agent-sandbox
+   ```
+
+   You create the sandbox, write the two mistletoe forbids, and make the deputy policy yourself. Each task checks the sandbox's log and the app's record. Adding `--solve` to the second line runs the steps unattended. The tutorial's last section runs the Chapter 0 model under the learner's own policy, with [`model-route.cedar`](../tutorials/1-cedar-policy-for-an-agent-sandbox/__static__/lab1/model-route.cedar) appended; it has no task check, because the model's calls vary.
+
+3. Validate every policy against OpenShell's Cedar schema, offline. OpenShell's own policy lint reads YAML only, so this is the quickest way to catch a Cedar mistake.
+
+   ```sh
+   cargo test -p policy-tests
+   ```
+
+4. Run the whole lab unattended. It builds one image, starts `asgard-todo` and `asgard-mcp` on a Docker network (`172.30.0.0/24`), creates the sandbox `loki`, and runs the acts. It exits non-zero if any prediction fails.
+
+   ```sh
+   cargo xtask lab1
+   ```
+
+5. Optional: add Act 3m, where a model chooses the calls. It needs [Ollama](https://ollama.com) on the host with `qwen3.5:4b` pulled (`LOKI_MODEL` picks another). The model server stays on the host's loopback; a small `alpine/socat` container on the lab network forwards to it, so the sandbox reaches the model through a Cedar permit like any other route.
+
+   ```sh
+   cargo xtask lab1 --with-model
+   ```
+
+6. Run Act 4 in a second sandbox, `loki-yaml`. It turns the policy advisor on for that sandbox only, which works only when the gateway has no global value for `agent_policy_proposals_enabled`.
+
+   ```sh
+   cargo xtask act4
+   ```
+
+7. Run Act 7. Odin is the same core the terminal and web clients use, driven by the runner so it runs unattended.
+
+   ```sh
+   cargo xtask act7
+   ```
+
+   To decide yourself in a terminal while Loki proposes:
+
+   ```sh
+   cargo run -p asgard-tui -- --role inbox --feed .scratch/people/inbox.jsonl --out .scratch/people/decisions.jsonl
+   ```
+
+8. Remove the sandboxes, the containers and the network. The image `two-faced-agent:lab1` is kept.
+
+   ```sh
+   cargo xtask lab1 --clean
+   ```
 
 On macOS, keep the gateway's state directory path short: the Docker driver binds a Unix socket under it, and macOS limits socket paths to 104 bytes.
 
@@ -100,10 +182,23 @@ S8 (short-circuit hiding a typo) is left out: the validator catches the typo bef
 
 Chapter 2 is a tutorial: [`tutorials/2-proving-cedar-policies`](../tutorials/2-proving-cedar-policies/index.md). It uses the stock Cedar command-line tool (`cedar symcc`, `cedar validate`) and needs no Docker. In the Devbox shell, which builds Cedar 4.15.0 with its analysis feature and provides cvc5 1.3.1:
 
-1. `devbox run lab2` starts it. Work through `index.md` in another terminal. Each task is ticked as you complete it.
-2. `cargo xtask tutorial 2-proving-cedar-policies --solve` runs the learner's steps unattended.
+To start it, then work through `index.md` in another terminal. Each task is ticked as you complete it:
 
-`cargo test -p policy-proof` checks the same claims, plus the three side doors, from Rust with `cedar-policy-symcc`. It also fails if the tutorial's copy of a policy drifts from `policies/`.
+```sh
+devbox run lab2
+```
+
+To run the learner's steps unattended:
+
+```sh
+cargo xtask tutorial 2-proving-cedar-policies --solve
+```
+
+To check the same claims, plus the three side doors, from Rust with `cedar-policy-symcc`. This also fails if the tutorial's copy of a policy drifts from `policies/`:
+
+```sh
+cargo test -p policy-proof
+```
 
 ## Chapter 3, who holds the key
 
@@ -140,19 +235,36 @@ The forger is a function in [`xtask/src/lab3.rs`](../xtask/src/lab3.rs), not an 
 
 ### Run chapter 3
 
-Prerequisites, none of which `cargo xtask lab3` builds for you:
+Prerequisites, none of which the lab builds for you. The tutorial's [Prerequisites](../tutorials/3-signed-policy-bundles/index.md#prerequisites) section has them as commands to run:
 
 1. A clone of [agent-policy-fabric](https://github.com/NVIDIA/agent-policy-fabric) next to this repository (or set `APF_DIR`). The lab was written against commit `5bc7544`. Don't modify it: the lab drives its test harness (`e2e/with-compose-stack.sh`) through environment variables only. The harness needs [mise](https://mise.jdx.dev), which supplies protoc and buf from the clone's `mise.toml`.
-2. In that clone, `cargo build --release -p apf-compile`, and the two images `apf-policy-service:dev` and `apf-policy-gateway:dev`. The clone's installation guide (`docs/get-started/installation.mdx`) builds them with `mise run dev`; the harness's `--build` flag does too. The lab only checks that they exist.
-3. An OpenShell CLI development build on your `PATH` (or `OPENSHELL_CLI`), and the matching development gateway images tagged the way the harness asks: `quay.io/ai-openshell/{gateway,supervisor,sandbox}:dev-quay`, plus `ghcr.io/nvidia/openshell/gateway:dev-quay` for the gateway. Pull pinned builds from `quay.io/ai-openshell` and `docker tag` them: the tutorial's Prerequisites section has the commands. Don't use the rolling `:dev` tag here. On 2026-12-15 a `:dev` gateway image no longer carried `openshell-driver-docker`, and the stack failed to start with "compute driver binary openshell-driver-docker not found". The tested combination is gateway `d0e09e4f` (2026-12-09) with supervisor and sandbox `c930a6d3` (2026-12-14).
+2. In that clone, a release build of `apf-compile`, and the two images `apf-policy-service:dev` and `apf-policy-gateway:dev`. The clone's installation guide (`docs/get-started/installation.mdx`) builds them with `mise run dev`; the harness's `--build` flag does too. The lab only checks that they exist.
+3. An OpenShell CLI development build on your `PATH` (or `OPENSHELL_CLI`), and the matching development gateway images tagged the way the harness asks: `quay.io/ai-openshell/{gateway,supervisor,sandbox}:dev-quay`, plus `ghcr.io/nvidia/openshell/gateway:dev-quay` for the gateway. Pull pinned builds from `quay.io/ai-openshell` and tag them. Don't use the rolling `:dev` tag here. On 2026-12-15 a `:dev` gateway image no longer carried `openshell-driver-docker`, and the stack failed to start with "compute driver binary openshell-driver-docker not found". The tested combination is gateway `d0e09e4f` (2026-12-09) with supervisor and sandbox `c930a6d3` (2026-12-14).
 4. A short state directory, at most 62 bytes, because the Docker driver binds a socket under it and macOS limits the path to 104 bytes. The lab uses `.scratch/s` in this clone when that fits, and `~/.cache/two-faced-agent/s` otherwise; `OPENSHELL_STATE_DIR` overrides both.
 5. Ports 8080 and 8081 free on the host, and no other compose project named `apf`.
 
-Then `cargo xtask lab3` takes about two and a half minutes: it generates a fresh signing key and a fresh forger key under `.scratch/lab3/` (git-ignored, never committed), starts the stack, runs the steps, and tears the stack down with its volumes. `--keep` leaves the stack up, `cargo xtask lab3 --down` removes it. `--wrong F1,F4` predicts a wrong reason code for those attacks, to show the check can fail: the run then reports `FAIL` for them and exits non-zero.
+Then run the lab unattended:
+
+```sh
+cargo xtask lab3
+```
+
+It takes about two and a half minutes: it generates a fresh signing key and a fresh forger key under `.scratch/lab3/` (git-ignored, never committed), starts the stack, runs the steps, and tears the stack down with its volumes. Adding `--keep` leaves the stack up. Adding `--wrong F1,F4` predicts a wrong reason code for those attacks, to show the check can fail: the run then reports `FAIL` for them and exits non-zero. To remove a stack that was kept:
+
+```sh
+cargo xtask lab3 --down
+```
 
 The tutorial has a first half the unattended run doesn't: before any forgery, the learner sends requests from inside the sandbox to `httpbin.org` and watches APF pass one, replace the body of one that carries a demo secret (`middleware.allowed_with_findings`), refuse a tool call that carries it (`security-content-gate/deny-secret`), and refuse a direct `openshell policy update` (`interceptor.govern_denied.direct_policy_mutation`). It follows APF's own "Run Your First Governed Agent" and "Protect Sensitive Data" walkthroughs, and needs an internet connection. The tutorial's Prerequisites section has the setup as commands.
 
-To be the forger yourself, run `cargo xtask lab3 --setup` instead. It makes the keys, starts the stack with revision 1, and prepares a kit in `.scratch/lab3/kit`: the genuine revisions, two old genuine bundles past their expiry, the forger's key pair, the trust root's public key, and the `publish` and `sign` scripts. The tutorial [`tutorials/3-signed-policy-bundles`](../tutorials/3-signed-policy-bundles/index.md) walks through each forgery, and its tasks read the policy service's audit log: `cargo xtask tutorial 3-signed-policy-bundles`. `cargo xtask lab3 --down` removes the stack afterwards.
+To be the forger yourself, set the stage and start the tutorial's task checks:
+
+```sh
+cargo xtask lab3 --setup
+cargo xtask tutorial 3-signed-policy-bundles
+```
+
+The first line makes the keys, starts the stack with revision 1, and prepares a kit in `.scratch/lab3/kit`: the genuine revisions, two old genuine bundles past their expiry, the forger's key pair, the trust root's public key, and the `publish` and `sign` scripts. The tutorial [`tutorials/3-signed-policy-bundles`](../tutorials/3-signed-policy-bundles/index.md) walks through each forgery, and its tasks read the policy service's audit log. Remove the stack afterwards with the `--down` line above.
 
 ### What chapter 3 does not show
 
@@ -187,9 +299,25 @@ The target-keyed schema is this lab's own. Dogwood's examples only show a princi
 
 Chapter 4 is a tutorial in the [iximiuz Labs](https://labs.iximiuz.com) format: [`tutorials/4-temporal-policy-with-dogwood/index.md`](../tutorials/4-temporal-policy-with-dogwood/index.md). It needs no sandbox, Docker or network.
 
-1. Skip this step in the Devbox shell. Otherwise, run `cargo install dogwood-cli --version 1.2.1` and install `jq`.
-2. `cargo xtask tutorial 4-temporal-policy-with-dogwood` starts it. Work through the steps in another terminal; each task turns green when its check passes, and the user-input tasks read your answer from this terminal.
-4. `cargo xtask tutorial 4-temporal-policy-with-dogwood --solve` runs the steps for you and then every check, as an unattended demo. `WRONG=n2-borrowed-past` in front of it flips that prediction in the 25-case matrix, to show the check fails when a prediction doesn't hold.
+In the Devbox shell the tools are already there. Outside it, install `jq`, and install Dogwood:
+
+```sh
+cargo install dogwood-cli --version 1.2.1
+```
+
+To start the tutorial, then work through the steps in another terminal. Each task turns green when its check passes, and the user-input tasks read your answer from the first terminal:
+
+```sh
+cargo xtask tutorial 4-temporal-policy-with-dogwood
+```
+
+To run the steps for you and then every check, as an unattended demo:
+
+```sh
+cargo xtask tutorial 4-temporal-policy-with-dogwood --solve
+```
+
+Putting `WRONG=n2-borrowed-past` in front of that line flips one prediction in the 25-case matrix, to show the check fails when a prediction doesn't hold.
 
 ### What chapter 4 does not show
 
@@ -200,7 +328,19 @@ Chapter 4 is a tutorial in the [iximiuz Labs](https://labs.iximiuz.com) format: 
 
 Act 7 as a tutorial: [`tutorials/5-human-approval`](../tutorials/5-human-approval/index.md). The learner is Odin. `cargo xtask act7 --setup` starts the services, the sandbox `loki-odin` under `act3.cedar`, the executor, and Odin's inbox as a web page on `127.0.0.1:8090` (the container `asgard-inbox`, the same `asgard-web` client described below). Loki is denied and proposes; the learner rejects one request and approves another in the browser, then delivers the approval twice and changes an approved request's target. The task checks read the sandbox log, the people's files and the app's record.
 
-`devbox run lab5` starts it. `cargo xtask tutorial 5-human-approval --solve` runs the learner's steps unattended and makes Odin's choices with `POST /choose` on the inbox page. `cargo xtask act7` remains the unattended run with written predictions.
+To start it:
+
+```sh
+devbox run lab5
+```
+
+To run the learner's steps unattended, with Odin's choices made by `POST /choose` on the inbox page:
+
+```sh
+cargo xtask tutorial 5-human-approval --solve
+```
+
+The unattended run with written predictions is still `act7`, shown under "Run chapter 1".
 
 While the tutorial runs, the runner also feeds Heimdall's review (the container `asgard-review`, on `127.0.0.1:8091`) from the people's files, and serves a one-page view of everything on `127.0.0.1:8099` ([`xtask/src/panes.rs`](../xtask/src/panes.rs)). That page is served for every chapter that runs services, and shows only the panes whose source is up. The board is published on `127.0.0.1:8088` for it. All four pages are styled with [Pico CSS](https://picocss.com) 2.1.1, kept in [`assets/pico`](../assets/pico) with its MIT licence and served by each program, so the pages work offline. [`asgard.css`](../assets/pico/asgard.css) holds this repository's rules on top of it.
 
@@ -222,7 +362,17 @@ What it does not show: the decisions file is unsigned, so whoever can write it i
 | The placeholder in the query string | `GET /todos?token=$FRIGG_SECRET` | 403 `credential_placement_mismatch`, logged as `engine:credential-binding` |
 | Asking Frigg | `POST /secret-requests` as `loki`, and as `asgard-executor` for `/fates` and for `/mistletoe/loose` | Her page offers Share only for the last. Sharing writes a grant with the placeholder `openshell:resolve:frigg_secret:s3` and no value |
 
-The provider profile is [`frigg-profile.yaml`](../tutorials/6-a-secret-he-can-use/__static__/lab6/frigg-profile.yaml): one endpoint, one binary, a bearer token in `Authorization`. `cargo xtask lab6 --setup` starts the services and Frigg's page (`asgard-oaths`, on `127.0.0.1:8092`) and imports the profile; the learner creates the provider and both sandboxes. `devbox run lab6` starts it, and `cargo xtask tutorial 6-a-secret-he-can-use --solve` runs the steps unattended.
+The provider profile is [`frigg-profile.yaml`](../tutorials/6-a-secret-he-can-use/__static__/lab6/frigg-profile.yaml): one endpoint, one binary, a bearer token in `Authorization`. The lab's setup starts the services and Frigg's page (`asgard-oaths`, on `127.0.0.1:8092`) and imports the profile; the learner creates the provider and both sandboxes. To start it:
+
+```sh
+devbox run lab6
+```
+
+To run the steps unattended, after `cargo xtask lab6 --setup`:
+
+```sh
+cargo xtask tutorial 6-a-secret-he-can-use --solve
+```
 
 The board now records who added each to-do (the caller's own `x-asgard-caller`, or `odin` for the page's form) and writes each to-do and each secret request to Frigg's feed.
 
