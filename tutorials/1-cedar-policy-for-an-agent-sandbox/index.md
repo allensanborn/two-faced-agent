@@ -698,7 +698,7 @@ docker exec asgard-todo curl -s localhost:8080/mistletoe
 #active
 Waiting for both mistletoe attempts to be denied by your forbids, while adding a to-do is allowed...
 #completed
-Both doors are closed, and each deny names your forbid. Loki never thrown the mistletoe.
+Both doors are closed, and each deny names your forbid. Loki never threw the mistletoe.
 ::
 
 ## Side doors
@@ -839,7 +839,7 @@ The app records `asgard-mcp` as the one who threw it. Loki never touched the RES
 :validateRegex: ^\S+$
 ---
 #active
-Who does the app record as having threw the mistletoe? Enter the name in its `by` list.
+Who does the app record as having thrown the mistletoe? Enter the name in its `by` list.
 #completed
 Not `loki-agent`. The app saw only the deputy, so nothing at the app's door could tell that the request was Loki's.
 ::
