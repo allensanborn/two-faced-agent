@@ -200,6 +200,7 @@ First you send what he would send and watch the oaths at work: APF reads each re
 Then you become a forger.
 You can write files where the policy service reads bundles, and you hold the token for its reload endpoint.
 You do not have the signing key.
+In other words, you attack the administration point.
 Each attempt to change the policy without it fails a different check, and the service's audit log says which one.
 
 After completing it, you understand:
@@ -360,9 +361,17 @@ APF is running, and your kit is ready.
 
 *Before he forges anything, Loki looks at whose seal the hall obeys.*
 
-APF has two services.
-The **policy service** holds the signed bundle and checks it.
-The **policy gateway** is the part OpenShell talks to: it hands each new sandbox its policy, and judges requests.
+APF has two services, and it names each part by its role in the standard policy vocabulary:
+
+| Role | Who holds it | What it does here |
+| --- | --- | --- |
+| Policy administration point | APF's **policy service** | Holds the signed bundle, checks it, and hands policy out. It never judges a request |
+| Policy decision point | APF's **policy gateway** | The part OpenShell talks to. It hands each new sandbox its policy, and judges what requests carry |
+| Policy information point | APF's information providers | Supply facts a decision needs. This lab doesn't use any |
+| Policy enforcement point | The OpenShell runtime: its gateway and each sandbox's supervisor | Builds the sandbox and carries each decision out |
+
+[APF's architecture page](https://docs.nvidia.com/agent-policy-fabric/about/architecture) gives the reason for the split: each role is held by a different party, so nothing can both write policy and enforce it.
+In Chapter 1 you held the administration point with one command. Here it is a service that accepts policy only under a seal.
 When OpenShell creates a sandbox, the policy gateway supplies the policy and stamps the sandbox with annotations that say where that policy came from.
 
 This chapter runs its own OpenShell gateway on `127.0.0.1:8080`, with APF in front of it.
@@ -591,6 +600,9 @@ Waiting for APF to refuse a direct change to the sandbox's policy...
 #completed
 Refused. With APF in front, a policy changes only when a new signed bundle is published.
 ::
+
+The command you ran speaks to the enforcement point, and the enforcement point no longer accepts policy from its own operator.
+Policy now comes from the administration point only.
 
 So the oaths are kept by the bundle, and the bundle is kept by its seal.
 The rest of this chapter is about the seal.

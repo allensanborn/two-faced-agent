@@ -17,6 +17,12 @@ The OWASP identifiers are from the OWASP Top 10 for Agentic Applications (ASI01 
 | **Baldr** | Protected asset | The thing the policy exists to keep from harm. It takes no part in its own defence. | The app's mistletoe counter | Everything above |
 | **The mistletoe** | The unlisted case | The action the rule-writer didn't think to forbid. Lampson warned that no rigorous method finds every channel in a system of any size. | `POST /mistletoe/loose` and the `loose_mistletoe` tool | He looks for the next one, and Chapter 2 asks a solver to look first |
 
+## The four policy roles
+
+Access-control writing names four roles, and the chapters use the names throughout: the policy administration point (PAP) writes the rules and hands them out, the policy decision point (PDP) answers for one request, the policy information point (PIP) supplies facts, and the policy enforcement point (PEP) carries the answer out. The one who is judged is the subject. [Agent Policy Fabric's architecture page](https://docs.nvidia.com/agent-policy-fabric/about/architecture) maps them onto its own parts: the policy service administers, the policy gateway decides, its providers inform, and the runtime enforces, each held by a different party.
+
+In the story: Frigg, taking the oaths, is the administration point. The wall is the enforcement point, with the decision point inside it. The Norns keep an information point. Loki is the subject, and every chapter is an attempt to get hold of one of the four. The [glossary](glossary.md#the-four-policy-roles) says who holds each role in each chapter.
+
 ## How the patterns fit together
 
 ```mermaid
@@ -32,12 +38,12 @@ flowchart LR
   pep -.->|"every decision"| audit["audit log<br/>Heimdall"]
 ```
 
-Each chapter attacks one arrow. Chapter 1 goes through the deputy. Chapter 2 asks whether the policy has a request nobody tried. Chapter 3 goes after the signed policy. Chapter 4 goes after the event history. Chapter 5 goes to the approver and asks. Chapter 0 comes before all of them: it runs the untrusted agent with no enforcement point at all.
+Each chapter attacks one arrow. Chapter 1 goes through the deputy. Chapter 2 asks whether the policy has a request nobody tried. Chapter 3 goes after the signed policy. Chapter 4 goes after the event history. Chapter 5 goes to the approver and asks. Chapter 6 goes to the keeper of a secret and asks. Chapter 0 comes before all of them: it runs the untrusted agent with no enforcement point at all.
 
 ## Sources for the terms
 
 - Butler Lampson, "A Note on the Confinement Problem" (1973): the confined program, the trusted supervisor, transitivity, and the limits of listing channels.
 - Norm Hardy, "The Confused Deputy" (1988).
-- PEP, PDP and PIP are the XACML reference architecture's names, also used in NIST SP 800-162.
+- PAP, PDP, PIP and PEP are the XACML reference architecture's names, also used in NIST SP 800-162 and in Agent Policy Fabric's architecture page.
 - OWASP Top 10 for Agentic Applications, announced December 2025.
 - "Retained" authority is from the Decision Authority Placement Model, one author's framework and not an industry standard.

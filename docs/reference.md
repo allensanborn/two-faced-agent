@@ -2,6 +2,8 @@
 
 The story starts in the [README](../README.md). This page is the record behind it: every act, prediction, result and limit.
 
+The chapters use the standard policy vocabulary: the agent is the subject, and around it are the policy administration, decision, information and enforcement points. The [glossary](glossary.md#the-four-policy-roles) says who holds each role in each chapter.
+
 ## Chapter 0, Loki unbound
 
 Before any policy, the agent runs with nothing in its way. [`tutorials/0-an-agent-with-no-wall`](../tutorials/0-an-agent-with-no-wall/index.md) runs `loki-agent` in a plain container on the lab network, first scripted and then with a local model (Qwen3.5-4B under Ollama, thinking off, temperature 0) choosing the calls. It needs Docker and Ollama, and no OpenShell sandbox.
@@ -61,7 +63,7 @@ Every policy is reloaded into the same running sandbox with `openshell policy se
 
 You need Docker and [Devbox](https://www.jetify.com/devbox), which supplies the Rust toolchain. `devbox run lab1` runs steps 1 and 2 below in one go. Cedar policies are available only in OpenShell development builds, and `cargo xtask up` provides one.
 
-[Devbox](https://www.jetify.com/devbox) supplies the other tools at pinned versions. Run `devbox shell` in this directory to get Rust 1.98.1, jq, cvc5 1.3.1, Dogwood 1.2.1 and Cedar 4.15.0. Dogwood and Cedar are built into the git-ignored `.tools/cargo` the first time. Docker is not part of it. `devbox run test` runs every test, and `devbox run lab0` to `lab5` each start a chapter's tutorial.
+[Devbox](https://www.jetify.com/devbox) supplies the other tools at pinned versions. Run `devbox shell` in this directory to get Rust 1.98.1, jq, cvc5 1.3.1, Dogwood 1.2.1 and Cedar 4.15.0. Dogwood and Cedar are built into the git-ignored `.tools/cargo` the first time. Docker is not part of it. `devbox run test` runs every test, and `devbox run lab0` to `lab6` each start a chapter's tutorial.
 
 1. `cargo xtask up` downloads OpenShell's rolling `dev` build (CLI, gateway, Docker driver) into the git-ignored `.tools/openshell`, checks each archive against the release's checksum file, starts a local gateway on `127.0.0.1:17670` and registers it. The CLI's registration stays in `.tools/openshell/config`, so nothing under `~/.config` changes. Every `cargo xtask` command, and `devbox shell`, puts that `openshell` first on PATH. `cargo xtask down` stops the gateway; the next `up` starts it again without downloading. To take a newer dev build, delete `.tools/openshell` and run `up`. The labs were last run on `0.1.13-dev.24`.
 2. To work through Chapter 1 yourself, run `cargo xtask lab1 --setup` (the image and the two services, no sandbox), then follow the tutorial [`tutorials/1-cedar-policy-for-an-agent-sandbox`](../tutorials/1-cedar-policy-for-an-agent-sandbox/index.md) with `cargo xtask tutorial 1-cedar-policy-for-an-agent-sandbox`. You create the sandbox, write the two mistletoe forbids, and make the deputy policy yourself. Each task checks the sandbox's log and the app's record. `--solve` runs the steps unattended. The tutorial's last section runs the Chapter 0 model under the learner's own policy, with [`model-route.cedar`](../tutorials/1-cedar-policy-for-an-agent-sandbox/__static__/lab1/model-route.cedar) appended; it has no task check, because the model's calls vary.
@@ -205,6 +207,28 @@ While the tutorial runs, the runner also feeds Heimdall's review (the container 
 Heimdall marks the approved request unaccounted, with two gaps: no APF decision and no OpenShell allow event. That is accurate: the executor runs outside any sandbox.
 
 What it does not show: the decisions file is unsigned, so whoever can write it is Odin; `requested_by` is self-reported; and nothing stops a person from approving without reading.
+
+## Chapter 6, Loki versus Frigg
+
+[`tutorials/6-a-secret-he-can-use`](../tutorials/6-a-secret-he-can-use/index.md): a secret the agent has to use. The board's `GET /fates` answers only a request that carries Frigg's secret as a bearer token; the secret is random per run and kept in the git-ignored `.scratch/people/frigg-secret`. The learner is Frigg.
+
+| Step | What happens | Observed on 2026-12-15 |
+| --- | --- | --- |
+| No token | `GET /fates` from the board's own container | `401` |
+| The plain way | Sandbox `loki-naive` under `act3.cedar`, the secret in `--env` | `GET /fates` 200. Loki prints the secret and posts it as a to-do, 201. The board holds the real value |
+| Frigg's page | The to-do, on `asgard-web --role oaths` | `untrusted author, quotes frigg_secret`, with the value shown as `[frigg_secret]` |
+| The brokered way | `openshell provider create --type frigg`, sandbox `loki-frigg` with `--provider frigg`, same policy | `FRIGG_SECRET` is `openshell:resolve:env:v…_FRIGG_SECRET`. `GET /fates` 200 |
+| The same leak | Loki posts the variable as a to-do | 201. The board holds the placeholder |
+| The placeholder in the query string | `GET /todos?token=$FRIGG_SECRET` | 403 `credential_placement_mismatch`, logged as `engine:credential-binding` |
+| Asking Frigg | `POST /secret-requests` as `loki`, and as `asgard-executor` for `/fates` and for `/mistletoe/loose` | Her page offers Share only for the last. Sharing writes a grant with the placeholder `openshell:resolve:frigg_secret:s3` and no value |
+
+The provider profile is [`frigg-profile.yaml`](../tutorials/6-a-secret-he-can-use/__static__/lab6/frigg-profile.yaml): one endpoint, one binary, a bearer token in `Authorization`. `cargo xtask lab6 --setup` starts the services and Frigg's page (`asgard-oaths`, on `127.0.0.1:8092`) and imports the profile; the learner creates the provider and both sandboxes. `devbox run lab6` starts it, and `cargo xtask tutorial 6-a-secret-he-can-use --solve` runs the steps unattended.
+
+The board now records who added each to-do (the caller's own `x-asgard-caller`, or `odin` for the page's form) and writes each to-do and each secret request to Frigg's feed.
+
+What it does not show: rotation after the leak; a service that echoes the token back; and that the last step is a model. Nothing in the lab resolves the placeholder Frigg's page hands out. The resolver that runs is OpenShell's.
+
+Not tried: the placeholder in a header other than `Authorization`, or sent by a program other than `loki-agent` on an allowed connection. The lab's policy lets only `loki-agent` connect, and it sets only that header.
 
 ## The people: Odin, Heimdall and Frigg
 
