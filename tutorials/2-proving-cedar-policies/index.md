@@ -154,6 +154,7 @@ The answer is either a proof or a **counterexample**: one concrete request that 
 
 Nothing runs in a sandbox here, and no agent makes a call.
 You are checking the rules themselves.
+In the vocabulary of Chapter 1, this is work for the policy administration point: before you hand a policy to the decision point, find out what it will answer, for every request there could be.
 Words you don't know are in the [glossary](../../docs/glossary.md).
 
 You will:

@@ -168,13 +168,17 @@ It does not show signed decisions or verified identities. The end of "What you l
                     POST /mistletoe/loose ──▶ the ledger (what was done)
 ```
 
-| Piece | What it is | Who writes it |
-| --- | --- | --- |
-| Proposal | A request for an action: what, at which target, and who is asking | The agent |
-| Inbox | The list of proposals waiting for a person | The app, when a proposal arrives |
-| Decision | Approve or reject, tied to one exact request | The person |
-| Executor | The only program that performs the action | Nobody. It reads the inbox and the decisions |
-| Ledger | The executor's own list of what it did and what it refused | The executor |
+| Piece | What it is | Who writes it | Its role |
+| --- | --- | --- | --- |
+| Proposal | A request for an action: what, at which target, and who is asking | The agent | The subject's request |
+| Inbox | The list of proposals waiting for a person | The app, when a proposal arrives | |
+| Decision | Approve or reject, tied to one exact request | The person | A fact for the decision: the policy information point is Odin's decisions file |
+| Executor | The only program that performs the action | Nobody. It reads the inbox and the decisions | The policy enforcement point for this action, with its own decision point inside: one check, called `authorizes` |
+| Ledger | The executor's own list of what it did and what it refused | The executor | The enforcement point's record |
+
+Odin does not enforce anything, and he does not write policy.
+He supplies one fact: "I approved exactly this."
+The rule that says an approval is needed was written once, into the executor, by whoever holds the administration point.
 
 Loki's sandbox policy is the finished one from Chapter 1.
 He can reach the board, and both doors to the mistletoe are forbidden.
@@ -542,6 +546,7 @@ Step 3 of the changed one names `baldr`: Loki proposed `practice`, you approved 
 The approved one ran, and Heimdall calls it unaccounted.
 He is right, and it is the most useful line on the page.
 Someone asked, someone else approved, and the executor acted on a matching digest. But the executor itself runs outside any sandbox, so no wall saw the request that loosed the mistletoe.
+The executor is an enforcement point that stands behind no enforcement point of its own.
 In this lab you trust the executor the way you trust the supervisor in Chapter 1.
 A deployment would run it inside a sandbox of its own, under a policy that permits exactly that one request, and then Heimdall would have the record he is asking for.
 
@@ -606,20 +611,12 @@ What this chapter does not show:
 - **"Who is asking" is whatever the proposal says.** The app can't verify `requested_by`.
 - **Odin can be wrong.** The inbox shows what is asked, not whether it is wise. A person who is asked a hundred times a day stops reading, and Loki is patient. Keep the things that need a yes few, and make each request say plainly what it will do.
 
-## Where this leaves Loki
+## What is left
 
-He tried the wall, and it judged every request.
-He tried the requests nobody had thought of, and a solver had thought of them.
-He tried to rewrite the oaths, and he had no seal.
-He tried to rewrite the past, and learned that someone has to keep it.
-He asked Odin, and got exactly what Odin gave him, once.
-
-Each of those held as far as its keeper was out of his reach: the supervisor he can't talk to, the key he doesn't hold, the history he can't write, the executor that isn't him.
-That is the whole lesson, and it is the one Chapter 0 began with.
-An agent's limits have to live outside it.
-
-Since the wall went up, the only throws were the ones you allowed.
-The mistletoe is still growing west of Valhalla.
+Every chapter so far has guarded what Loki may do.
+One thing is left, and it is what he may know.
+In the Edda he did not find the gap in the oaths by breaking anything. He asked Frigg, and she told him.
+The last chapter, [Loki versus Frigg](../6-a-secret-he-can-use/index.md), is about a secret he has to use and must never hold.
 
 ## Clean up
 
@@ -635,6 +632,7 @@ The command is named for lab 1, and it removes every chapter's containers and sa
 
 ## Next steps
 
+- To hand an agent a secret it can use and can't read, continue with [Loki versus Frigg](../6-a-secret-he-can-use/index.md).
 - To see the same flow as one unattended run with written predictions, run `cargo xtask act7` in the repository folder.
 - To watch Heimdall's review or Frigg's oaths on a live screen, refer to [the people](../../docs/reference.md#the-people-odin-heimdall-and-frigg) in the reference.
 - To see how each character maps onto a security pattern, refer to [the cast in security terms](../../docs/cast.md).

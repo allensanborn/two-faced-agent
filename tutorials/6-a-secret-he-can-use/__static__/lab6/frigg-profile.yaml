@@ -1,0 +1,20 @@
+# An OpenShell provider profile for Frigg's hall: where her token may go, which
+# program may send it, and how it is placed on a request.
+id: frigg
+display_name: Frigg's hall
+description: The board's /fates route, which needs Frigg's secret as a bearer token.
+endpoints:
+  - host: 172.30.0.10
+    port: 8080
+    protocol: rest
+    access: read-only
+    enforcement: enforce
+binaries:
+  - /usr/local/bin/loki-agent
+credentials:
+  - name: token
+    env_vars:
+      - FRIGG_SECRET
+    required: true
+    auth_style: bearer
+    header_name: Authorization

@@ -281,7 +281,19 @@ You will read it again after every attempt.
 
 OpenShell's supervisor sits between the sandbox and the network.
 For each action a process in the sandbox takes, it asks Cedar, and Cedar answers allow or deny.
-Security documents call these the policy enforcement point and the policy decision point: OpenShell enforces, Cedar decides.
+Policy writing has standard names for these parts, and the chapters use them from here on:
+
+| Role | What it does | Who holds it here |
+| --- | --- | --- |
+| Subject | Makes the requests that are judged | Loki, and any other program in the sandbox |
+| Policy enforcement point | Sits on the request's path and carries the decision out | OpenShell's supervisor |
+| Policy decision point | Answers allow or deny for one request | Cedar |
+| Policy information point | Supplies the facts a decision needs | No separate party yet. The facts are the request's own (the program, the method, the path, the MCP tool), and the supervisor reads them off each request |
+| Policy administration point | Writes the rules and hands them out | You, with one command, through the OpenShell gateway |
+
+The subject holds none of them, which is what Chapter 0 lacked.
+The ideal is a different party for each role. Here two share one: the supervisor runs the Cedar engine itself, so decision and enforcement sit in the same process.
+Notice the last row, though: anyone who can run that one command is the administration point. Chapter 3 is about that.
 
 A call from Loki to the board passes two checks, in this order:
 
@@ -814,6 +826,7 @@ Who does the app record as having loosed the mistletoe? Enter the name in its `b
 Not `loki-agent`. The app saw only the deputy, so nothing at the app's door could tell that the request was Loki's.
 ::
 
+The MCP server stands outside every enforcement point, so nothing judged its request.
 A forbid on the API can't see that the MCP server acts for Loki.
 The forbid has to sit where Loki's request is still Loki's: on the MCP call, inside the sandbox.
 
@@ -946,6 +959,7 @@ Three things to take from that:
 - Check two records, not one: the wall's log says what was decided, and the app's record says what happened.
 - A policy covers only the requests that pass through the wall. A service outside it acts in its own name.
 - The wall judges requests, so it holds whether a script or a model chose them.
+- The enforcement point and the decision point are outside the subject. That is the whole difference from Chapter 0.
 
 Loki was stopped at every door he tried.
 That is not the same as every door: the forbids match exact, case-sensitive paths and tool names.

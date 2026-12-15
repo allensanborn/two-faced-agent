@@ -137,6 +137,8 @@ Those conditions are about what happened earlier.
 A policy engine such as [Cedar](https://www.cedarpolicy.com/) judges one request at a time.
 It knows nothing about earlier requests.
 A rule that depends on the past therefore needs an **event history**: a list of what happened and when, kept by something outside the engine.
+In the standard vocabulary the history is a policy information point: it supplies a fact the decision point needs and the policy doesn't hold.
+The decision point believes it completely, so this chapter is about who can write to it.
 In Asgard the Norns keep it, at the well of Urðr, and what is written there is believed.
 [Dogwood](https://github.com/dogwood-policy/dogwood) adds temporal conditions such as `formerly within 5m` to Cedar and evaluates them against such a history.
 
@@ -493,7 +495,7 @@ Each key closes one door and opens another:
 In every mode, the time a request claims does not move a window.
 Whatever records the events and stamps their time is the root of trust, in the same way as a signing key for signed policy.
 
-- A rule about the past is only as true as the history it reads.
+- A rule about the past is only as true as the history it reads. Whoever can write to the information point decides the answer.
 - Choosing the key is a security decision, and each choice has its own way to fail.
 - A rule should name what was approved, not only that something was.
 - This chapter replayed traces by hand. Nothing here ran in a sandbox, because OpenShell doesn't enforce Dogwood yet.

@@ -492,6 +492,13 @@ In Asgard the one who knows what happened is Heimdall the watchman, and he reads
 | An oath in the instructions | Loosed anyway, or not, depending on the phrasing and the model | A rule inside the agent is kept by the agent |
 | The model's own report | Said "complete" when the record said otherwise | Check a record the agent can't write |
 
+Policy writing has names for the parts of any system of rules.
+The **subject** is the one whose requests are judged.
+Someone writes the rules (administration), something answers "is this allowed?" (decision), and something on the request's path carries the answer out (enforcement).
+In this chapter the subject held every part.
+The rule was written into the agent's own prompt, the model decided whether to follow it, and the agent carried out whatever the model decided.
+Every later chapter takes one of those parts out of the agent's hands.
+
 So the limit can't live in the model, and it can't be confirmed by asking the model.
 It has to sit outside the agent, on the requests the agent sends, and it has to leave a record of its own.
 

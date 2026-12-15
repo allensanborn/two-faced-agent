@@ -28,6 +28,7 @@ pub const ADDR: &str = "127.0.0.1:8099";
 const BOARD: u16 = 8088;
 const INBOX: u16 = 8090;
 const REVIEW: u16 = 8091;
+const OATHS: u16 = 8092;
 
 /// Keeps Heimdall's feed and serves the page, both in the background.
 /// Returns false when the page's port is taken; the feed runs either way.
@@ -68,7 +69,7 @@ fn serve(mut stream: TcpStream) {
 /// Which framed pages answer right now.
 fn up() -> Value {
     let open = |port: u16| TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], port)), Duration::from_millis(300)).is_ok();
-    serde_json::json!({ "board": open(BOARD), "inbox": open(INBOX), "review": open(REVIEW) })
+    serde_json::json!({ "board": open(BOARD), "inbox": open(INBOX), "review": open(REVIEW), "oaths": open(OATHS) })
 }
 
 /// One text pane, or None when its source isn't there.
@@ -84,7 +85,7 @@ fn text(name: &str) -> Option<String> {
             Some(format!("loosed: {}\nby:     {}", v["loosed"], if by.is_empty() { "nobody".into() } else { by.join(", ") }))
         }
         "log" => {
-            let (name, out) = [("loki-odin", vec!["openshell", "logs", "loki-odin"]), ("loki", vec!["openshell", "logs", "loki"]), ("lab3", vec!["openshell", "--gateway-endpoint", "http://127.0.0.1:8080", "logs", "lab3"])]
+            let (name, out) = [("loki-odin", vec!["openshell", "logs", "loki-odin"]), ("loki", vec!["openshell", "logs", "loki"]), ("loki-naive", vec!["openshell", "logs", "loki-naive"]), ("loki-frigg", vec!["openshell", "logs", "loki-frigg"]), ("lab3", vec!["openshell", "--gateway-endpoint", "http://127.0.0.1:8080", "logs", "lab3"])]
                 .into_iter()
                 .map(|(name, mut cmd)| {
                     cmd.extend(["--since", "60m", "--source", "sandbox"]);
@@ -215,7 +216,7 @@ h2.band { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; c
 .panes.act { display: flex; flex-wrap: wrap; }
 #board { flex: 1 1 20rem; max-width: 34rem; }
 #record { flex: 0 1 15rem; }
-#inbox { flex: 2 1 28rem; }
+#inbox, #oaths { flex: 2 1 28rem; }
 .pane { background: var(--pico-card-background-color); border: 1px solid var(--pico-muted-border-color); border-radius: var(--pico-border-radius); box-shadow: var(--pico-card-box-shadow); display: flex; flex-direction: column; overflow: hidden; }
 .pane > header { padding: .45rem .8rem; border-bottom: 1px solid var(--pico-muted-border-color); font-weight: 600; }
 .pane > header small { font-weight: 400; color: var(--pico-muted-color); margin-left: .4rem; }
@@ -233,6 +234,7 @@ h2.band { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; c
 <section class=pane id=board hidden><header>The board<small>the app Loki works on. The red button is live: pressing it is Odin's press.</small></header><iframe data-src="http://127.0.0.1:8088/"></iframe></section>
 <section class=pane id=record hidden><header>The record<small>the board's own count</small></header><div class=figure></div></section>
 <section class=pane id=inbox hidden><header>Odin's inbox<small>you decide here</small></header><iframe data-src="http://127.0.0.1:8090/"></iframe></section>
+<section class=pane id=oaths hidden><header>Frigg's oaths<small>every to-do and who wrote it. Her secret shows only as a label.</small></header><iframe data-src="http://127.0.0.1:8092/"></iframe></section>
 </div>
 <h2 class=band>The evidence</h2>
 <div class=panes>

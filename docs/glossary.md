@@ -14,6 +14,33 @@ Every term the chapters use, in the order you meet it. Each entry says what the 
 | One-page view | `http://127.0.0.1:8099`, served by the first terminal while a chapter that runs services is open. It shows the board, Odin's inbox, Heimdall's review, the record, the logs and the people's files, live. |
 | iximiuz Labs | A hosted playground these tutorials are also written for. Ignore the notes about it when you run locally. |
 
+## The four policy roles
+
+Every chapter is about who holds these. They are the standard names from access-control writing, and [Agent Policy Fabric's architecture page](https://docs.nvidia.com/agent-policy-fabric/about/architecture) uses them the same way.
+
+The **subject** is the one whose requests are judged. In these labs it is the agent. Around the subject are four roles:
+
+| Role | Short name | What it does |
+| --- | --- | --- |
+| Policy administration point | PAP | Writes the rules and hands them out. |
+| Policy decision point | PDP | Answers "is this allowed?" for one request, from the rules and the facts. |
+| Policy information point | PIP | Supplies a fact a decision needs and the rules don't hold, such as "did Odin approve this?". |
+| Policy enforcement point | PEP | Sits on the request's path and carries the decision out: lets it through, stops it, or changes it. |
+
+The rule that runs through the labs: the subject should hold none of the four, and each role should be held by a different party, so that nothing can both write policy and enforce it.
+
+The labs don't always reach that, and the table below says where. In Chapters 1 and 6 the supervisor runs the decision engine itself. In Chapter 5 the executor decides and enforces. A blank cell means the chapter has no separate party in that role.
+
+| Chapter | Administration | Decision | Information | Enforcement |
+| --- | --- | --- | --- | --- |
+| 0 | Whoever writes the prompt | The model | | The agent itself. The subject holds every role |
+| 1 | The OpenShell gateway, directed by you with `openshell policy set` | Cedar, run by the supervisor | No separate party: the supervisor reads the facts off the request | OpenShell's supervisor |
+| 2 | You, checking a policy before you publish it | Cedar, examined for every possible request | | |
+| 3 | APF's policy service, under a signing key | APF's policy gateway | APF's information providers (not used in the lab) | The OpenShell runtime: its gateway admits each sandbox, and the supervisor handles each request. The OpenShell gateway no longer accepts policy from its operator |
+| 4 | The policy author | Dogwood, then Cedar | The event history | Not in the lab |
+| 5 | Whoever wrote the executor's check | The executor's `authorizes` check, inside the executor | Odin's decisions file | The executor |
+| 6 | The OpenShell gateway, directed by you as Frigg. It stores the secret | Cedar and the credential-binding check, run by the supervisor | No separate party: the supervisor reads the facts off the request | OpenShell's supervisor, the only place the secret is put on a request |
+
 ## Chapter 0: the agent
 
 | Term | What it is |
@@ -48,7 +75,7 @@ Every term the chapters use, in the order you meet it. Each entry says what the 
 | Connect check, request check | The two checks a call passes. The connect check sees which program opens a connection and to where. The request check sees each HTTP request on an allowed connection. |
 | Sandbox log | The supervisor's record of every decision, read with `openshell logs`. The format is OCSF, a common schema for security events. |
 | `policy:-` | In a log line, "no policy matched". The default decided. |
-| PEP, PDP | Policy enforcement point and policy decision point. OpenShell enforces and Cedar decides. |
+| PEP, PDP | Policy enforcement point and policy decision point. OpenShell's supervisor enforces and Cedar decides. See the four policy roles at the top of this page. |
 | Confused deputy | A helper with its own access that acts for whoever asks. Here the MCP server, which runs outside the sandbox. |
 
 ## Chapter 2: the solver
@@ -70,8 +97,8 @@ Every term the chapters use, in the order you meet it. Each entry says what the 
 | Term | What it is |
 | --- | --- |
 | Agent Policy Fabric (APF) | Software that sits in front of OpenShell and decides which policy a sandbox gets, from a signed bundle. |
-| Policy service | The APF service that holds the signed bundle, checks it, and keeps the audit log of what it accepted and refused. |
-| Policy gateway | The APF service OpenShell talks to. It hands each new sandbox its policy and judges the content of requests. |
+| Policy service | The APF service that holds the signed bundle, checks it, and keeps the audit log of what it accepted and refused. It is the administration point. |
+| Policy gateway | The APF service OpenShell talks to. It hands each new sandbox its policy and judges the content of requests. It is the decision point. |
 | Annotation | A named label on a sandbox. APF's annotations say which bundle, revision and signer the sandbox's policy came from. |
 | Content rule | A rule about what a request carries, not where it goes. Here: take a secret out of a message, or refuse a tool call that carries one. |
 | Finding | APF's note in the audit log that it detected something, such as a secret, without repeating it. |
@@ -115,3 +142,16 @@ Every term the chapters use, in the order you meet it. Each entry says what the 
 | Approval timeout | A request nobody answers is rejected. Silence is a no. |
 | Heimdall's review | A read-only page that groups every record about one request and says whether the action is accounted for, blocked, or missing part of its account. |
 | Policy advisor | OpenShell's way for a denied agent to propose a change to the policy itself, for a person to approve or reject. |
+
+## Chapter 6: the secret
+
+| Term | What it is |
+| --- | --- |
+| Credential | A secret that proves who is calling: a token, a key, a password. |
+| Bearer token | A credential sent in a request's `Authorization` header. Whoever holds it can use it. |
+| Credential provider | OpenShell's holder of a secret for a sandbox. The sandbox gets a placeholder, never the value. Not the same thing as APF's information provider. |
+| Provider profile | The rule for one kind of secret: which endpoint it may go to, which program may send it, and where in the request it sits. |
+| Placeholder | A name that stands for a secret, such as `openshell:resolve:env:…`. Useless outside the sandbox it was given to. |
+| Credential brokering | Storing a secret with the administration point and putting it on a request only at the enforcement point, as the request leaves, so the subject can use it and can't read it. |
+| Resolve | To swap a placeholder for the value it stands for. |
+| Binding | The limits on a brokered secret: one endpoint, one program, one place in the request. |

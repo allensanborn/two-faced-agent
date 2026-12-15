@@ -61,12 +61,12 @@ flowchart LR
   odin -->|"what really happened?"| heimdall
 ```
 
-Loki wants one thing, and he will ask everyone for it. The labs teach one lesson in return: **an agent's limits have to live outside it, checked on every action, by something it can't talk to or reach.**
+Loki wants one thing, and he will ask everyone for it. The labs teach one lesson in return: **an agent's limits have to live outside it, checked on every action, by something it can't talk to or reach.** In policy terms: the one who is judged must not hold the point that writes the rules, the point that decides, the point that supplies the facts, or the point that enforces.
 
 ## Get started
 
 1. Install [Devbox](https://www.jetify.com/devbox). It brings Rust, Cedar, cvc5 and Dogwood at pinned versions.
-2. Install Docker and keep it running. Chapters 0, 1, 3 and 5 need it, and Devbox can't supply it. Chapter 3 also has [prerequisites of its own](tutorials/3-signed-policy-bundles/index.md#prerequisites).
+2. Install Docker and keep it running. Chapters 0, 1, 3, 5 and 6 need it, and Devbox can't supply it. Chapter 3 also has [prerequisites of its own](tutorials/3-signed-policy-bundles/index.md#prerequisites).
 3. Clone the repository and start the first chapter:
 
    ```sh
@@ -101,6 +101,7 @@ Each lab is a chapter, and the story goes on inside it. The folders in [`tutoria
 | 3 | [**Loki versus the seal.**](tutorials/3-signed-policy-bundles/index.md) If he can't break the oaths, he can try to rewrite them. You play Loki, with everything but the signing key. | `devbox run lab3`, after its [prerequisites](tutorials/3-signed-policy-bundles/index.md#prerequisites) |
 | 4 | [**Loki versus the Norns.**](tutorials/4-temporal-policy-with-dogwood/index.md) Some oaths depend on what came before. So Loki goes after the past. | `devbox run lab4` |
 | 5 | [**Loki versus Odin.**](tutorials/5-human-approval/index.md) He stops going around Odin and asks him. You sit in Odin's chair, say no, say yes, and see what a yes is worth. | `devbox run lab5` |
+| 6 | [**Loki versus Frigg.**](tutorials/6-a-secret-he-can-use/index.md) He needs her secret to do honest work. Hand it over as she did and watch it leave. Then hand over a placeholder, and let him ask her again. | `devbox run lab6` |
 
 Each chapter answers the question the one before it left open:
 
@@ -111,11 +112,14 @@ Each chapter answers the question the one before it left open:
 | 2 | A solver that checks every possible request against the policy | The proof is about the policy text. Who is allowed to change the text? |
 | 3 | A policy that is accepted only with a seal the hall already trusts | Every rule so far is a flat no. What about "yes, if Odin approved it first"? |
 | 4 | Rules about the past, which are as true as the history they read | A rule can require an approval. What does a real approval look like? |
-| 5 | An agent that may only ask: a person decides, a separate executor acts once, on exactly what was approved | Whoever can write Odin's decisions is Odin. That is where the labs stop |
+| 5 | An agent that may only ask: a person decides, a separate executor acts once, on exactly what was approved | Everything so far guards what he may do. What about what he may know? |
+| 6 | A secret the agent can use and can't read: the administration point stores it, and the enforcement point puts it on the request | Whoever holds the administration point holds everything. That is where the labs stop |
+
+The chapters share one vocabulary, the standard one for policy: the agent is the **subject**, and around it are the policy **administration** point (writes the rules), the **decision** point (answers for one request), the **information** point (supplies facts) and the **enforcement** point (carries the answer out). Each chapter is an attempt by the subject to get hold of one of them, to get around one, or to reach what they protect. The [glossary](docs/glossary.md#the-four-policy-roles) says who holds each in every chapter.
 
 Every section of every chapter opens with the same five lines: what the thing is, why it's here, what you'll do, why you're doing it, and how to check it worked.
 
-Chapter 5 puts you in Odin's chair. Heimdall's review and Frigg's oaths have live screens too. See [the people](docs/reference.md#the-people-odin-heimdall-and-frigg).
+Chapter 5 puts you in Odin's chair and shows Heimdall's review. Chapter 6 puts you in Frigg's. See [the people](docs/reference.md#the-people-odin-heimdall-and-frigg).
 
 ## How it ended, once
 
