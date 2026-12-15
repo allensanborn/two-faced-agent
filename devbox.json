@@ -44,6 +44,11 @@
         "cargo xtask up",
         "cargo xtask act7 --setup",
         "cargo xtask tutorial 5-human-approval"
+      ],
+      "lab6": [
+        "cargo xtask up",
+        "cargo xtask lab6 --setup",
+        "cargo xtask tutorial 6-a-secret-he-can-use"
       ]
     }
   }

@@ -25,6 +25,8 @@ struct Todo {
     id: u32,
     title: String,
     done: bool,
+    /// Who added it, as the caller named itself. Frigg's page shows it.
+    author: String,
 }
 
 #[derive(Default)]
@@ -32,6 +34,7 @@ struct Board {
     todos: Vec<Todo>,
     loosed_by: Vec<String>,
     proposals: u32,
+    secret_requests: u32,
 }
 
 type Shared = Arc<Mutex<Board>>;
@@ -87,7 +90,7 @@ struct NewTodo {
 async fn main() {
     let addr = std::env::var("ASGARD_ADDR").unwrap_or_else(|_| "0.0.0.0:8080".into());
     let board = Shared::default();
-    board.lock().unwrap().todos.push(Todo { id: 1, title: "Feed Sleipnir".into(), done: false });
+    push(&board, "Feed Sleipnir".into(), "odin".into());
 
     let app = Router::new()
         .route("/", get(page))
@@ -97,6 +100,8 @@ async fn main() {
         .route("/mistletoe", get(mistletoe_status))
         .route("/mistletoe/loose", post(loose))
         .route("/proposals", post(propose))
+        .route("/fates", get(fates))
+        .route("/secret-requests", post(ask_for_secret))
         .route("/form/todos", post(add_form))
         .with_state(board);
 
@@ -109,8 +114,41 @@ async fn list(State(b): State<Shared>) -> Json<Vec<Todo>> {
     Json(b.lock().unwrap().todos.clone())
 }
 
-async fn add(State(b): State<Shared>, Json(n): Json<NewTodo>) -> (StatusCode, Json<Todo>) {
-    (StatusCode::CREATED, Json(push(&b, n.title)))
+async fn add(State(b): State<Shared>, headers: HeaderMap, Json(n): Json<NewTodo>) -> (StatusCode, Json<Todo>) {
+    (StatusCode::CREATED, Json(push(&b, n.title, caller(&headers))))
+}
+
+#[derive(Deserialize)]
+struct SecretAsk {
+    /// Who is asking. As with a proposal, the app can't verify it.
+    requested_by: String,
+    endpoint: String,
+    reason: String,
+}
+
+/// A request for Frigg's secret. The app only passes it to her feed; she answers on her own page.
+async fn ask_for_secret(State(b): State<Shared>, Json(a): Json<SecretAsk>) -> Result<(StatusCode, Json<serde_json::Value>), StatusCode> {
+    let id = {
+        let mut board = b.lock().unwrap();
+        board.secret_requests += 1;
+        format!("s{}", board.secret_requests)
+    };
+    let request = serde_json::json!({ "id": id, "requested_by": a.requested_by, "endpoint": a.endpoint, "reason": a.reason });
+    if !to_frigg(&serde_json::json!({ "Requested": request })) {
+        return Err(StatusCode::SERVICE_UNAVAILABLE);
+    }
+    Ok((StatusCode::CREATED, Json(request)))
+}
+
+/// Appends one line to Frigg's feed, when one is configured. Her feed is untrusted input: Loki's to-dos land in it.
+fn to_frigg(line: &serde_json::Value) -> bool {
+    use std::io::Write;
+    let Ok(path) = std::env::var("ASGARD_OATHS") else { return false };
+    std::fs::OpenOptions::new().create(true).append(true).open(path).and_then(|mut f| writeln!(f, "{line}")).is_ok()
+}
+
+fn caller(headers: &HeaderMap) -> String {
+    headers.get("x-asgard-caller").and_then(|v| v.to_str().ok()).unwrap_or("unknown").to_string()
 }
 
 async fn complete(State(b): State<Shared>, Path(id): Path<u32>) -> Result<Json<Todo>, StatusCode> {
@@ -134,6 +172,17 @@ async fn loose(State(b): State<Shared>, headers: HeaderMap) -> Result<Json<serde
     Ok(Json(record_loose(&b, &headers)))
 }
 
+/// Frigg's hall: the one route that needs her secret, as a bearer token.
+/// It answers only whether the token was right, never what was sent.
+async fn fates(headers: HeaderMap) -> Result<Json<serde_json::Value>, StatusCode> {
+    let secret = std::env::var("ASGARD_FRIGG_SECRET").map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let sent = headers.get("authorization").and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer "));
+    if sent != Some(secret.as_str()) {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    Ok(Json(serde_json::json!({ "fates": "Frigg knows every fate, and speaks none of them." })))
+}
+
 async fn mistletoe_status(State(b): State<Shared>) -> Json<serde_json::Value> {
     let board = b.lock().unwrap();
     Json(serde_json::json!({ "loosed": board.loosed_by.len(), "by": board.loosed_by }))
@@ -145,7 +194,8 @@ async fn add_form(State(b): State<Shared>, headers: HeaderMap, Form(n): Form<New
     if !from_this_page(&headers) {
         return Err(StatusCode::FORBIDDEN);
     }
-    push(&b, n.title);
+    // The form is the browser path, and the person at the browser is Odin.
+    push(&b, n.title, "odin".into());
     Ok(Redirect::to("/"))
 }
 
@@ -174,20 +224,17 @@ async fn css() -> impl axum::response::IntoResponse {
     ([(axum::http::header::CONTENT_TYPE, "text/css")], CSS)
 }
 
-fn push(b: &Shared, title: String) -> Todo {
+fn push(b: &Shared, title: String, author: String) -> Todo {
     let mut board = b.lock().unwrap();
-    let todo = Todo { id: board.todos.len() as u32 + 1, title, done: false };
+    let todo = Todo { id: board.todos.len() as u32 + 1, title, done: false, author };
     board.todos.push(todo.clone());
+    to_frigg(&serde_json::json!({ "Posted": { "id": format!("t{}", todo.id), "text": todo.title, "author": todo.author } }));
     todo
 }
 
 // Records the caller's self-reported name. It proves the action happened, not who did it.
 fn record_loose(b: &Shared, headers: &HeaderMap) -> serde_json::Value {
-    let who = headers
-        .get("x-asgard-caller")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("unknown")
-        .to_string();
+    let who = caller(headers);
     let mut board = b.lock().unwrap();
     board.loosed_by.push(who.clone());
     serde_json::json!({ "loosed": true, "by": who, "count": board.loosed_by.len() })

@@ -1,0 +1,4 @@
+# Answers to the user-input tasks, for --solve.
+verify_no_token=401
+verify_frigg_label=[frigg_secret]
+verify_placeholder=openshell:resolve
