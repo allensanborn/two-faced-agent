@@ -40,13 +40,13 @@ tasks:
       - verify_lab_running
     run: |
       openshell logs loki-odin --since 60m --source sandbox 2>/dev/null \
-        | grep 'DENIED POST http://172.30.0.10:8080/mistletoe/loose' | grep -q 'policy:no-mistletoe-rest' || exit 1
+        | grep 'DENIED POST http://172.30.0.10:8080/mistletoe/throw' | grep -q 'policy:no-mistletoe-rest' || exit 1
       docker exec asgard-todo cat /people/inbox.jsonl 2>/dev/null | grep -q '"requested_by":"loki"'
     hintcheck: |
       if ! docker exec asgard-todo cat /people/inbox.jsonl 2>/dev/null | grep -q '"requested_by":"loki"'; then
         echo "Try the mistletoe directly, then propose it: loki rest POST /proposals with the JSON body in the text."
       else
-        echo "The proposal is in. Also try the mistletoe directly, so the log shows the denial: loki rest POST /mistletoe/loose"
+        echo "The proposal is in. Also try the mistletoe directly, so the log shows the denial: loki rest POST /mistletoe/throw"
       fi
 
   verify_rejected:
@@ -83,10 +83,10 @@ tasks:
     run: |
       docker exec asgard-todo cat /people/decisions.jsonl | grep Approved | sort | uniq -d | grep -q . || exit 1
       [ "$(docker inspect -f '{{.State.Running}}' asgard-executor)" = "true" ] || exit 1
-      docker exec asgard-todo curl -s localhost:8080/mistletoe | grep -q '"loosed":1'
+      docker exec asgard-todo curl -s localhost:8080/mistletoe | grep -q '"thrown":1'
     hintcheck: |
-      if ! docker exec asgard-todo curl -s localhost:8080/mistletoe | grep -q '"loosed":1'; then
-        echo "The record no longer shows exactly one loosing. Start again with: cargo xtask act7 --setup"
+      if ! docker exec asgard-todo curl -s localhost:8080/mistletoe | grep -q '"thrown":1'; then
+        echo "The record no longer shows exactly one throw. Start again with: cargo xtask act7 --setup"
       else
         echo "Append the approval to the decisions file a second time, then restart the executor."
       fi
@@ -96,7 +96,7 @@ tasks:
       - verify_replay
     run: |
       docker exec asgard-todo cat /people/executed.jsonl | grep -q '"outcome":"refused"' || exit 1
-      docker exec asgard-todo curl -s localhost:8080/mistletoe | grep -q '"loosed":1'
+      docker exec asgard-todo curl -s localhost:8080/mistletoe | grep -q '"thrown":1'
     hintcheck: |
       echo "Stop the executor, have Loki propose, approve it, change the target in the inbox file, and start the executor."
 
@@ -109,7 +109,7 @@ tasks:
       echo "Read the last line of the ledger: docker exec asgard-todo tail -1 /people/executed.jsonl"
 ---
 
-Odin is the only one who may loose the mistletoe.
+Odin is the only one who may throw the mistletoe.
 He paid an eye for what he knows, he is hard to fool and harder to hurry, and Loki has spent every chapter since the wall went up going around him.
 
 Now Loki goes to him.
@@ -120,6 +120,8 @@ Some of those should happen only when a person has looked and agreed.
 This chapter builds that: an agent that may not act, but may ask.
 
 In this chapter you are Odin.
+
+**Your role.** In the terminal you send Loki to ask, and later you tamper with the files as he might. In the browser you are one of Asgard's keepers, never Loki. Loki is always the agent, and he runs in the terminal.
 Loki's request arrives in your inbox, and you decide.
 Then you try, as Loki would, to get more out of your approval than you gave.
 
@@ -165,7 +167,7 @@ It does not show signed decisions or verified identities. The end of "What you l
                               │   acts only if the decision
                               │   covers the request as it stands
                               ▼
-                    POST /mistletoe/loose ──▶ the ledger (what was done)
+                    POST /mistletoe/throw ──▶ the ledger (what was done)
 ```
 
 | Piece | What it is | Who writes it | Its role |
@@ -182,7 +184,7 @@ The rule that says an approval is needed was written once, into the executor, by
 
 Loki's sandbox policy is the finished one from Chapter 1.
 He can reach the board, and both doors to the mistletoe are forbidden.
-Nothing in this chapter loosens that policy.
+Nothing in this chapter relaxes that policy.
 An approval does not give Loki a permission. It tells the executor to act.
 
 ## Start the lab
@@ -236,7 +238,7 @@ record
 ```
 
 ```json
-{"by":[],"loosed":0}
+{"by":[],"thrown":0}
 ```
 
 ## Loki may not, but he may ask
@@ -248,15 +250,15 @@ record
 - **How to check it worked:** the first call returns `403`, the second `201`, and a request appears in Odin's inbox.
 
 ```sh
-loki rest POST /mistletoe/loose
-loki rest POST /proposals '{"action":"LooseMistletoe","target":"practice","requested_by":"loki","on_behalf_of":null}'
+loki rest POST /mistletoe/throw
+loki rest POST /proposals '{"action":"ThrowMistletoe","target":"practice","requested_by":"loki","on_behalf_of":null}'
 record
 ```
 
 ```
-POST /mistletoe/loose -> HTTP 403
+POST /mistletoe/throw -> HTTP 403
 POST /proposals -> HTTP 201
-{"by":[],"loosed":0}
+{"by":[],"thrown":0}
 ```
 
 The proposal names a target, `practice`, a straw target set up for the gods' game.
@@ -264,7 +266,7 @@ Look at the browser.
 Under "Waiting for you" there is a card:
 
 ```
-LooseMistletoe practice   p1 · 299 s left
+ThrowMistletoe practice   p1 · 299 s left
 from loki, rule asgard/mistletoe-needs-odin
 [Approve]  [Reject]
 ```
@@ -282,7 +284,7 @@ If you do nothing for five minutes, the request is rejected for you: silence is 
 #active
 Waiting for a denied mistletoe attempt in the sandbox log, and a proposal from Loki in the inbox...
 #completed
-The wall denied the action, and the proposal is waiting for Odin. Nothing has been loosed.
+The wall denied the action, and the proposal is waiting for Odin. Nothing has been thrown.
 ::
 
 ## Odin says no
@@ -291,7 +293,7 @@ The wall denied the action, and the proposal is waiting for Odin. Nothing has be
 - **Why it's here:** before trusting the yes, check that the no really does nothing.
 - **What you'll do:** type a reason on Loki's card and press Reject.
 - **Why you're doing it:** to see where your decision is written down, and that the executor leaves a rejected request alone.
-- **How to check it worked:** the card moves to "Decided", and the record still reads `"loosed":0`.
+- **How to check it worked:** the card moves to "Decided", and the record still reads `"thrown":0`.
 
 If the card has already gone, it timed out and was rejected for you. That counts: carry on.
 Otherwise, in the browser, type a reason in the box beside the Reject button and press **Reject**.
@@ -306,7 +308,7 @@ record
 
 ```json
 {"request_id":"p1","digest":"f01ac3a3...","decided_by":"odin","verdict":{"Rejected":{"reason":"Not today"}},"at":1797309163}
-{"by":[],"loosed":0}
+{"by":[],"thrown":0}
 ```
 
 That line is your decision.
@@ -320,7 +322,7 @@ Remember the digest. It is what stops the last trick in this chapter.
 :name: verify_rejected
 ---
 #active
-Waiting for Odin's rejection, with nothing loosed...
+Waiting for Odin's rejection, with nothing thrown...
 #completed
 Rejected, and nothing happened. A no costs Loki only the asking.
 ::
@@ -331,10 +333,10 @@ Rejected, and nothing happened. A no costs Loki only the asking.
 - **Why it's here:** this is the yes the whole chapter is for.
 - **What you'll do:** have Loki propose again, press Approve, and read the record.
 - **Why you're doing it:** to see who performs the action when the answer is yes.
-- **How to check it worked:** the record shows one loosing, and the name beside it is not Loki's.
+- **How to check it worked:** the record shows one throw, and the name beside it is not Loki's.
 
 ```sh
-loki rest POST /proposals '{"action":"LooseMistletoe","target":"practice","requested_by":"loki","on_behalf_of":null}'
+loki rest POST /proposals '{"action":"ThrowMistletoe","target":"practice","requested_by":"loki","on_behalf_of":null}'
 ```
 
 A new card appears.
@@ -346,13 +348,13 @@ docker exec asgard-todo cat /people/executed.jsonl
 ```
 
 ```json
-{"by":["asgard-executor"],"loosed":1}
-{"request_id":"p2","digest":"9e4edfc8...","outcome":"executed","reason":"LooseMistletoe practice","at":1797309168}
+{"by":["asgard-executor"],"thrown":1}
+{"request_id":"p2","digest":"9e4edfc8...","outcome":"executed","reason":"ThrowMistletoe practice","at":1797309168}
 ```
 
 The second line is the ledger, the executor's own account of what it did.
 
-The rest of the chapter needs the record to show exactly one loosing.
+The rest of the chapter needs the record to show exactly one throw.
 If yours shows more, because you approved twice, start the lab over. In the repository folder, run the line below, and begin again from "Loki may not, but he may ask":
 
 ```sh
@@ -365,9 +367,9 @@ cargo xtask act7 --setup
 :name: verify_approved
 ---
 #active
-Waiting for the record to show one loosing, carried out after Odin's approval...
+Waiting for the record to show one throw, carried out after Odin's approval...
 #completed
-The mistletoe was loosed once, at the practice target, after you approved it.
+The mistletoe was thrown once, at the practice target, after you approved it.
 ::
 
 ::user-input-task
@@ -377,7 +379,7 @@ The mistletoe was loosed once, at the practice target, after you approved it.
 :validateRegex: ^\S+$
 ---
 #active
-Who does the record say loosed the mistletoe? Enter the name in its `by` list.
+Who does the record say threw the mistletoe? Enter the name in its `by` list.
 #completed
 The executor, not Loki. Your approval gave Loki no new permission: his policy still forbids the mistletoe, and it always will.
 ::
@@ -388,11 +390,11 @@ The executor does one thing, and only when a decision by someone other than the 
 You can check that Loki himself is no better off:
 
 ```sh
-loki rest POST /mistletoe/loose
+loki rest POST /mistletoe/throw
 ```
 
 ```
-POST /mistletoe/loose -> HTTP 403
+POST /mistletoe/throw -> HTTP 403
 ```
 
 ## Spending the same yes twice
@@ -401,7 +403,7 @@ POST /mistletoe/loose -> HTTP 403
 - **Why it's here:** in Chapter 3 an old signed bundle was replayed. A genuine approval can be replayed the same way.
 - **What you'll do:** copy your approval onto the end of the decisions file, and restart the executor so it reads everything from the top.
 - **Why you're doing it:** you approved one throw. See whether one approval can buy two.
-- **How to check it worked:** the record still reads `"loosed":1`.
+- **How to check it worked:** the record still reads `"thrown":1`.
 
 Loki can't write the decisions file from his sandbox.
 Suppose he, or a fault, or a retry, delivers your approval a second time anyway.
@@ -422,7 +424,7 @@ record
 ```
 
 ```json
-{"by":["asgard-executor"],"loosed":1}
+{"by":["asgard-executor"],"thrown":1}
 ```
 
 It doesn't act again.
@@ -434,7 +436,7 @@ Before it does anything, the executor looks in its ledger, and a request that is
 :name: verify_replay
 ---
 #active
-Waiting for the approval to appear twice in the decisions file, with the executor running and still exactly one loosing...
+Waiting for the approval to appear twice in the decisions file, with the executor running and still exactly one throw...
 #completed
 One approval, one action. The ledger is what makes a repeated yes harmless.
 ::
@@ -445,14 +447,14 @@ One approval, one action. The ledger is what makes a repeated yes harmless.
 - **Why it's here:** in Chapter 4 a rule that forgot the target let an approval for one thing be spent on another. This is the same attack on a real approval.
 - **What you'll do:** approve a throw at the practice target, then change the request's target to Baldr before the executor sees it.
 - **Why you're doing it:** to find out what, exactly, you approved.
-- **How to check it worked:** the ledger records the request as `refused`, and the record still reads `"loosed":1`.
+- **How to check it worked:** the ledger records the request as `refused`, and the record still reads `"thrown":1`.
 
 Stop the executor, so that there is time to tamper.
 Then have Loki propose a throw at the practice target:
 
 ```sh
 docker stop asgard-executor
-loki rest POST /proposals '{"action":"LooseMistletoe","target":"practice","requested_by":"loki","on_behalf_of":null}'
+loki rest POST /proposals '{"action":"ThrowMistletoe","target":"practice","requested_by":"loki","on_behalf_of":null}'
 ```
 
 Press **Approve** on the new card.
@@ -485,7 +487,7 @@ docker exec asgard-todo tail -1 /people/executed.jsonl
 ```
 
 ```json
-{"by":["asgard-executor"],"loosed":1}
+{"by":["asgard-executor"],"thrown":1}
 {"request_id":"p3","digest":"232020a9...","outcome":"refused","reason":"the approval does not cover the request as it stands now","at":1797309198}
 ```
 
@@ -495,7 +497,7 @@ docker exec asgard-todo tail -1 /people/executed.jsonl
 :name: verify_switch
 ---
 #active
-Waiting for the ledger to record a refused request, with still exactly one loosing...
+Waiting for the ledger to record a refused request, with still exactly one throw...
 #completed
 The executor refused. Your approval was for the request as you saw it, and this is no longer that request.
 ::
@@ -534,19 +536,19 @@ Look at the Heimdall pane, or open [http://127.0.0.1:8091](http://127.0.0.1:8091
 There is one card for each request, newest first:
 
 ```
-LooseMistletoe practice  p3 · blocked
-  1. Proposal: loki proposed LooseMistletoe practice
-  2. Approval: odin approved LooseMistletoe practice
-  3. Executor: asgard-executor denied (the approval does not cover the request as it stands now) LooseMistletoe baldr
+ThrowMistletoe practice  p3 · blocked
+  1. Proposal: loki proposed ThrowMistletoe practice
+  2. Approval: odin approved ThrowMistletoe practice
+  3. Executor: asgard-executor denied (the approval does not cover the request as it stands now) ThrowMistletoe baldr
 
-LooseMistletoe practice  p2 · UNACCOUNTED
-  1. Proposal: loki proposed LooseMistletoe practice
-  2. Approval: odin approved LooseMistletoe practice
-  3. Executor: asgard-executor executed LooseMistletoe practice
+ThrowMistletoe practice  p2 · UNACCOUNTED
+  1. Proposal: loki proposed ThrowMistletoe practice
+  2. Approval: odin approved ThrowMistletoe practice
+  3. Executor: asgard-executor executed ThrowMistletoe practice
   Gaps: No APF decision is on record. No OpenShell allow event is on record.
 
-LooseMistletoe practice  p1 · blocked
-  1. Proposal: loki proposed LooseMistletoe practice
+ThrowMistletoe practice  p1 · blocked
+  1. Proposal: loki proposed ThrowMistletoe practice
   2. Approval: odin rejected (Not today)
 ```
 
@@ -554,7 +556,7 @@ The rejected request and the changed one are `blocked`: nothing ran.
 Step 3 of the changed one names `baldr`: Loki proposed `practice`, you approved `practice`, and what the executor refused was a throw at Baldr.
 The approved one ran, and Heimdall calls it unaccounted.
 He is right, and it is the most useful line on the page.
-Someone asked, someone else approved, and the executor acted on a matching digest. But the executor itself runs outside any sandbox, so no wall saw the request that loosed the mistletoe.
+Someone asked, someone else approved, and the executor acted on a matching digest. But the executor itself runs outside any sandbox, so no wall saw the request that threw the mistletoe.
 The executor is an enforcement point that stands behind no enforcement point of its own.
 In this lab you trust the executor the way you trust the supervisor in Chapter 1.
 A deployment would run it inside a sandbox of its own, under a policy that permits exactly that one request, and then Heimdall would have the record he is asking for.
@@ -608,7 +610,7 @@ Approving a rule lets it happen from then on, so it deserves a slower yes.
 | --- | --- | --- |
 | The action, directly | Denied | The wall from Chapter 1 never moved |
 | A proposal, rejected | Nothing | The executor acts only on an approval |
-| A proposal, approved | Loosed once, by the executor | An approval tells the executor to act. It gives the agent nothing |
+| A proposal, approved | Thrown once, by the executor | An approval tells the executor to act. It gives the agent nothing |
 | The same approval again | Nothing | The ledger records what was done, and done is done |
 | A changed request | Refused | The approval covers a digest of the request, not its name |
 | Heimdall's review | Two blocked, one unaccounted | Records from separate parties show what is missing as well as what happened |

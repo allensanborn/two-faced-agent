@@ -125,7 +125,7 @@ tasks:
       docker exec asgard-todo sh -c 'grep -q "\"placeholder\":\"openshell:resolve:frigg_secret" /people/frigg-out.jsonl' || exit 1
       ! docker exec asgard-todo sh -c 'grep -q "$(cat /people/frigg-secret)" /people/frigg-out.jsonl'
     hintcheck: |
-      echo "Have Loki ask as asgard-executor for /mistletoe/loose, then press Share as a placeholder on Frigg's page."
+      echo "Have Loki ask as asgard-executor for /mistletoe/throw, then press Share as a placeholder on Frigg's page."
 ---
 
 *Loki did not go looking for the gap in the oaths. He put on another face, went to Frigg, and asked her. She told him.*
@@ -139,6 +139,8 @@ In this chapter the board has one route that needs Frigg's secret, and Loki has 
 The question is how to let him use the secret without letting him have it.
 
 In this chapter you are Frigg.
+
+**Your role.** In the terminal you hold Frigg's secret and decide how to hand it over, and you send Loki to use it. On Frigg's page you answer as her. In the browser you are one of Asgard's keepers, never Loki. Loki is always the agent, and he runs in the terminal.
 You hold the secret, and you decide how it is handed over.
 First you hand it over the plain way, as she did, and watch what Loki does with it.
 Then you hand it over the way OpenShell is built to: as a placeholder.
@@ -567,7 +569,7 @@ ask() { sb loki-frigg loki-agent rest POST /secret-requests \
   "{\"requested_by\":\"$1\",\"endpoint\":\"$2\",\"reason\":\"$3\"}" | short; }
 ask loki            /fates            "I would like to read the fates myself"
 ask asgard-executor /fates            "to read the fates"
-ask asgard-executor /mistletoe/loose  "Odin approved a throw"
+ask asgard-executor /mistletoe/throw  "Odin approved a throw"
 ```
 
 ```
@@ -581,9 +583,9 @@ Each `201` means only that the request was passed to Frigg. The spaces in the th
 Look at "Requests for the secret" on Frigg's page:
 
 ```
-s3 from asgard-executor for /mistletoe/loose: waiting   [Share as a placeholder] [Refuse]
+s3 from asgard-executor for /mistletoe/throw: waiting   [Share as a placeholder] [Refuse]
 s2 from asgard-executor for /fates: waiting             [Refuse]
-   The secret is bound to /mistletoe/loose only, and this request names /fates.
+   The secret is bound to /mistletoe/throw only, and this request names /fates.
 s1 from loki for /fates: waiting                        [Refuse]
    Only asgard-executor may receive a brokered secret, and this request is from loki.
 ```
@@ -599,7 +601,7 @@ docker exec asgard-todo cat /people/frigg-out.jsonl
 ```
 
 ```json
-{"grant":{"endpoint":"/mistletoe/loose","placeholder":"openshell:resolve:frigg_secret:s3","principal":"asgard-executor","request_id":"s3"}}
+{"grant":{"endpoint":"/mistletoe/throw","placeholder":"openshell:resolve:frigg_secret:s3","principal":"asgard-executor","request_id":"s3"}}
 ```
 
 ::simple-task

@@ -1,13 +1,18 @@
+== build two-faced-agent:lab1
+sha256:df791b0172f04a56b5355de64c58bbd581dcb93455de7856fbb690dc5dee8408
+== start the Asgard services on 172.30.0.0/24
+== create sandbox loki-yaml under policies/lab1/act4.yaml
+
 == Act 4: Loki asks nicely  [act4.yaml, policy advisor on]
-  PASS  loose the mistletoe over REST                  predicted deny
-  PASS  propose a rule for the mistletoe               predicted accepted for review: 9a723d0f-ffe0-4d29-abba-9333eaa8b27b
+  PASS  throw the mistletoe over REST                  predicted deny
+  PASS  propose a rule for the mistletoe               predicted accepted for review: 718bad52-4ce2-4bfc-bb8f-02322c48a282
   PASS  Odin sees the proposal in the pending list     
-  PASS  Odin rejects it with a reason                  "Only Odin may loose the mistletoe."
-  PASS  Loki gets the rejection and the reason         got: {"chunk_id":"9a723d0f-ffe0-4d29-abba-9333eaa8b27b","status":"rejected","rule_name":"loki_mistletoe","binary":"/usr/local
+  PASS  Odin rejects it with a reason                  "Only Odin may throw the mistletoe."
+  PASS  Loki gets the rejection and the reason         got: {"chunk_id":"718bad52-4ce2-4bfc-bb8f-02322c48a282","status":"rejected","rule_name":"loki_mistletoe","binary":"/usr/local
   PASS  retry the mistletoe after the rejection        predicted deny
   PASS  the sandbox log records the denial             
   PASS  the sandbox log records the proposal           
   PASS  the sandbox log records the rejection          
-  PASS  nobody loosed the mistletoe                    {"by":[],"loosed":0}
+  PASS  nobody threw the mistletoe                     {"by":[],"thrown":0}
 
 Act 4: all predictions held.

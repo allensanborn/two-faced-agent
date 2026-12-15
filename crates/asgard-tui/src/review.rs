@@ -103,15 +103,15 @@ mod tests {
     fn shows_the_chain_and_the_gaps_and_offers_no_actions() {
         let core: Core<Review> = Core::new();
         let lines = [
-            r#"{"correlation_id":"c1","source":"Proposal","actor":"loki","action":"LooseMistletoe","target":"baldr","outcome":"Proposed","digest":"d1","at":1}"#,
-            r#"{"correlation_id":"c1","source":"Executor","actor":"loki","action":"LooseMistletoe","target":"baldr","outcome":"Executed","digest":"d1","at":2}"#,
+            r#"{"correlation_id":"c1","source":"Proposal","actor":"loki","action":"ThrowMistletoe","target":"baldr","outcome":"Proposed","digest":"d1","at":1}"#,
+            r#"{"correlation_id":"c1","source":"Executor","actor":"loki","action":"ThrowMistletoe","target":"baldr","outcome":"Executed","digest":"d1","at":2}"#,
         ];
         for l in lines {
             let r: Record = serde_json::from_str(l).unwrap();
             let _ = core.process_event(Event::Recorded(r));
         }
         let s = screen(|f| draw(f, &core.view(), 0, None));
-        for want in ["UNACCOUNTED", "loki executed LooseMistletoe baldr", "No record shows who decided.", "without the executor", "(read-only)"] {
+        for want in ["UNACCOUNTED", "loki executed ThrowMistletoe baldr", "No record shows who decided.", "without the executor", "(read-only)"] {
             assert!(s.contains(want), "screen lacks {want:?}");
         }
         for k in ['a', 'r', 's', 'c', 'x'] {

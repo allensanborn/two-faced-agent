@@ -90,7 +90,7 @@ forbid (
     action == Sandbox::Action::"HttpRequest",
     resource == Sandbox::NetworkEndpoint::"172.30.0.11:8081"
 )
-when { context.mcp_tool == "loose_mistletoe" };
+when { context.mcp_tool == "throw_mistletoe" };
 
 // The model route is egress like any other: only the agent binary, only to the
 // lab's forwarder for the host's model server, only its chat endpoint.

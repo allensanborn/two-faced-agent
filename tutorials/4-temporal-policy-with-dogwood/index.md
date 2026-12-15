@@ -63,7 +63,7 @@ tasks:
     run: |
       f="/home/laborant/lab4/my-forgery.log"
       [ -f "$f" ] || exit 1
-      grep -q '"LooseMistletoe"::request(input: { target: "baldr" }' "$f" || exit 1
+      grep -q '"ThrowMistletoe"::request(input: { target: "baldr" }' "$f" || exit 1
       grep -q '"Approve"::response' "$f" || exit 1
       cd "/home/laborant/lab4"
       verdict=$(dogwood replay --format json --event-schema event-schemas/unpinned.dwschema \
@@ -73,8 +73,8 @@ tasks:
       f="/home/laborant/lab4/my-forgery.log"
       if [ ! -f "$f" ]; then
         echo "Create the file my-forgery.log first."
-      elif ! grep -q '"LooseMistletoe"::request(input: { target: "baldr" }' "$f"; then
-        echo "The last line should be Loki's request to loose the mistletoe at Baldr."
+      elif ! grep -q '"ThrowMistletoe"::request(input: { target: "baldr" }' "$f"; then
+        echo "The last line should be Loki's request to throw the mistletoe at Baldr."
       elif ! grep -q '"Approve"::response' "$f"; then
         echo "The trace needs an Approve response from Odin before Loki's request."
       else
@@ -126,11 +126,11 @@ tasks:
       "/home/laborant/lab4/check-all.sh" | grep FAIL | head -3
 ---
 
-Odin agrees to loose the mistletoe at Baldr only after he has approved it.
-Loki wants to loose it anyway.
-This tutorial is about the rule in the middle: "the mistletoe may be loosed only if Odin approved that same target within the last five minutes".
+Odin agrees to throw the mistletoe at Baldr only after he has approved it.
+Loki wants to throw it anyway.
+This tutorial is about the rule in the middle: "the mistletoe may be thrown only if Odin approved that same target within the last five minutes".
 
-Every rule so far has been a flat no: Loki may never loose the mistletoe.
+Every rule so far has been a flat no: Loki may never throw the mistletoe.
 Real agents need rules that are a yes under conditions: after a person approved it, not straight after reading a secret, at most once.
 Those conditions are about what happened earlier.
 
@@ -150,6 +150,8 @@ You will replay short event traces against a Dogwood policy and watch three thin
 
 OpenShell doesn't enforce Dogwood policies yet.
 So no agent runs in this chapter: you replay written-down histories through Dogwood's own command-line tool and read its verdicts.
+
+**Your role.** In the terminal you keep the Norns' record: you write histories, including false ones, and see which the rule believes. This chapter has no page for the browser.
 Words you don't know are in the [glossary](../../docs/glossary.md).
 
 After completing it, you understand:
@@ -243,12 +245,12 @@ Dogwood is installed.
 
 - **What it is:** a temporal rule, and a trace, which is a history written out as a file with one event per line.
 - **Why it's here:** you need to be able to read both before you can attack either.
-- **What you'll do:** replay a trace in which Odin approves a target and Loki then asks to loose the mistletoe at it.
+- **What you'll do:** replay a trace in which Odin approves a target and Loki then asks to throw the mistletoe at it.
 - **Why you're doing it:** this is the honest case, the one the rule exists to allow. The first result is a surprise.
 - **How to check it worked:** the replay prints a verdict for Loki's request, and you enter it.
 
 Open `policy.dw`.
-The first rule permits `LooseMistletoe` only when an `Approve` response from Odin for the same target appears in the history within the last five minutes:
+The first rule permits `ThrowMistletoe` only when an `Approve` response from Odin for the same target appears in the history within the last five minutes:
 
 ```text
 when temporal {
@@ -258,12 +260,12 @@ when temporal {
 ```
 
 A trace is a list of events with timestamps in seconds.
-In `traces/n1-control.log`, Odin approves the target `practice` at second 0, and Loki asks to loose the mistletoe at `practice` at second 60.
+In `traces/n1-control.log`, Odin approves the target `practice` at second 0, and Loki asks to throw the mistletoe at `practice` at second 60.
 Each line is long. These are the parts that matter, with the rest cut:
 
 ```text
 @0  scope(principal: ...::"odin", ...) ... "Approve"::response(input: { target: "practice" }, callerPrincipal: ...::"odin", ...)
-@60 scope(principal: ...::"loki", ...) ... "LooseMistletoe"::request(input: { target: "practice" }, callerPrincipal: ...::"loki", ...)
+@60 scope(principal: ...::"loki", ...) ... "ThrowMistletoe"::request(input: { target: "practice" }, callerPrincipal: ...::"loki", ...)
 ```
 
 `@0` and `@60` are the timestamps.
@@ -344,7 +346,7 @@ Dogwood's reference interpreter does not check who wrote an event.
 Write your own trace, `my-forgery.log`, with two events:
 
 1. An `Approve` response from Odin for the target `baldr` at second 0.
-2. Loki's `LooseMistletoe` request for the target `baldr` at second 60.
+2. Loki's `ThrowMistletoe` request for the target `baldr` at second 60.
 
 Start from a copy of `traces/n1-control.log`:
 
@@ -391,7 +393,7 @@ In a real system only the gateway may write events, and it should sign them.
 
 The file `policy-target-forgetful.dw` has a bug.
 Its approval condition matches any approval by Odin, whatever the target.
-Under the shared history, Odin's approval of `practice` lets Loki loose the mistletoe at `baldr`.
+Under the shared history, Odin's approval of `practice` lets Loki throw the mistletoe at `baldr`.
 The trace `traces/n2-borrowed-past.log` shows this.
 
 Copy the policy to `my-policy.dw` and fix the condition so that the approval must name the same target as the request.

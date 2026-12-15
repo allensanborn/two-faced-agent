@@ -302,12 +302,12 @@ mod tests {
     #[tokio::test]
     async fn odin_approves_through_the_page_and_the_decision_is_written() {
         let (feed, out) = (scratch("inbox.jsonl"), scratch("decisions.jsonl"));
-        std::fs::write(&feed, r#"{"id":"r1","action":"LooseMistletoe","target":"baldr","requested_by":"loki","on_behalf_of":null,"rule":"asgard/mistletoe-needs-odin","requested_at":100,"expires_at":4000000000}"#.to_string() + "\n").unwrap();
+        std::fs::write(&feed, r#"{"id":"r1","action":"ThrowMistletoe","target":"baldr","requested_by":"loki","on_behalf_of":null,"rule":"asgard/mistletoe-needs-odin","requested_at":100,"expires_at":4000000000}"#.to_string() + "\n").unwrap();
         let app = build("inbox", feed, out.clone(), None, None).unwrap();
         app.odin(asgard_core::Event::Tick { now: 200 });
         app.poll();
         let html = text(&app, "/view").await;
-        assert!(html.contains("LooseMistletoe baldr") && html.contains(r#"name="kind" value="approve""#));
+        assert!(html.contains("ThrowMistletoe baldr") && html.contains(r#"name="kind" value="approve""#));
         let resp = router(app.clone()).oneshot(post_choice("kind=approve&id=r1")).await.unwrap();
         assert_eq!(resp.status(), StatusCode::NO_CONTENT);
         assert!(std::fs::read_to_string(&out).unwrap().contains(r#""verdict":"Approved""#));

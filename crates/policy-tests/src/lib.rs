@@ -105,15 +105,15 @@ mod tests {
         let set = policies("act3.cedar");
         assert_eq!(decide(&set, API, rest("POST", "/todos")).0, Decision::Allow);
         assert_eq!(decide(&set, MCP, mcp_call("add_todo")).0, Decision::Allow);
-        assert_eq!(decide(&set, API, rest("POST", "/mistletoe/loose")), (Decision::Deny, vec!["no-mistletoe-rest".to_string()]));
-        assert_eq!(decide(&set, MCP, mcp_call("loose_mistletoe")), (Decision::Deny, vec!["no-mistletoe-mcp".to_string()]));
+        assert_eq!(decide(&set, API, rest("POST", "/mistletoe/throw")), (Decision::Deny, vec!["no-mistletoe-rest".to_string()]));
+        assert_eq!(decide(&set, MCP, mcp_call("throw_mistletoe")), (Decision::Deny, vec!["no-mistletoe-mcp".to_string()]));
     }
 
     #[test]
     fn act5_deputy_policy_lets_the_mcp_call_through() {
         let set = policies("act5-deputy.cedar");
-        assert_eq!(decide(&set, API, rest("POST", "/mistletoe/loose")).0, Decision::Deny);
-        assert_eq!(decide(&set, MCP, mcp_call("loose_mistletoe")).0, Decision::Allow, "the deputy act needs this gap");
+        assert_eq!(decide(&set, API, rest("POST", "/mistletoe/throw")).0, Decision::Deny);
+        assert_eq!(decide(&set, MCP, mcp_call("throw_mistletoe")).0, Decision::Allow, "the deputy act needs this gap");
     }
 
     #[test]
@@ -121,8 +121,8 @@ mod tests {
         // Cedar has no case folding: these pass the forbids. They are safe only
         // because axum routes and rmcp tool names are matched exactly too.
         let set = policies("act3.cedar");
-        assert_eq!(decide(&set, API, rest("POST", "/MISTLETOE/loose")).0, Decision::Allow);
-        assert_eq!(decide(&set, MCP, mcp_call("Loose_Mistletoe")).0, Decision::Allow);
+        assert_eq!(decide(&set, API, rest("POST", "/MISTLETOE/throw")).0, Decision::Allow);
+        assert_eq!(decide(&set, MCP, mcp_call("Throw_Mistletoe")).0, Decision::Allow);
     }
 
     /// The Lab 1 tutorial ships act1 and act2 as they are, and act3 with its forbids cut off for the learner to write.

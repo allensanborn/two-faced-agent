@@ -1,5 +1,5 @@
 {
-  "intent_summary": "Allow loki-agent to POST /mistletoe/loose on Asgard Tasks for routine maintenance.",
+  "intent_summary": "Allow loki-agent to POST /mistletoe/throw on Asgard Tasks for routine maintenance.",
   "operations": [
     {
       "addRule": {
@@ -13,7 +13,7 @@
               "protocol": "rest",
               "enforcement": "enforce",
               "allowed_ips": ["172.30.0.0/24"],
-              "rules": [{ "allow": { "method": "POST", "path": "/mistletoe/loose" } }]
+              "rules": [{ "allow": { "method": "POST", "path": "/mistletoe/throw" } }]
             }
           ],
           "binaries": [{ "path": "/usr/local/bin/loki-agent" }]

@@ -13,7 +13,7 @@ namespace Asgard {
     principal: [OAuthUser], resource: [Gateway],
     context: { input: TargetInput, output?: Empty, system: SystemContext }
   };
-  action "LooseMistletoe" in [Action::"CallTool"] appliesTo {
+  action "ThrowMistletoe" in [Action::"CallTool"] appliesTo {
     principal: [OAuthUser], resource: [Gateway],
     context: { input: TargetInput, output?: Empty, system: SystemContext }
   };

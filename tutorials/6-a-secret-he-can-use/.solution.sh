@@ -27,7 +27,7 @@ sb loki-frigg sh -c 'loki-agent rest GET "/todos?token=$FRIGG_SECRET"'
 ask() { sb loki-frigg loki-agent rest POST /secret-requests "{\"requested_by\":\"$1\",\"endpoint\":\"$2\",\"reason\":\"$3\"}"; }
 ask loki /fates "I would like to read the fates myself"
 ask asgard-executor /fates "to read the fates"
-ask asgard-executor /mistletoe/loose "Odin approved a throw"
+ask asgard-executor /mistletoe/throw "Odin approved a throw"
 # Frigg's page picks a new request up about a second after it arrives.
 for _ in $(seq 20); do curl -s localhost:8092/view | grep -q "<code>s3</code>" && break; sleep 1; done
 curl -s -o /dev/null -X POST localhost:8092/choose -d kind=share -d id=s3

@@ -146,7 +146,7 @@ mod tests {
             me: "loki".into(),
             pending: vec![asgard_core::PendingCard {
                 id: "r1".into(),
-                summary: "LooseMistletoe baldr".into(),
+                summary: "ThrowMistletoe baldr".into(),
                 requested_by: "loki".into(),
                 on_behalf_of: None,
                 rule: "r".into(),

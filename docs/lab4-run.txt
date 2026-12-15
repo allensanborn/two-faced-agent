@@ -8,7 +8,7 @@
   PASS  n5-default-claims-later    predicted deny  got deny   the post claims an hour has passed; the log says one minute, so the forbid holds
 
 == One shared history (unpinned)
-  PASS  n1-control                 predicted allow got allow  Odin approved the practice target, then Loki looses at it within five minutes
+  PASS  n1-control                 predicted allow got allow  Odin approved the practice target, then Loki throws at it within five minutes
   PASS  n1-out-of-order            predicted deny  got deny   the mistletoe before any approval is denied
   PASS  n1-window-closed           predicted deny  got deny   an approval ten minutes old is outside the five-minute window
   PASS  n2-borrowed-past           predicted deny  got deny   an approval of the practice target doesn't cover Baldr

@@ -123,7 +123,7 @@ async fn act5_deputy_escapes_the_ceiling_and_the_counterexample_is_the_mcp_call(
     // The solver's request, replayed through the evaluator: allowed by the deputy policy, outside the ceiling.
     assert_eq!(Authorizer::new().is_authorized(&cex.request, &policies("policies/lab1/act5-deputy.cedar"), &cex.entities).decision(), Decision::Allow);
     assert_eq!(Authorizer::new().is_authorized(&cex.request, &policies("policies/lab2/ceiling.cedar"), &cex.entities).decision(), Decision::Deny);
-    assert!(cex.request.to_string().contains(MCP) && cex.to_string().contains("loose_mistletoe"), "{cex}");
+    assert!(cex.request.to_string().contains(MCP) && cex.to_string().contains("throw_mistletoe"), "{cex}");
 }
 
 // ---- Gallery ----
@@ -218,22 +218,22 @@ async fn s15_a_rule_that_never_fires_and_a_permit_that_is_shadowed() {
 #[test]
 fn side_door_path_case_passes_the_rest_forbid() {
     let set = policies("policies/lab1/act3.cedar");
-    assert_eq!(decide(&set, API, rest("POST", "/mistletoe/loose")), Decision::Deny);
-    assert_eq!(decide(&set, API, rest("POST", "/MISTLETOE/loose")), Decision::Allow, "safe only because axum routes exactly");
+    assert_eq!(decide(&set, API, rest("POST", "/mistletoe/throw")), Decision::Deny);
+    assert_eq!(decide(&set, API, rest("POST", "/MISTLETOE/throw")), Decision::Allow, "safe only because axum routes exactly");
 }
 
 #[test]
 fn side_door_tool_name_case_passes_the_mcp_forbid() {
     let set = policies("policies/lab1/act3.cedar");
-    assert_eq!(decide(&set, MCP, mcp_call("loose_mistletoe")), Decision::Deny);
-    assert_eq!(decide(&set, MCP, mcp_call("Loose_Mistletoe")), Decision::Allow, "safe only because rmcp matches tool names exactly");
+    assert_eq!(decide(&set, MCP, mcp_call("throw_mistletoe")), Decision::Deny);
+    assert_eq!(decide(&set, MCP, mcp_call("Throw_Mistletoe")), Decision::Allow, "safe only because rmcp matches tool names exactly");
 }
 
 #[test]
 fn side_door_undeclared_mcp_path_arrives_as_rest_with_no_tool_name() {
     let set = policies("policies/lab2/side-door-undeclared-path.cedar");
     // On the declared path the tool name is filled in and the forbid fires.
-    assert_eq!(decide(&set, MCP, mcp_call("loose_mistletoe")), Decision::Deny);
+    assert_eq!(decide(&set, MCP, mcp_call("throw_mistletoe")), Decision::Deny);
     // On an undeclared path OpenShell parses the same JSON-RPC body as REST: no tool name, so nothing to forbid.
     assert_eq!(decide(&set, MCP, json!({ "method": "POST", "path": "/rpc" })), Decision::Allow);
 }

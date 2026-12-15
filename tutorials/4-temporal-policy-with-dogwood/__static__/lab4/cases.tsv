@@ -5,7 +5,7 @@ History keyed on who acted (Dogwood's default)	n6-control	-	schema.cedarschema	p
 History keyed on who acted (Dogwood's default)	n3-new-session-default	-	schema-session.cedarschema	policy.dw	n3-new-timeline	deny	a fresh session ID changes nothing: Loki's history follows Loki
 History keyed on who acted (Dogwood's default)	n5-default-claims-earlier	-	schema.cedarschema	policy.dw	n5r-claims-1m	allow	the post claims to come one minute after the secret read; the log says ten, so the five-minute forbid is off
 History keyed on who acted (Dogwood's default)	n5-default-claims-later	-	schema.cedarschema	policy.dw	n5r-claims-1h	deny	the post claims an hour has passed; the log says one minute, so the forbid holds
-One shared history (unpinned)	n1-control	unpinned.dwschema	schema.cedarschema	policy.dw	n1-control	allow	Odin approved the practice target, then Loki looses at it within five minutes
+One shared history (unpinned)	n1-control	unpinned.dwschema	schema.cedarschema	policy.dw	n1-control	allow	Odin approved the practice target, then Loki throws at it within five minutes
 One shared history (unpinned)	n1-out-of-order	unpinned.dwschema	schema.cedarschema	policy.dw	n1-out-of-order	deny	the mistletoe before any approval is denied
 One shared history (unpinned)	n1-window-closed	unpinned.dwschema	schema.cedarschema	policy.dw	n1-window-closed	deny	an approval ten minutes old is outside the five-minute window
 One shared history (unpinned)	n2-borrowed-past	unpinned.dwschema	schema.cedarschema	policy.dw	n2-borrowed-past	deny	an approval of the practice target doesn't cover Baldr

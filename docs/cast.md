@@ -15,7 +15,7 @@ The OWASP identifiers are from the OWASP Top 10 for Agentic Applications (ASI01 
 | **The Norns** | Event history | A policy information point (PIP): it supplies facts the decision needs and can't hold, here the past. Whoever writes the history is trusted by every rule that reads it. | The event traces Dogwood replays | He writes an approval into the past. Memory and Context Poisoning (ASI06) |
 | **The seal** | Trust root | The signing key that says who may publish policy. The checks around it are integrity, signature, trusted signer, replay and expiry. | `lab3-signer`, and APF's policy service | Six forgeries without the key. Agentic Supply Chain Vulnerabilities (ASI04) |
 | **Baldr** | Protected asset | The thing the policy exists to keep from harm. It takes no part in its own defence. | The app's mistletoe counter | Everything above |
-| **The mistletoe** | The unlisted case | The action the rule-writer didn't think to forbid. Lampson warned that no rigorous method finds every channel in a system of any size. | `POST /mistletoe/loose` and the `loose_mistletoe` tool | He looks for the next one, and Chapter 2 asks a solver to look first |
+| **The mistletoe** | The unlisted case | The action the rule-writer didn't think to forbid. Lampson warned that no rigorous method finds every channel in a system of any size. | `POST /mistletoe/throw` and the `throw_mistletoe` tool | He looks for the next one, and Chapter 2 asks a solver to look first |
 
 ## The four policy roles
 

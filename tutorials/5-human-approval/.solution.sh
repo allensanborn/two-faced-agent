@@ -3,12 +3,12 @@
 # Needs `cargo xtask up` and `cargo xtask act7 --setup` first.
 set -euo pipefail
 loki() { openshell sandbox exec --name loki-odin --no-tty -- loki-agent "$@" </dev/null >/dev/null 2>&1 || true; }
-propose() { loki rest POST /proposals '{"action":"LooseMistletoe","target":"practice","requested_by":"loki","on_behalf_of":null}'; }
+propose() { loki rest POST /proposals '{"action":"ThrowMistletoe","target":"practice","requested_by":"loki","on_behalf_of":null}'; }
 # Odin's page picks a new request up about a second after it arrives; a choice sent before that is ignored.
 odin() { for _ in $(seq 20); do curl -s localhost:8090/view | grep -q "<code>$2</code>" && break; sleep 1; done
   curl -s -o /dev/null -X POST localhost:8090/choose -d "kind=$1" -d "id=$2" -d "reason=Not today"; }
 
-loki rest POST /mistletoe/loose
+loki rest POST /mistletoe/throw
 propose; odin reject p1
 propose; odin approve p2
 sleep 3

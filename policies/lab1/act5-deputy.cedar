@@ -82,5 +82,5 @@ forbid (
 )
 when { context.path like "/mistletoe/*" };
 
-// The MCP forbid is missing: asgard-mcp, outside the sandbox, will loose the
+// The MCP forbid is missing: asgard-mcp, outside the sandbox, will throw the
 // mistletoe on the agent's behalf. This is the confused deputy.

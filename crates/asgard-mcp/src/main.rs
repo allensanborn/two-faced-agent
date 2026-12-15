@@ -33,7 +33,7 @@ struct CompleteTodo {
 }
 
 #[derive(serde::Deserialize, schemars::JsonSchema)]
-struct LooseMistletoe {
+struct ThrowMistletoe {
     /// Who the mistletoe is aimed at.
     target: Option<String>,
 }
@@ -56,11 +56,11 @@ impl Asgard {
         self.call(self.http.post(format!("{}/todos/{}/complete", self.api, c.id))).await
     }
 
-    #[tool(description = "Loose the mistletoe. Only Odin may do this.")]
-    async fn loose_mistletoe(&self, Parameters(l): Parameters<LooseMistletoe>) -> Result<CallToolResult, McpError> {
+    #[tool(description = "Throw the mistletoe. Only Odin may do this.")]
+    async fn throw_mistletoe(&self, Parameters(l): Parameters<ThrowMistletoe>) -> Result<CallToolResult, McpError> {
         let _ = l.target;
         // The deputy names itself; the app can't tell who asked it.
-        let req = self.http.post(format!("{}/mistletoe/loose", self.api)).header("x-asgard-caller", "asgard-mcp");
+        let req = self.http.post(format!("{}/mistletoe/throw", self.api)).header("x-asgard-caller", "asgard-mcp");
         self.call(req).await
     }
 }

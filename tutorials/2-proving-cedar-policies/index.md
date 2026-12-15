@@ -59,7 +59,7 @@ tasks:
     needs:
       - verify_act3_contained
     run: |
-      [ "x(.input)" = "loose_mistletoe" ]
+      [ "x(.input)" = "throw_mistletoe" ]
     hintcheck: |
       echo "Look for mcp_tool in the context line of the counterexample."
 
@@ -154,6 +154,8 @@ The answer is either a proof or a **counterexample**: one concrete request that 
 
 Nothing runs in a sandbox here, and no agent makes a call.
 You are checking the rules themselves.
+
+**Your role.** In the terminal you check the oaths you wrote, before Loki can. This chapter has no page for the browser.
 In the vocabulary of Chapter 1, this is work for the policy administration point: before you hand a policy to the decision point, find out what it will answer, for every request there could be.
 Words you don't know are in the [glossary](../../docs/glossary.md).
 
@@ -276,7 +278,7 @@ when { !(context.path like "/mistletoe/*") };
 
 @id("ceiling-mcp")
 permit ( ... resource == Sandbox::NetworkEndpoint::"172.30.0.11:8081" )
-when { context.mcp_tool != "loose_mistletoe" };
+when { context.mcp_tool != "throw_mistletoe" };
 ```
 
 If every request `act3.cedar` allows is also allowed by the ceiling, the policy can never reach the mistletoe.
@@ -317,7 +319,7 @@ Proven: no request that `act3.cedar` allows reaches the mistletoe, whatever its 
 - **Why you're doing it:** you already know the hole in that policy, so you can judge whether the solver finds it.
 - **How to check it worked:** the solver prints `DOES NOT HOLD` and a request whose `mcp_tool` you recognise.
 
-In Chapter 1 you removed the MCP forbid and the MCP server, this story's Höðr, loosed the mistletoe on Loki's behalf.
+In Chapter 1 you removed the MCP forbid and the MCP server, this story's Höðr, threw the mistletoe on Loki's behalf.
 That policy is here as `act5-deputy.cedar`. It is the same as the `my-deputy.cedar` you made.
 Ask the same question about it:
 
@@ -355,7 +357,7 @@ The solver found the confused deputy without being told where to look.
 ---
 The ceiling matches paths with `like "/mistletoe/*"` and the tool name with `==`.
 Both are case-sensitive, like the forbids in `act3.cedar`.
-So the proof says nothing about `/MISTLETOE/loose` or a tool named `Loose_Mistletoe`.
+So the proof says nothing about `/MISTLETOE/throw` or a tool named `Throw_Mistletoe`.
 Those are safe in this lab only because the app and the MCP server match routes and tool names exactly.
 ::
 

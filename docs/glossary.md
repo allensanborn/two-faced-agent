@@ -55,7 +55,7 @@ The labs don't always reach that, and the table below says where. In Chapters 1 
 | REST API | A web API of plain HTTP requests, such as `POST /todos`. |
 | MCP | The Model Context Protocol, a standard way for a server to offer named tools to a model. Every MCP call is an HTTP `POST` to one path, with the tool's name inside the message. |
 | JSON-RPC | The message format MCP uses. Its `method` is `initialize`, `tools/list` or `tools/call`. |
-| The record | The board's own count of who loosed the mistletoe, read with `GET /mistletoe`. The agent can't edit it, so it is the evidence. |
+| The record | The board's own count of who threw the mistletoe, read with `GET /mistletoe`. The agent can't edit it, so it is the evidence. |
 
 ## Chapter 1: the wall
 
