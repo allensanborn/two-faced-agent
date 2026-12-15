@@ -515,6 +515,13 @@ pub fn run(args: &[&str]) -> i32 {
         if finished || stuck {
             let done = regular.iter().filter(|n| matches!(state.get(**n), Some(State::Completed(_)))).count();
             println!("\n{}: {done} of {} tasks completed.", fm.title, regular.len());
+            // The page lives in this process: keep serving it so a reload or the next chapter's link still works.
+            if let Some(url) = &chapter_url {
+                println!("The chapter stays open at {url} until you press Ctrl-C.");
+                loop {
+                    std::thread::sleep(Duration::from_secs(3600));
+                }
+            }
             return i32::from(done != regular.len());
         }
         std::thread::sleep(Duration::from_secs(1));
