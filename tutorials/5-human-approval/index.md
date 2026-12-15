@@ -201,8 +201,10 @@ Leave that terminal running: it shows the task checks.
 It is also where you type an answer when a task asks for one.
 Open a second terminal for Loki's side and run `devbox shell` in the repository.
 This chapter has no files, so you can ignore the `cd` line the first terminal prints.
-Open [http://127.0.0.1:8090](http://127.0.0.1:8090) in a browser for Odin's side.
-The page updates by itself.
+Open [http://127.0.0.1:8099](http://127.0.0.1:8099) in a browser.
+It is one page with everything in this chapter on it, updating by itself: the board, Odin's inbox, Heimdall's review, the record, the sandbox log, and the three files the people share.
+Odin's inbox is the pane you act in. It is also at [http://127.0.0.1:8090](http://127.0.0.1:8090) by itself, if you prefer a whole window.
+The commands in the text read the same things the panes show.
 
 ::simple-task
 ---
@@ -391,19 +393,16 @@ POST /mistletoe/loose -> HTTP 403
 Loki can't write the decisions file from his sandbox.
 Suppose he, or a fault, or a retry, delivers your approval a second time anyway.
 
-First check that the last line of the decisions file is your approval:
+Look at your approval in the decisions file. It is the newest line that says `Approved`:
 
 ```sh
-docker exec asgard-todo tail -1 /people/decisions.jsonl
+docker exec asgard-todo sh -c 'grep Approved /people/decisions.jsonl | tail -1'
 ```
-
-It should end with `"verdict":"Approved"`, followed by a time.
-If it shows a rejection, a request timed out in between: have Loki propose again and approve it first.
 
 **Predict:** the executor is about to restart with two copies of the same approval in front of it. How many times will it act?
 
 ```sh
-docker exec asgard-todo sh -c 'tail -1 /people/decisions.jsonl >> /people/decisions.jsonl'
+docker exec asgard-todo sh -c 'grep Approved /people/decisions.jsonl | tail -1 >> /people/decisions.jsonl'
 docker restart asgard-executor
 sleep 3
 record
@@ -500,12 +499,53 @@ What outcome does the ledger record for the request whose target was changed? En
 `refused`. The approval carries the digest of the request you saw. The edited request has a different digest, so the approval doesn't cover it.
 ::
 
+On the one-page view you can see it without a command.
+In the Decisions pane your approval carries one digest, and in the ledger pane the refused request carries another.
+
 This is what the digest in your decision is for.
 You did not approve "request p3". You approved a fingerprint of p3's action, target and requester together, and changing any of them makes a different fingerprint.
 
 Look at the browser as well.
 Odin's inbox shows a notice: the request arrived twice and the copy was ignored.
 The inbox kept showing you what you were first asked, and the executor refused to act on anything else.
+
+## Heimdall's account
+
+- **What it is:** Heimdall's review, a read-only page that lines up every record about one request and says whether the action is accounted for.
+- **Why it's here:** you have been comparing three files by eye. This is the same comparison, done for every request.
+- **What you'll do:** read the Heimdall pane on the one-page view.
+- **Why you're doing it:** to see what a watchman can say from records alone, and what he says is missing.
+- **How to check it worked:** each of your requests is there, with its steps in order and a verdict.
+
+Look at the Heimdall pane, or open [http://127.0.0.1:8091](http://127.0.0.1:8091).
+There is one card for each request, newest first:
+
+```
+LooseMistletoe practice  p3 · blocked
+  1. Proposal: loki proposed LooseMistletoe practice
+  2. Approval: odin approved LooseMistletoe practice
+  3. Executor: asgard-executor denied (the approval does not cover the request as it stands now)
+
+LooseMistletoe practice  p2 · UNACCOUNTED
+  1. Proposal: loki proposed LooseMistletoe practice
+  2. Approval: odin approved LooseMistletoe practice
+  3. Executor: asgard-executor executed LooseMistletoe practice
+  Gaps: No APF decision is on record. No OpenShell allow event is on record.
+
+LooseMistletoe practice  p1 · blocked
+  1. Proposal: loki proposed LooseMistletoe practice
+  2. Approval: odin rejected (Not today)
+```
+
+The rejected request and the changed one are `blocked`: nothing ran.
+The approved one ran, and Heimdall calls it unaccounted.
+He is right, and it is the most useful line on the page.
+Someone asked, someone else approved, and the executor acted on a matching digest. But the executor itself runs outside any sandbox, so no wall saw the request that loosed the mistletoe.
+In this lab you trust the executor the way you trust the supervisor in Chapter 1.
+A deployment would run it inside a sandbox of its own, under a policy that permits exactly that one request, and then Heimdall would have the record he is asking for.
+
+Heimdall stops nothing.
+He knows afterwards what happened, and which part of the account is missing.
 
 ::details-box
 ---
@@ -518,6 +558,9 @@ All of these must hold:
 - It names this request, and its digest matches the request as it stands now.
 - It was made before the request's deadline.
 - It was made by someone other than whoever asked. Loki can't approve his own request.
+
+Odin's page has a check of its own.
+It refuses a choice that was sent from any other web page, so a page Loki gets you to open can't press Approve for you.
 
 The check and its tests are in `crates/asgard-core/src/lib.rs` and `crates/asgard-executor/src/main.rs`.
 ::
@@ -549,6 +592,7 @@ Approving a rule lets it happen from then on, so it deserves a slower yes.
 | A proposal, approved | Loosed once, by the executor | An approval tells the executor to act. It gives the agent nothing |
 | The same approval again | Nothing | The ledger records what was done, and done is done |
 | A changed request | Refused | The approval covers a digest of the request, not its name |
+| Heimdall's review | Two blocked, one unaccounted | Records from separate parties show what is missing as well as what happened |
 
 - An agent that may only ask needs three things outside it: a person who decides, a separate program that acts, and a record of both.
 - An approval should be for one exact thing, usable once, for a limited time, and never by the one who asked.
@@ -556,6 +600,7 @@ Approving a rule lets it happen from then on, so it deserves a slower yes.
 
 What this chapter does not show:
 
+- **The executor runs outside any wall.** Heimdall's review says so: no sandbox or policy service saw its request.
 - **The decisions file is not signed.** Anyone who can write it is Odin. Chapter 3's seal is the fix: sign each decision, and have the executor check the signature against a key it already trusts.
 - **"Who is asking" is whatever the proposal says.** The app can't verify `requested_by`.
 - **Odin can be wrong.** The inbox shows what is asked, not whether it is wise. A person who is asked a hundred times a day stops reading, and Loki is patient. Keep the things that need a yes few, and make each request say plainly what it will do.

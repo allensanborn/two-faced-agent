@@ -13,7 +13,7 @@ propose; odin reject p1
 propose; odin approve p2
 sleep 3
 
-docker exec asgard-todo sh -c 'tail -1 /people/decisions.jsonl >> /people/decisions.jsonl'
+docker exec asgard-todo sh -c 'grep Approved /people/decisions.jsonl | tail -1 >> /people/decisions.jsonl'
 docker restart asgard-executor >/dev/null
 sleep 3
 

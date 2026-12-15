@@ -13,6 +13,7 @@
 mod act7;
 mod gateway;
 mod lab3;
+mod panes;
 mod site;
 mod tutorial;
 
@@ -191,12 +192,14 @@ fn setup(with_model: bool) {
     // The people's shared files: the app writes proposals to the inbox (Act 7).
     let people = act7::people_dir();
     let _ = std::fs::create_dir_all(&people);
-    for f in ["inbox.jsonl", "decisions.jsonl", "executed.jsonl"] {
+    for f in ["inbox.jsonl", "decisions.jsonl", "executed.jsonl", "heimdall.jsonl"] {
         let _ = std::fs::remove_file(people.join(f));
     }
     must(
         quiet(&[
             "docker", "run", "-d", "--name", "asgard-todo", "--network", NETWORK, "--ip", API_IP,
+            // For the one-page view (panes.rs). Loki's sandbox still reaches the app only through its policy.
+            "-p", "127.0.0.1:8088:8080",
             "-v", &format!("{}:/people", people.display()), "-e", "ASGARD_INBOX=/people/inbox.jsonl",
             IMAGE, "asgard-todo",
         ]),
@@ -502,7 +505,7 @@ fn clean() {
 }
 
 fn clean_services() {
-    let _ = quiet(&["docker", "rm", "-f", "asgard-todo", "asgard-mcp", "asgard-model", "asgard-executor", "asgard-inbox"]);
+    let _ = quiet(&["docker", "rm", "-f", "asgard-todo", "asgard-mcp", "asgard-model", "asgard-executor", "asgard-inbox", "asgard-review"]);
 }
 
 fn preflight() {

@@ -110,6 +110,16 @@ pub fn setup_only() {
         ]),
         "Odin's inbox failed to start (is port 8090 free?)",
     );
+    // Heimdall's review of the same files. The tutorial runner writes its feed (panes.rs).
+    let _ = std::fs::File::create(people_dir().join("heimdall.jsonl"));
+    must(
+        quiet(&[
+            "docker", "run", "-d", "--name", "asgard-review", "--network", NETWORK, "-p", "127.0.0.1:8091:8091",
+            "-v", &format!("{}:/people", people_dir().display()),
+            IMAGE, "asgard-web", "--role", "review", "--feed", "/people/heimdall.jsonl", "--addr", "0.0.0.0:8091",
+        ]),
+        "Heimdall's review failed to start (is port 8091 free?)",
+    );
     println!("== ready: Loki's sandbox is {SANDBOX}, the executor is running, and Odin's inbox is at http://127.0.0.1:8090");
 }
 

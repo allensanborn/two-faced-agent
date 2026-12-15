@@ -362,6 +362,10 @@ pub fn run(args: &[&str]) -> i32 {
         println!("\nWork in another terminal, in the lab folder. Paste this line there:");
         println!("  cd {}", shell_quote(&lab.to_string_lossy()));
         println!("Every command in the tutorial is run from that folder. Ctrl-C here stops the checks.");
+        // Chapters that run services get one page that shows all of them.
+        if fm.playground.name == "docker" && crate::panes::spawn() {
+            println!("\nEverything this chapter shows, on one page: http://{}", crate::panes::ADDR);
+        }
     }
     let order: Vec<String> = cards.iter().map(|c| c.name.clone()).chain(fm.tasks.keys().filter(|k| !cards.iter().any(|c| &c.name == *k)).cloned()).collect();
     let by_name: HashMap<&str, &Card> = cards.iter().map(|c| (c.name.as_str(), c)).collect();

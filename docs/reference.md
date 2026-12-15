@@ -200,6 +200,10 @@ Act 7 as a tutorial: [`tutorials/5-human-approval`](../tutorials/5-human-approva
 
 `devbox run lab5` starts it. `cargo xtask tutorial 5-human-approval --solve` runs the learner's steps unattended and makes Odin's choices with `POST /choose` on the inbox page. `cargo xtask act7` remains the unattended run with written predictions.
 
+While the tutorial runs, the runner also feeds Heimdall's review (the container `asgard-review`, on `127.0.0.1:8091`) from the people's files, and serves a one-page view of everything on `127.0.0.1:8099` ([`xtask/src/panes.rs`](../xtask/src/panes.rs)). That page is served for every chapter that runs services, and shows only the panes whose source is up. The board is published on `127.0.0.1:8088` for it.
+
+Heimdall marks the approved request unaccounted, with two gaps: no APF decision and no OpenShell allow event. That is accurate: the executor runs outside any sandbox.
+
 What it does not show: the decisions file is unsigned, so whoever can write it is Odin; `requested_by` is self-reported; and nothing stops a person from approving without reading.
 
 ## The people: Odin, Heimdall and Frigg
@@ -242,7 +246,7 @@ Press `a` to approve or `r` to reject with a reason, or let it run out. Frigg's 
 | [`asgard-tui`](../crates/asgard-tui) | Live terminal client over the core, one screen per person |
 | [`asgard-web`](../crates/asgard-web) | Live web client over the core: server-rendered views pushed over server-sent events |
 | [`asgard-executor`](../crates/asgard-executor) | The only component that performs a gated action, and only on an approval that `authorizes()` it |
-| [`xtask`](../xtask) | The lab runners and their predictions: `lab1`, `act4`, `act7` ([`act7.rs`](../xtask/src/act7.rs)), `lab3` ([`lab3.rs`](../xtask/src/lab3.rs)), and `tutorial` ([`tutorial.rs`](../xtask/src/tutorial.rs)) |
+| [`xtask`](../xtask) | The one-page view ([`panes.rs`](../xtask/src/panes.rs)), and the lab runners and their predictions: `lab1`, `act4`, `act7` ([`act7.rs`](../xtask/src/act7.rs)), `lab3` ([`lab3.rs`](../xtask/src/lab3.rs)), and `tutorial` ([`tutorial.rs`](../xtask/src/tutorial.rs)) |
 
 ```mermaid
 flowchart LR

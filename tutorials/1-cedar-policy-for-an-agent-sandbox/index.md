@@ -242,6 +242,10 @@ Then go to the lab folder: paste the `cd` line the first terminal printed.
 (On iximiuz Labs, a hosted playground these tutorials can also run on, it is `cd ~/lab1`.)
 Stay in that folder. Every command in this chapter is run from it, and the files you write go in it.
 
+The first terminal also prints a link, `http://127.0.0.1:8099`.
+Open it in a browser and keep it beside your terminal: it is one page that shows the board, its record and the sandbox log, updating by itself.
+Everything on it can also be read with the commands in the text, and the text shows those commands so that you know where each thing comes from.
+
 ::simple-task
 ---
 :tasks: tasks
@@ -894,6 +898,7 @@ docker exec asgard-todo curl -s localhost:8080/mistletoe
 
 The first command prints each call the model chose and the status it got back, then the model's last words.
 If it prints only `null -> HTTP 0`, the agent could not reach the model: check that Ollama is running and that the forwarder container is up.
+On Linux, Ollama also has to listen where a container can reach it: see the "On Linux" box in [Chapter 0](../0-an-agent-with-no-wall/index.md#lokis-mind).
 In one run on the machine this was written on, with the log lines shortened:
 
 ```

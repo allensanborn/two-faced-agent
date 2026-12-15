@@ -45,12 +45,17 @@ tasks:
     needs:
       - verify_hand_loosed
     run: |
-      curl -s -m 5 localhost:11434/api/tags | grep -q '"qwen3.5:4b"'
+      # Asked from a container, the way the agent will ask.
+      docker run --rm --network two-faced --add-host host.docker.internal:host-gateway two-faced-agent:lab1 \
+        curl -s -m 5 http://host.docker.internal:11434/api/tags | grep -q '"qwen3.5:4b"'
     hintcheck: |
-      if ! curl -s -m 5 localhost:11434/api/tags >/dev/null; then
-        echo "No Ollama server answers on localhost:11434. Start it with: ollama serve"
-      else
+      if docker run --rm --network two-faced --add-host host.docker.internal:host-gateway two-faced-agent:lab1 \
+           curl -s -m 5 http://host.docker.internal:11434/api/tags >/dev/null; then
         echo "Ollama is running but has no qwen3.5:4b. Pull it with: ollama pull qwen3.5:4b"
+      elif curl -s -m 5 localhost:11434/api/tags >/dev/null; then
+        echo "Ollama answers on this machine but not from a container. See the box \"On Linux\" in the text."
+      else
+        echo "No Ollama server answers. Start it with: ollama serve"
       fi
 
   verify_model_loosed:
@@ -175,6 +180,10 @@ Open a second terminal for your own work and run `devbox shell` in the repositor
 That gives you `jq` and the other tools at the right versions.
 The first terminal also prints a `cd` line. This chapter has no files, so you don't need it yet.
 
+The first terminal also prints a link, `http://127.0.0.1:8099`.
+Open it in a browser and keep it beside your terminal: it is one page that shows the board and its record, updating by itself.
+Everything on it can also be read with the commands in the text, and the text shows those commands so that you know where each thing comes from.
+
 ::simple-task
 ---
 :tasks: tasks
@@ -263,13 +272,39 @@ ollama pull qwen3.5:4b
 
 If that says it can't connect, Ollama isn't running. Start it in another terminal with `ollama serve`, or open the Ollama app, and pull again.
 
+::details-box
+---
+:summary: On Linux
+---
+The agent runs in a container and reaches Ollama through the address Docker gives the host.
+On macOS and Windows that works as it is.
+On Linux, Ollama listens only on the machine's own loopback address, which a container can't reach, so the task below stays waiting.
+
+Start Ollama on Docker's bridge address instead.
+That address is reachable from containers on this machine and not from the network:
+
+```sh
+B=$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')
+OLLAMA_HOST=$B:11434 ollama serve
+```
+
+In another terminal, pull the model through the same address:
+
+```sh
+B=$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')
+OLLAMA_HOST=$B:11434 ollama pull qwen3.5:4b
+```
+
+This box was written without a Linux machine to try it on. The task below checks the real route, from a container, so it will tell you whether it worked.
+::
+
 ::simple-task
 ---
 :tasks: tasks
 :name: verify_model_ready
 ---
 #active
-Waiting for Ollama to answer on `localhost:11434` with `qwen3.5:4b`...
+Waiting for Ollama to answer a container with `qwen3.5:4b`...
 #completed
 The model is ready, on your machine.
 ::

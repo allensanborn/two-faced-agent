@@ -316,7 +316,10 @@ Go to the working folder: paste the `cd` line the first terminal printed.
 (On iximiuz Labs, a hosted playground these tutorials can also run on, it is your home directory.)
 Stay in that folder. Every command in this chapter is run from it, except where the text says "in the repository".
 
-Copy the kit into it.
+The first terminal also prints a link, `http://127.0.0.1:8099`.
+Open it in a browser: once you have made a sandbox, that page shows its log and APF's audit log, updating by themselves.
+
+Copy the kit into the working folder.
 The first terminal prints the exact `cp` line for your machine, as a hint under the first task.
 Paste that line, then look at what you have:
 
@@ -333,6 +336,7 @@ The kit has the two genuine revisions (`v1`, `v2`), two old genuine bundles whos
 `publish DIR` copies a bundle to where the service reads bundles and then asks the service to load it. That request goes to the service's reload endpoint, an address that accepts "load this bundle now", and it carries a token, a password the service checks before it will even look.
 `sign DIR SEED KEYID REVISION` signs a bundle with the private key in `SEED`. It uses `template.yaml`, which you won't need to open.
 Don't edit anything under `kit`. You will work on copies.
+If you ever need a fresh kit, remove the old one first with `rm -rf kit`, then paste the `cp` line again.
 
 ::simple-task
 ---
@@ -720,7 +724,7 @@ kit/publish f2
 ```
 
 The `grep` should print `1`: the manifest now lists the new digest.
-If it prints `0`, the old digest was not found, which means `kit/v2` or `f1` is not what the earlier steps left. Copy the kit again with the `cp` line from the first task's hint, and redo Forgery 1.
+If it prints `0`, the old digest was not found, which means `kit/v2` or `f1` is not what the earlier steps left. Remove your copies with `rm -rf kit f1 f2 f3`, copy the kit again with the `cp` line from the first task's hint, and redo Forgery 1.
 
 ```
 refresh failed: bundle verification failed: ["signature_invalid: cryptographic verification failed"]

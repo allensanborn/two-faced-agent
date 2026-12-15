@@ -11,6 +11,7 @@ Every term the chapters use, in the order you meet it. Each entry says what the 
 | Act | One step of a lab, in this repository's older naming. It survives in file names such as `act3.cedar` and commands such as `cargo xtask act7`. |
 | Task check | A small script that watches for the result of a step and ticks it off. The first terminal runs them. |
 | Lab folder | The folder a chapter's files are copied to. The first terminal prints a `cd` line that takes you there. |
+| One-page view | `http://127.0.0.1:8099`, served by the first terminal while a chapter that runs services is open. It shows the board, Odin's inbox, Heimdall's review, the record, the logs and the people's files, live. |
 | iximiuz Labs | A hosted playground these tutorials are also written for. Ignore the notes about it when you run locally. |
 
 ## Chapter 0: the agent
@@ -112,4 +113,5 @@ Every term the chapters use, in the order you meet it. Each entry says what the 
 | Ledger | The executor's own record of what it did and what it refused. A request in it is never acted on again. |
 | Separation of duties | The one who asks can't be the one who approves. |
 | Approval timeout | A request nobody answers is rejected. Silence is a no. |
+| Heimdall's review | A read-only page that groups every record about one request and says whether the action is accounted for, blocked, or missing part of its account. |
 | Policy advisor | OpenShell's way for a denied agent to propose a change to the policy itself, for a person to approve or reject. |

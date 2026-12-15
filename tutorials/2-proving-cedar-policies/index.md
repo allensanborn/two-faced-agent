@@ -216,7 +216,7 @@ Stay in that folder. Every command in this chapter is run from it, and the files
 
 - **What it is:** two programs, the `cedar` command-line tool with its analysis feature, and the cvc5 solver it calls.
 - **Why it's here:** the `cedar` you may have from elsewhere is usually built without analysis.
-- **What you'll do:** in this repository, nothing. The `devbox shell` in your second terminal has both tools at the tested versions.
+- **What you'll do:** in this repository, nothing. Devbox builds its own copy of both tools at the tested versions, and the `devbox shell` in your second terminal uses that copy.
 - **Why you're doing it:** a different solver version can answer more slowly or print differently.
 - **How to check it worked:** the first task turns green.
 
