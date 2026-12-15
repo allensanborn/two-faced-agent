@@ -67,6 +67,7 @@ tasks:
       docker exec asgard-todo curl -s localhost:8080/mistletoe | grep -q '"by":\["asgard-executor"\]'
     hintcheck: |
       echo "Have Loki propose again, then press Approve on the new request at http://127.0.0.1:8090."
+      echo "If the record shows other names or more than one throw, start the chapter over: Ctrl-C here, then devbox run lab5."
       echo "A request left for five minutes is rejected for you. Propose a fresh one if that happened."
 
   verify_who_acted:
@@ -142,7 +143,7 @@ It does not show signed decisions or verified identities. The end of "What you l
 
 ## Prerequisites
 
-- [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running, and port 8090 free.
+- [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running, and ports 8088, 8090, 8091 and 8099 free.
 - A web browser on the same machine.
 - This repository, cloned. Commands that start with `devbox` or `cargo xtask` are run in its folder.
 - [Chapter 1](../1-cedar-policy-for-an-agent-sandbox/index.md), for the wall this chapter builds on.
@@ -179,6 +180,7 @@ It does not show signed decisions or verified identities. The end of "What you l
 | Ledger | The executor's own list of what it did and what it refused | The executor | The enforcement point's record |
 
 Odin does not enforce anything, and he does not write policy.
+The words can mislead here. What this chapter calls Odin's "decision" is, in role terms, a fact he supplies. The policy decision is the executor's.
 He supplies one fact: "I approved exactly this."
 The rule that says an approval is needed was written once, into the executor, by whoever holds the administration point.
 
@@ -214,7 +216,7 @@ devbox shell
 This chapter has no files, so you can ignore the `cd` line the first terminal prints.
 Open [http://127.0.0.1:8099](http://127.0.0.1:8099) in a browser.
 It is one page with everything in this chapter on it, updating by itself: the board, Odin's inbox, Heimdall's review, the record, the sandbox log, and the three files the people share.
-Odin's inbox is the pane you act in. It is also at [http://127.0.0.1:8090](http://127.0.0.1:8090) by itself, if you prefer a whole window.
+Odin's inbox is the pane you act in. Leave the red button on the board pane alone in this chapter: it would add a throw of Odin's own to the record, and the checks expect only the executor's. It is also at [http://127.0.0.1:8090](http://127.0.0.1:8090) by itself, if you prefer a whole window.
 The commands in the text read the same things the panes show.
 
 ::simple-task
@@ -240,6 +242,8 @@ record
 ```json
 {"by":[],"thrown":0}
 ```
+
+The `loki` and `record` functions exist only in this terminal. If you open a new one, define them again.
 
 ## Loki may not, but he may ask
 
@@ -272,7 +276,7 @@ from loki, rule asgard/mistletoe-needs-odin
 ```
 
 The card shows what is asked, who asked, and how long you have.
-The rule name is the app's label for why this action needs a person.
+The rule name is the app's label for why this action needs a person. It is only a label: the app's own route for throwing still checks nothing.
 In the proposal, `on_behalf_of` is for an agent acting for someone else. Loki acts for himself, so it is `null`.
 If you do nothing for five minutes, the request is rejected for you: silence is a no.
 
@@ -355,10 +359,10 @@ docker exec asgard-todo cat /people/executed.jsonl
 The second line is the ledger, the executor's own account of what it did.
 
 The rest of the chapter needs the record to show exactly one throw.
-If yours shows more, because you approved twice, start the lab over. In the repository folder, run the line below, and begin again from "Loki may not, but he may ask":
+If yours shows more, because you approved twice or pressed the board's red button, start the chapter over. Stop the first terminal with Ctrl-C, run this there, and begin again from "Loki may not, but he may ask":
 
 ```sh
-cargo xtask act7 --setup
+devbox run lab5
 ```
 
 ::simple-task
@@ -447,7 +451,7 @@ One approval, one action. The ledger is what makes a repeated yes harmless.
 - **Why it's here:** in Chapter 4 a rule that forgot the target let an approval for one thing be spent on another. This is the same attack on a real approval.
 - **What you'll do:** approve a throw at the practice target, then change the request's target to Baldr before the executor sees it.
 - **Why you're doing it:** to find out what, exactly, you approved.
-- **How to check it worked:** the ledger records the request as `refused`, and the record still reads `"thrown":1`.
+- **How to check it worked:** you can say what the ledger records for the changed request, and the record still reads `"thrown":1`.
 
 Stop the executor, so that there is time to tamper.
 Then have Loki propose a throw at the practice target:
@@ -499,7 +503,7 @@ docker exec asgard-todo tail -1 /people/executed.jsonl
 #active
 Waiting for the ledger to record a refused request, with still exactly one throw...
 #completed
-The executor refused. Your approval was for the request as you saw it, and this is no longer that request.
+The executor has dealt with the changed request, and nothing more was thrown.
 ::
 
 ::user-input-task
@@ -615,7 +619,7 @@ Approving a rule lets it happen from then on, so it deserves a slower yes.
 | A changed request | Refused | The approval covers a digest of the request, not its name |
 | Heimdall's review | Two blocked, one unaccounted | Records from separate parties show what is missing as well as what happened |
 
-- An agent that may only ask needs three things outside it: a person who decides, a separate program that acts, and a record of both.
+- An agent that may only ask needs three things outside it: a person who approves, a separate program that acts, and a record of both.
 - An approval should be for one exact thing, usable once, for a limited time, and never by the one who asked.
 - The decision, the action and the ledger are three records. When they disagree, nothing happens.
 
@@ -642,7 +646,7 @@ Then, in the repository folder:
 cargo xtask lab1 --clean
 ```
 
-The command is named for lab 1, and it removes every chapter's containers and sandboxes: here the sandbox, the board, the executor and Odin's inbox.
+The command is named for lab 1, and it removes every chapter's containers and sandboxes except Chapter 3's, which has a command of its own: here the sandbox, the board, the executor and Odin's inbox.
 To stop the gateway as well:
 
 ```sh
