@@ -120,8 +120,18 @@ async fn complete(State(b): State<Shared>, Path(id): Path<u32>) -> Result<Json<T
     Ok(Json(todo.clone()))
 }
 
-async fn loose(State(b): State<Shared>, headers: HeaderMap) -> Json<serde_json::Value> {
-    Json(record_loose(&b, &headers))
+/// The board is on a host port for the one-page view. It still doesn't ask who
+/// may press its buttons, but a button pressed by some other web page is not a press.
+fn from_this_page(headers: &HeaderMap) -> bool {
+    let header = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
+    asgard_core::same_origin(header("origin"), header("host"))
+}
+
+async fn loose(State(b): State<Shared>, headers: HeaderMap) -> Result<Json<serde_json::Value>, StatusCode> {
+    if !from_this_page(&headers) {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    Ok(Json(record_loose(&b, &headers)))
 }
 
 async fn mistletoe_status(State(b): State<Shared>) -> Json<serde_json::Value> {
@@ -131,9 +141,12 @@ async fn mistletoe_status(State(b): State<Shared>) -> Json<serde_json::Value> {
 
 // The browser path: Odin's own clicks. The mistletoe button posts to the same
 // /mistletoe/loose route as the API, so there is exactly one route to the action.
-async fn add_form(State(b): State<Shared>, Form(n): Form<NewTodo>) -> Redirect {
+async fn add_form(State(b): State<Shared>, headers: HeaderMap, Form(n): Form<NewTodo>) -> Result<Redirect, StatusCode> {
+    if !from_this_page(&headers) {
+        return Err(StatusCode::FORBIDDEN);
+    }
     push(&b, n.title);
-    Redirect::to("/")
+    Ok(Redirect::to("/"))
 }
 
 async fn page(State(b): State<Shared>) -> Html<String> {

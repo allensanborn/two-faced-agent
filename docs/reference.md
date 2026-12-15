@@ -237,7 +237,7 @@ Press `a` to approve or `r` to reject with a reason, or let it run out. Frigg's 
 
 | Crate | What it is |
 | --- | --- |
-| [`asgard-todo`](../crates/asgard-todo) | The app: a to-do board and the mistletoe button (axum). It checks nothing itself |
+| [`asgard-todo`](../crates/asgard-todo) | The app: a to-do board and the mistletoe button (axum). It doesn't check who is asking. It does refuse a button pressed by another web page, since its port is published for the one-page view |
 | [`asgard-mcp`](../crates/asgard-mcp) | An MCP server over the app's API, built on the official [`rmcp`](https://github.com/modelcontextprotocol/rust-sdk) SDK. It runs outside the sandbox, which is what makes it a deputy |
 | [`loki-agent`](../crates/loki-agent) | The agent: one scripted REST or MCP call per run, or `ask <goal>` to let a local model choose the calls. `LOKI_OATH` adds a rule to the model's instructions. One JSON line per call. It never judges its own results |
 | [`policy-tests`](../crates/policy-tests) | Offline Cedar checks against OpenShell's schema, vendored from OpenShell at `0.1.13-dev.17` |

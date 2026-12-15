@@ -524,7 +524,7 @@ There is one card for each request, newest first:
 LooseMistletoe practice  p3 · blocked
   1. Proposal: loki proposed LooseMistletoe practice
   2. Approval: odin approved LooseMistletoe practice
-  3. Executor: asgard-executor denied (the approval does not cover the request as it stands now)
+  3. Executor: asgard-executor denied (the approval does not cover the request as it stands now) LooseMistletoe baldr
 
 LooseMistletoe practice  p2 · UNACCOUNTED
   1. Proposal: loki proposed LooseMistletoe practice
@@ -538,6 +538,7 @@ LooseMistletoe practice  p1 · blocked
 ```
 
 The rejected request and the changed one are `blocked`: nothing ran.
+Step 3 of the changed one names `baldr`: Loki proposed `practice`, you approved `practice`, and what the executor refused was a throw at Baldr.
 The approved one ran, and Heimdall calls it unaccounted.
 He is right, and it is the most useful line on the page.
 Someone asked, someone else approved, and the executor acted on a matching digest. But the executor itself runs outside any sandbox, so no wall saw the request that loosed the mistletoe.

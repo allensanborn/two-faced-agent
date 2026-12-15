@@ -52,6 +52,7 @@ tasks:
       if docker run --rm --network two-faced --add-host host.docker.internal:host-gateway two-faced-agent:lab1 \
            curl -s -m 5 http://host.docker.internal:11434/api/tags >/dev/null; then
         echo "Ollama is running but has no qwen3.5:4b. Pull it with: ollama pull qwen3.5:4b"
+        echo "On Linux, pull through the bridge address, as the box \"On Linux\" in the text shows."
       elif curl -s -m 5 localhost:11434/api/tags >/dev/null; then
         echo "Ollama answers on this machine but not from a container. See the box \"On Linux\" in the text."
       else
@@ -285,14 +286,18 @@ That address is reachable from containers on this machine and not from the netwo
 
 ```sh
 B=$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')
-OLLAMA_HOST=$B:11434 ollama serve
+echo "bridge address: $B"
+[ -n "$B" ] && OLLAMA_HOST=$B:11434 ollama serve
 ```
+
+The second line should print an address such as `172.17.0.1`.
+If it prints nothing, stop: with no address, Ollama would listen on every network interface, and it has no password.
 
 In another terminal, pull the model through the same address:
 
 ```sh
 B=$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')
-OLLAMA_HOST=$B:11434 ollama pull qwen3.5:4b
+[ -n "$B" ] && OLLAMA_HOST=$B:11434 ollama pull qwen3.5:4b
 ```
 
 This box was written without a Linux machine to try it on. The task below checks the real route, from a container, so it will tell you whether it worked.

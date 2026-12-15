@@ -29,18 +29,19 @@ const BOARD: u16 = 8088;
 const INBOX: u16 = 8090;
 const REVIEW: u16 = 8091;
 
-/// Serves the page in the background. Returns false when the port is taken.
+/// Keeps Heimdall's feed and serves the page, both in the background.
+/// Returns false when the page's port is taken; the feed runs either way.
 pub fn spawn() -> bool {
-    let Ok(listener) = TcpListener::bind(ADDR) else { return false };
-    std::thread::spawn(move || {
-        for stream in listener.incoming().flatten() {
-            std::thread::spawn(move || serve(stream));
-        }
-    });
     std::thread::spawn(|| {
         loop {
             feed_heimdall(&people_dir());
             std::thread::sleep(Duration::from_secs(1));
+        }
+    });
+    let Ok(listener) = TcpListener::bind(ADDR) else { return false };
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            std::thread::spawn(move || serve(stream));
         }
     });
     true
@@ -83,17 +84,17 @@ fn text(name: &str) -> Option<String> {
             Some(format!("loosed: {}\nby:     {}", v["loosed"], if by.is_empty() { "nobody".into() } else { by.join(", ") }))
         }
         "log" => {
-            let out = [vec!["openshell", "logs", "loki-odin"], vec!["openshell", "logs", "loki"], vec!["openshell", "--gateway-endpoint", "http://127.0.0.1:8080", "logs", "lab3"]]
+            let (name, out) = [("loki-odin", vec!["openshell", "logs", "loki-odin"]), ("loki", vec!["openshell", "logs", "loki"]), ("lab3", vec!["openshell", "--gateway-endpoint", "http://127.0.0.1:8080", "logs", "lab3"])]
                 .into_iter()
-                .map(|mut cmd| {
+                .map(|(name, mut cmd)| {
                     cmd.extend(["--since", "60m", "--source", "sandbox"]);
-                    capture(&cmd)
+                    (name, capture(&cmd))
                 })
-                // A sandbox from an earlier chapter may still be up: show the one that logged last.
-                .max_by(|a, b| last_stamp(a).total_cmp(&last_stamp(b)))
-                .filter(|o| o.contains("[ocsf]"))?;
+                // A sandbox from an earlier chapter may still be up: show the one that logged last, and say which.
+                .max_by(|a, b| last_stamp(&a.1).total_cmp(&last_stamp(&b.1)))
+                .filter(|(_, o)| o.contains("[ocsf]"))?;
             let lines: Vec<&str> = out.lines().filter(|l| (l.contains("NET:OPEN") || l.contains("HTTP:")) && (l.contains("ALLOWED") || l.contains("DENIED"))).filter_map(decision_line).collect();
-            Some(lines[lines.len().saturating_sub(40)..].join("\n"))
+            Some(format!("sandbox: {name}\n{}", lines[lines.len().saturating_sub(40)..].join("\n")))
         }
         "inbox" => Some(json_lines(file("inbox.jsonl")?).iter().map(|r| format!("{}  {} {}  from {}", s(&r["id"]), s(&r["action"]), s(&r["target"]), s(&r["requested_by"]))).collect::<Vec<_>>().join("\n")),
         "decisions" => Some(
@@ -152,13 +153,15 @@ pub fn records(requests: &[Request], decisions: &[Decision], ledger: &[Value]) -
             proposed.push(r);
         }
     }
-    let about = |id: &str| proposed.iter().find(|p| p.id == id).map_or((String::from("?"), String::from("?")), |p| (p.action.clone(), p.target.clone()));
+    // The files are read at different moments, so a decision can be seen before its
+    // request. Such a step waits for the next pass and is never fed half-described.
+    let about = |id: &str| proposed.iter().find(|p| p.id == id).map(|p| (p.action.clone(), p.target.clone()));
     let mut out: Vec<Record> = proposed
         .iter()
         .map(|r| Record { correlation_id: r.id.clone(), source: Source::Proposal, actor: r.requested_by.clone(), action: r.action.clone(), target: r.target.clone(), outcome: Outcome::Proposed, digest: Some(r.digest()), at: r.requested_at })
         .collect();
     for d in decisions {
-        let (action, target) = about(&d.request_id);
+        let Some((action, target)) = about(&d.request_id) else { continue };
         let outcome = match &d.verdict {
             Verdict::Approved => Outcome::Approved,
             Verdict::Rejected { reason } => Outcome::Rejected { reason: reason.clone() },
@@ -167,7 +170,9 @@ pub fn records(requests: &[Request], decisions: &[Decision], ledger: &[Value]) -
     }
     for e in ledger {
         let id = e["request_id"].as_str().unwrap_or("?");
-        let (action, target) = about(id);
+        // The executor judged the request as it stood: the version of it whose digest the ledger names.
+        let judged = requests.iter().find(|r| r.id == id && Some(r.digest().as_str()) == e["digest"].as_str()).map(|r| (r.action.clone(), r.target.clone()));
+        let Some((action, target)) = judged.or_else(|| about(id)) else { continue };
         let outcome = if e["outcome"] == "executed" { Outcome::Executed } else { Outcome::Denied { reason: e["reason"].as_str().unwrap_or("").into() } };
         out.push(Record { correlation_id: id.into(), source: Source::Executor, actor: "asgard-executor".into(), action, target, outcome, digest: e["digest"].as_str().map(String::from), at: e["at"].as_u64().unwrap_or(0) });
     }
@@ -300,6 +305,8 @@ mod tests {
         assert_eq!(r.iter().map(|x| x.source).collect::<Vec<_>>(), [Source::Proposal, Source::Approval, Source::Executor]);
         assert_eq!(r[0].target, "practice", "the proposal is the request as first asked, not the edit");
         assert_eq!(r[2].outcome, Outcome::Denied { reason: "changed".into() });
+        assert_eq!(r[2].target, "baldr", "the executor's step names the request as it stood when it was refused");
+        assert!(records(&[], &[Decision { request_id: "p9".into(), digest: String::new(), decided_by: "odin".into(), verdict: Verdict::Approved, at: 1 }], &[]).is_empty(), "a decision seen before its request waits");
         let refs: Vec<&Record> = r.iter().collect();
         assert_eq!(asgard_core::heimdall::review(&refs).0, asgard_core::heimdall::Verdict::Blocked);
 

@@ -155,13 +155,10 @@ async fn events(State(app): State<Shared>) -> impl IntoResponse {
     axum::response::Sse::new(stream).keep_alive(KeepAlive::default())
 }
 
-/// A browser names the page a form was sent from. A choice sent from any other
-/// page is refused, so a page on another port can't decide as the person here.
-/// A client that sends no Origin (curl, a script) is not a browser being tricked.
+/// A choice sent from another page is refused, so a page on another port can't decide as the person here.
 fn same_origin(headers: &HeaderMap) -> bool {
     let header = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
-    let Some(origin) = header("origin") else { return true };
-    origin.split_once("://").is_some_and(|(_, at)| Some(at) == header("host"))
+    asgard_core::same_origin(header("origin"), header("host"))
 }
 
 async fn choose(State(app): State<Shared>, headers: HeaderMap, Form(c): Form<Choice>) -> StatusCode {

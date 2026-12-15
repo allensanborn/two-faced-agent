@@ -363,8 +363,12 @@ pub fn run(args: &[&str]) -> i32 {
         println!("  cd {}", shell_quote(&lab.to_string_lossy()));
         println!("Every command in the tutorial is run from that folder. Ctrl-C here stops the checks.");
         // Chapters that run services get one page that shows all of them.
-        if fm.playground.name == "docker" && crate::panes::spawn() {
-            println!("\nEverything this chapter shows, on one page: http://{}", crate::panes::ADDR);
+        if fm.playground.name == "docker" {
+            if crate::panes::spawn() {
+                println!("\nEverything this chapter shows, on one page: http://{}", crate::panes::ADDR);
+            } else {
+                println!("\nThe one-page view is not available: something else is using {}. The chapter works without it.", crate::panes::ADDR);
+            }
         }
     }
     let order: Vec<String> = cards.iter().map(|c| c.name.clone()).chain(fm.tasks.keys().filter(|k| !cards.iter().any(|c| &c.name == *k)).cloned()).collect();
