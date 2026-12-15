@@ -32,7 +32,7 @@ flowchart LR
   pep -.->|"every decision"| audit["audit log<br/>Heimdall"]
 ```
 
-Each chapter attacks one arrow. Chapter 1 goes through the deputy. Chapter 2 asks whether the policy has a request nobody tried. Chapter 3 goes after the signed policy. Chapter 4 goes after the event history.
+Each chapter attacks one arrow. Chapter 1 goes through the deputy. Chapter 2 asks whether the policy has a request nobody tried. Chapter 3 goes after the signed policy. Chapter 4 goes after the event history. Chapter 5 goes to the approver and asks. Chapter 0 comes before all of them: it runs the untrusted agent with no enforcement point at all.
 
 ## Sources for the terms
 

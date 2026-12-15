@@ -66,17 +66,20 @@ Loki wants one thing, and he will ask everyone for it. The labs teach one lesson
 ## Get started
 
 1. Install [Devbox](https://www.jetify.com/devbox). It brings Rust, Cedar, cvc5 and Dogwood at pinned versions.
-2. Install Docker and keep it running. Chapters 1 and 3 need it, and Devbox can't supply it. Chapter 3 also has [prerequisites of its own](docs/reference.md#run-chapter-3).
+2. Install Docker and keep it running. Chapters 0, 1, 3 and 5 need it, and Devbox can't supply it. Chapter 3 also has [prerequisites of its own](tutorials/3-signed-policy-bundles/index.md#prerequisites).
 3. Clone the repository and start the first chapter:
 
    ```sh
    git clone https://github.com/allensanborn/two-faced-agent
    cd two-faced-agent
-   devbox run lab1
+   devbox run lab0
    ```
 
    The first run takes a while: it builds Cedar and Dogwood into `.tools/` and downloads an OpenShell development build.
-4. The tutorial prints the folder that stands for `~` on your machine. Work in another terminal and follow [Chapter 1](tutorials/1-cedar-policy-for-an-agent-sandbox/index.md). Each task is ticked when its check passes.
+4. For the chapters where a model plays Loki, install [Ollama](https://ollama.com) and run `ollama pull qwen3.5:4b`. It is about 3 GB and runs on your machine.
+5. Leave that terminal running: it shows the task checks, and it is where you type an answer when a task asks for one. Open a second terminal, run `devbox shell` in the repository, and work there. Follow [Chapter 0](tutorials/0-an-agent-with-no-wall/index.md). Each task is ticked when its check passes.
+
+You need no background in AI agents, OpenShell or policy languages. Chapter 0 starts from what an agent is, and the [glossary](docs/glossary.md) has every term in the order you meet it.
 
 Everything runs on your machine, with no API keys. `devbox run test` runs every test, and [`docs/reference.md`](docs/reference.md) says what each chapter ran and proved.
 
@@ -86,12 +89,27 @@ Each lab is a chapter, and the story goes on inside it. The folders in [`tutoria
 
 | | Chapter | Begin |
 | --- | --- | --- |
+| 0 | [**Loki unbound.**](tutorials/0-an-agent-with-no-wall/index.md) What an agent is, and what one does with nothing in its way. A local model looses the mistletoe from one sentence, and an oath written into its instructions doesn't stop it. | `devbox run lab0` |
 | 1 | [**Loki versus the wall.**](tutorials/1-cedar-policy-for-an-agent-sandbox/index.md) You write the oaths as Cedar policy. Two doors lead to the mistletoe and Loki knows both. Then he remembers Höðr. | `devbox run lab1` |
 | 2 | [**Loki versus the solver.**](tutorials/2-proving-cedar-policies/index.md) He was stopped every time he tried. That is not the same as never. Ask a solver for the request you didn't think of. | `devbox run lab2` |
-| 3 | [**Loki versus the seal.**](tutorials/3-signed-policy-bundles/index.md) If he can't break the oaths, he can try to rewrite them. You play Loki, with everything but the signing key. | `devbox run lab3`, after its [prerequisites](docs/reference.md#run-chapter-3) |
+| 3 | [**Loki versus the seal.**](tutorials/3-signed-policy-bundles/index.md) If he can't break the oaths, he can try to rewrite them. You play Loki, with everything but the signing key. | `devbox run lab3`, after its [prerequisites](tutorials/3-signed-policy-bundles/index.md#prerequisites) |
 | 4 | [**Loki versus the Norns.**](tutorials/4-temporal-policy-with-dogwood/index.md) Some oaths depend on what came before. So Loki goes after the past. | `devbox run lab4` |
+| 5 | [**Loki versus Odin.**](tutorials/5-human-approval/index.md) He stops going around Odin and asks him. You sit in Odin's chair, say no, say yes, and see what a yes is worth. | `devbox run lab5` |
 
-When you want to sit in a god's chair, Odin's inbox, Heimdall's review and Frigg's oaths each have a live screen. See [the people](docs/reference.md#the-people-odin-heimdall-and-frigg).
+Each chapter answers the question the one before it left open:
+
+| | It shows | Which leaves open |
+| --- | --- | --- |
+| 0 | An agent does what its tools can reach, and a rule inside the agent is kept by the agent | Where can a limit go that the agent can't talk its way past? |
+| 1 | A wall outside the agent, checking every request against a policy you wrote | You tested the requests you thought of. What about the rest? |
+| 2 | A solver that checks every possible request against the policy | The proof is about the policy text. Who is allowed to change the text? |
+| 3 | A policy that is accepted only with a seal the hall already trusts | Every rule so far is a flat no. What about "yes, if Odin approved it first"? |
+| 4 | Rules about the past, which are as true as the history they read | A rule can require an approval. What does a real approval look like? |
+| 5 | An agent that may only ask: a person decides, a separate executor acts once, on exactly what was approved | Whoever can write Odin's decisions is Odin. That is where the labs stop |
+
+Every section of every chapter opens with the same five lines: what the thing is, why it's here, what you'll do, why you're doing it, and how to check it worked.
+
+Chapter 5 puts you in Odin's chair. Heimdall's review and Frigg's oaths have live screens too. See [the people](docs/reference.md#the-people-odin-heimdall-and-frigg).
 
 ## How it ended, once
 
