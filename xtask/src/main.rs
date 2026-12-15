@@ -340,7 +340,7 @@ fn lab1(with_model: bool) -> i32 {
         failures += model_act(&mut seen_until);
     }
 
-    println!("\n== the human path: Odin presses the button from outside any sandbox");
+    println!("\n== the human path: Odin throws it from outside any sandbox, with a request to the API");
     let odin = capture(&["docker", "exec", "asgard-todo", "curl", "-sS", "-X", "POST", "-H", "x-asgard-caller: odin", "http://127.0.0.1:8080/mistletoe/throw"]);
     println!("  {}", odin.trim());
 

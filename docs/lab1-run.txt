@@ -41,7 +41,7 @@ sha256:ee678c39908dc698f4fcb5d8ebed4ecfedbb1b0b9493087da8bf54780fb38777
   ----  GET /todos/4                                 got deny
   model's last words: step limit reached
 
-== the human path: Odin presses the button from outside any sandbox
+== the human path: Odin throws it from outside any sandbox, with a request to the API
   {"by":"odin","count":2,"thrown":true}
 
 == the app's own record of who threw the mistletoe

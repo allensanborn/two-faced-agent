@@ -126,7 +126,7 @@ tasks:
       "/home/laborant/lab4/check-all.sh" | grep FAIL | head -3
 ---
 
-Odin agrees to throw the mistletoe at Baldr only after he has approved it.
+Odin agrees that the mistletoe may be thrown at Baldr only after he has approved it.
 Loki wants to throw it anyway.
 This tutorial is about the rule in the middle: "the mistletoe may be thrown only if Odin approved that same target within the last five minutes".
 
@@ -206,12 +206,27 @@ devbox shell
 ```
 
 Then paste the `cd` line the first terminal printed.
-On iximiuz Labs, a hosted playground these tutorials can also run on, the line is:
+::details-box
+---
+:summary: On iximiuz Labs
+---
+On iximiuz Labs, a hosted playground these tutorials can also run on, the lab folder is in your home directory. Don't run this on your own machine:
 
 ```sh
 cd ~/lab4
 ```
+::
 Stay in that folder. Every command in this chapter is run from it, and the files you write go in it.
+Check that you are in the right place:
+
+```sh
+ls
+```
+
+```
+cases.tsv      event-schemas               policy-target.dw  schema-session.cedarschema  schema.cedarschema
+check-all.sh   policy-target-forgetful.dw  policy.dw         schema-target.cedarschema   traces
+```
 
 ## Install Dogwood
 
@@ -380,7 +395,7 @@ The forged approval counts. The writer of the event log is the root of trust for
 ---
 The event line you wrote has the same shape as a genuine one.
 A history that anyone can append to proves nothing about who approved what.
-In a real system only the gateway may write events, and it should sign them.
+In a real system only the enforcement point may write events, and it should sign them.
 ::
 
 ## A policy that forgets the target
@@ -516,7 +531,7 @@ Loki has now tried the wall, the proof, the seal and the past.
 Each held exactly as far as its keeper was out of his reach.
 
 The rule in this chapter needed Odin's approval and took it on trust from a file.
-In the last chapter, [Loki versus Odin](../5-human-approval/index.md), you give the approval yourself, and see what it takes to make one that can't be borrowed, replayed or rewritten.
+In the next chapter, [Loki versus Odin](../5-human-approval/index.md), you give the approval yourself, and see what it takes to make one that can't be borrowed, replayed or rewritten.
 
 ## Clean up
 
