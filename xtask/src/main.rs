@@ -202,6 +202,7 @@ fn setup(with_model: bool) {
             // For the one-page view (panes.rs). Loki's sandbox still reaches the app only through its policy.
             "-p", "127.0.0.1:8088:8080",
             "-v", &format!("{}:/people", people.display()), "-e", "ASGARD_INBOX=/people/inbox.jsonl",
+            "-e", "ASGARD_DECISIONS=/people/decisions.jsonl", "-e", "ASGARD_LEDGER=/people/executed.jsonl",
             "-e", "ASGARD_OATHS=/people/oaths.jsonl", "-e", &format!("ASGARD_FRIGG_SECRET={}", frigg_secret(&people)),
             IMAGE, "asgard-todo",
         ]),
@@ -541,6 +542,7 @@ fn clean() {
     let _ = quiet(&["openshell", "sandbox", "delete", SANDBOX]);
     let _ = quiet(&["openshell", "sandbox", "delete", YAML_SANDBOX]);
     let _ = quiet(&["openshell", "sandbox", "delete", "loki-odin"]);
+    let _ = quiet(&["openshell", "sandbox", "delete", "executor"]);
     for sandbox in ["loki-naive", "loki-frigg"] {
         let _ = quiet(&["openshell", "sandbox", "delete", sandbox]);
     }

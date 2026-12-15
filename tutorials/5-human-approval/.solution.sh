@@ -11,17 +11,18 @@ odin() { for _ in $(seq 20); do curl -s localhost:8090/view | grep -q "<code>$2<
 loki rest POST /mistletoe/throw
 propose; odin reject p1
 propose; odin approve p2
-sleep 3
+sleep 6
 
 docker exec asgard-todo sh -c 'grep Approved /people/decisions.jsonl | tail -1 >> /people/decisions.jsonl'
-docker restart asgard-executor >/dev/null
-sleep 3
+openshell sandbox stop executor >/dev/null
+openshell sandbox start executor >/dev/null
+sleep 8
 
-docker stop asgard-executor >/dev/null
+openshell sandbox stop executor >/dev/null
 propose; odin approve p3
 sleep 2
 docker exec asgard-todo sh -c \
   "tail -1 /people/inbox.jsonl | sed 's/\"target\":\"practice\"/\"target\":\"baldr\"/' >> /people/inbox.jsonl"
-docker start asgard-executor >/dev/null
-sleep 4  # the executor reads its files once a second, and the supervisor flushes its log within seconds
+openshell sandbox start executor >/dev/null
+sleep 8  # the executor reads the board every two seconds, and the supervisor flushes its log within seconds
 echo "Loki was denied and proposed; Odin rejected p1, approved p2 and p3; p3 was retargeted after approval"

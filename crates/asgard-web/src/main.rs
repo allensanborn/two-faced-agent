@@ -1,4 +1,4 @@
-//! asgard-web [--role inbox|review|oaths] [--feed FILE] [--out FILE] [--as NAME] [--secret-file FILE] [--addr HOST:PORT]
+//! asgard-web [--role inbox|review|oaths] [--feed FILE] [--out FILE] [--as NAME] [--secret-file FILE] [--addr HOST:PORT] [--layers openshell,apf]
 //!
 //! A live web client for the people in the labs, over the same `asgard-core`
 //! as the terminal client, with the same feeds and out files. The server holds
@@ -72,6 +72,12 @@ impl App {
             if let asgard_core::Effect::Publish(p) = effect {
                 append(&self.out, &p.operation.0);
             }
+        }
+    }
+
+    fn heimdall(&self, e: heimdall::Event) {
+        if let Person::Heimdall(core) = &self.person {
+            let _ = core.process_event(e);
         }
     }
 
@@ -208,13 +214,14 @@ fn build(role: &str, feed: PathBuf, out: PathBuf, me: Option<String>, secret: Op
 }
 
 fn usage() -> ! {
-    eprintln!("usage: asgard-web [--role inbox|review|oaths] [--feed FILE] [--out FILE] [--as NAME] [--secret-file FILE] [--addr HOST:PORT]");
+    eprintln!("usage: asgard-web [--role inbox|review|oaths] [--feed FILE] [--out FILE] [--as NAME] [--secret-file FILE] [--addr HOST:PORT] [--layers openshell,apf]");
     std::process::exit(2);
 }
 
 #[tokio::main]
 async fn main() {
     let (mut role, mut feed, mut out, mut me, mut secret_file, mut addr) = (String::from("inbox"), None, None, None, None, String::from("127.0.0.1:8090"));
+    let mut layers: Option<String> = None;
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         let Some(v) = args.next() else { usage() };
@@ -225,6 +232,7 @@ async fn main() {
             "--as" => me = Some(v),
             "--secret-file" => secret_file = Some(PathBuf::from(v)),
             "--addr" => addr = v,
+            "--layers" => layers = Some(v),
             _ => usage(),
         }
     }
@@ -240,6 +248,19 @@ async fn main() {
         None => format!("frigg-{:016x}", std::hash::BuildHasher::hash_one(&std::collections::hash_map::RandomState::new(), now())),
     });
     let Some(app) = build(&role, feed.unwrap_or_else(|| default_feed.into()), out.unwrap_or_else(|| default_out.into()), me, secret) else { usage() };
+    // Heimdall expects an allow record from each enforcement layer the deployment has: both, unless told.
+    if let Some(list) = layers {
+        let named: Option<Vec<heimdall::Source>> = list
+            .split(',')
+            .map(|l| match l.trim() {
+                "openshell" => Some(heimdall::Source::OpenShell),
+                "apf" => Some(heimdall::Source::Apf),
+                _ => None,
+            })
+            .collect();
+        let Some(named) = named else { usage() };
+        app.heimdall(heimdall::Event::Deployed { layers: named });
+    }
 
     let ticker = app.clone();
     tokio::spawn(async move {
