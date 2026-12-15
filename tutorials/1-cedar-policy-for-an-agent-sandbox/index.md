@@ -264,8 +264,8 @@ cd ~/lab1
 ::
 Stay in that folder. Every command in this chapter is run from it, and the files you write go in it.
 
-The first terminal also prints a link, `http://127.0.0.1:8099`.
-Open it in a browser and keep it beside your terminal: it is one page that shows the board, its record and the sandbox log, updating by itself.
+The chapter page links to the live view, `http://127.0.0.1:8099`.
+Open it beside the chapter: it is one page that shows the board, its record and the sandbox log, updating by itself.
 The board on that page is the board as Odin sees it, in your browser, outside any sandbox. Its red button is his, and pressing it counts as a throw by Odin, so leave it alone until the section "Only Odin" asks you to press it.
 Everything on it can also be read with the commands in the text, and the text shows those commands so that you know where each thing comes from.
 

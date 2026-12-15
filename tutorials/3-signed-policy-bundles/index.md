@@ -349,8 +349,8 @@ Go to the working folder: paste the `cd` line the first terminal printed.
 (On iximiuz Labs, a hosted playground these tutorials can also run on, it is your home directory.)
 Stay in that folder. Every command in this chapter is run from it, except where the text says "in the repository".
 
-The first terminal also prints a link, `http://127.0.0.1:8099`.
-Open it in a browser: once you have made a sandbox, that page shows its log and APF's audit log, updating by themselves.
+The chapter page links to the live view, `http://127.0.0.1:8099`.
+Open it beside the chapter: once you have made a sandbox, that page shows its log and APF's audit log, updating by themselves.
 The log pane's first line names the sandbox it is showing. It should say `lab3`. If it names another, that sandbox is left over from an earlier chapter and has logged more recently: it will change once `lab3` makes a request.
 
 Copy the kit into the working folder, then look at what you have.
