@@ -1,9 +1,9 @@
 //! cargo xtask up | down
 //!
 //! One local OpenShell development gateway for every lab, kept inside the clone.
-//! `up` downloads the rolling `dev` release (CLI, gateway, Docker driver) into
-//! the git-ignored `.tools/openshell/real`, checks each archive against the
-//! release's own checksum file, makes TLS material, starts the gateway in the
+//! `up` downloads the rolling `dev` release (CLI, gateway) into the git-ignored
+//! `.tools/openshell/real`, checks each archive against the release's own
+//! checksum file, builds the Docker driver from source when the release lacks it, makes TLS material, starts the gateway in the
 //! background and registers it. `.tools/openshell/bin/openshell` is a wrapper
 //! that keeps the CLI's registration in `.tools/openshell/config`, so nothing
 //! under `~/.config` changes. Every xtask command puts that wrapper first on
@@ -73,15 +73,8 @@ fn install(h: &Path) {
     ] {
         let want = sums.lines().find(|l| l.ends_with(&format!("  {asset}"))).and_then(|l| l.split_whitespace().next()).unwrap_or("");
         if want.is_empty() && asset.starts_with("openshell-driver-docker") {
-            // Upstream moved the compute drivers out of NVIDIA/openshell on 2026-12-10 (commit b1c0ad5).
-            eprintln!(
-                "error: OpenShell's development release no longer includes its Docker driver ({asset}),\n\
-                 so a new install can't be completed. Nothing is wrong with your machine.\n\
-                 The drivers moved to https://github.com/ai-openshell/desktop, which publishes no builds yet.\n\
-                 Chapters 2 and 4 need no OpenShell and still run: devbox run lab2, devbox run lab4.\n\
-                 Status: https://github.com/allensanborn/two-faced-agent#get-started"
-            );
-            std::process::exit(1);
+            build_driver(h, &real.join(into));
+            continue;
         }
         must(!want.is_empty(), &format!("{asset} is not in the dev release's checksum files"));
         let p = dl.join(&asset);
@@ -99,6 +92,26 @@ fn install(h: &Path) {
     )
     .expect("write wrapper");
     must(quiet(&["chmod", "+x", &wrapper.to_string_lossy()]), "chmod failed");
+}
+
+/// Upstream moved the compute drivers out of the core release on 2026-12-10 (commit b1c0ad5),
+/// and their new home publishes no builds, so the driver is built from source.
+/// This desktop commit pins OpenShell core at a1efbb383, the commit the dev release was built from on 2026-12-16.
+/// shortcut: the dev release keeps moving, so this pin can fall behind it; bump it when sandboxes stop starting.
+const DESKTOP: &str = "https://github.com/ai-openshell/desktop";
+const DESKTOP_REV: &str = "65be972";
+
+fn build_driver(h: &Path, into: &Path) {
+    println!("   openshell-driver-docker: not in the dev release; building it from {DESKTOP} (a few minutes, once)");
+    let root = h.join("build");
+    let ok = Command::new("cargo")
+        .args(["install", "--locked", "--quiet", "--git", DESKTOP, "--rev", DESKTOP_REV, "openshell-driver-docker", "--root"])
+        .arg(&root)
+        .status()
+        .is_ok_and(|s| s.success());
+    must(ok, "could not build the Docker driver; see the cargo output above");
+    std::fs::create_dir_all(into).expect("mkdir");
+    std::fs::copy(root.join("bin/openshell-driver-docker"), into.join("openshell-driver-docker")).expect("copy the driver");
 }
 
 fn running(h: &Path) -> bool {

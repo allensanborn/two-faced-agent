@@ -1,87 +1,87 @@
 {
   "lockfile_version": "1",
   "packages": {
-    "cargo@1.98.1": {
-      "last_modified": "2026-10-16T02:15:57Z",
-      "resolved": "github:NixOS/nixpkgs/f20cd90e28fe0403873f473b29e42662cd86e8c4#cargo",
+    "cargo@1.99.1": {
+      "last_modified": "2026-12-14T13:55:37Z",
+      "resolved": "github:NixOS/nixpkgs/898d20eb25585b8c1943adfe41b3da52a14f4575#cargo",
       "source": "devbox-search",
-      "version": "1.98.1",
+      "version": "1.99.1",
       "systems": {
         "aarch64-darwin": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/z76zwygvlbbapfasr22i7xxrsi9w2wm6-cargo-1.98.1",
+              "path": "/nix/store/z8pcc7w0sanmnywxbqrclmiqjw80s68k-cargo-1.99.1",
               "default": true
             }
           ],
-          "store_path": "/nix/store/z76zwygvlbbapfasr22i7xxrsi9w2wm6-cargo-1.98.1"
+          "store_path": "/nix/store/z8pcc7w0sanmnywxbqrclmiqjw80s68k-cargo-1.99.1"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/4xg2np6a2m3ff0camgca44rb5h8g71nl-cargo-1.98.1",
+              "path": "/nix/store/vzfqgwb9fg0ypxmpbz845qqw6gmzj5s2-cargo-1.99.1",
               "default": true
             }
           ],
-          "store_path": "/nix/store/4xg2np6a2m3ff0camgca44rb5h8g71nl-cargo-1.98.1"
+          "store_path": "/nix/store/vzfqgwb9fg0ypxmpbz845qqw6gmzj5s2-cargo-1.99.1"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/gmgfpzc0w2pgby0lmq9r88m39albiyfw-cargo-1.98.1",
+              "path": "/nix/store/qcvz2m54clyc8ay5p072yaks19wyq9hw-cargo-1.99.1",
               "default": true
             }
           ],
-          "store_path": "/nix/store/gmgfpzc0w2pgby0lmq9r88m39albiyfw-cargo-1.98.1"
+          "store_path": "/nix/store/qcvz2m54clyc8ay5p072yaks19wyq9hw-cargo-1.99.1"
         }
       }
     },
-    "clippy@1.98.1": {
-      "last_modified": "2026-10-16T02:15:57Z",
-      "resolved": "github:NixOS/nixpkgs/f20cd90e28fe0403873f473b29e42662cd86e8c4#clippy",
+    "clippy@1.99.1": {
+      "last_modified": "2026-12-14T13:55:37Z",
+      "resolved": "github:NixOS/nixpkgs/898d20eb25585b8c1943adfe41b3da52a14f4575#clippy",
       "source": "devbox-search",
-      "version": "1.98.1",
+      "version": "1.99.1",
       "systems": {
         "aarch64-darwin": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/jvl6y2f6qsf9vx8ilarszj5dgslx36nx-clippy-1.98.1",
+              "path": "/nix/store/vssr8ggh5vwkc9wy06qfp7x3086k3a81-clippy-1.99.1",
               "default": true
             }
           ],
-          "store_path": "/nix/store/jvl6y2f6qsf9vx8ilarszj5dgslx36nx-clippy-1.98.1"
+          "store_path": "/nix/store/vssr8ggh5vwkc9wy06qfp7x3086k3a81-clippy-1.99.1"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/w9kivxp20b1hjjkbjj7w0429f01ppjka-clippy-1.98.1",
+              "path": "/nix/store/xz0m62c3i3795m2669757ybcqpc58s5y-clippy-1.99.1",
               "default": true
             },
             {
               "name": "debug",
-              "path": "/nix/store/ig4cbf7ifalk3sfff0s0i8jnlljhz277-clippy-1.98.1-debug"
+              "path": "/nix/store/mz52dl8z0zk93436xdq01pcgzc7gxzpx-clippy-1.99.1-debug"
             }
           ],
-          "store_path": "/nix/store/w9kivxp20b1hjjkbjj7w0429f01ppjka-clippy-1.98.1"
+          "store_path": "/nix/store/xz0m62c3i3795m2669757ybcqpc58s5y-clippy-1.99.1"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/6gm66glch86pxdpmbrn6qrg9m1jyj2vm-clippy-1.98.1",
+              "path": "/nix/store/2b629451z90vqa2bj3hn3q54v298j7r4-clippy-1.99.1",
               "default": true
             },
             {
               "name": "debug",
-              "path": "/nix/store/xmvkbf50grlxm1c467ngj1j1kgfc4c8n-clippy-1.98.1-debug"
+              "path": "/nix/store/sl9j5mf6pdmf3j7yy97csm5f8ixrwabf-clippy-1.99.1-debug"
             }
           ],
-          "store_path": "/nix/store/6gm66glch86pxdpmbrn6qrg9m1jyj2vm-clippy-1.98.1"
+          "store_path": "/nix/store/2b629451z90vqa2bj3hn3q54v298j7r4-clippy-1.99.1"
         }
       }
     },
@@ -226,107 +226,107 @@
         }
       }
     },
-    "rustc@1.98.1": {
-      "last_modified": "2026-10-16T02:15:57Z",
+    "rustc@1.99.1": {
+      "last_modified": "2026-12-14T13:55:37Z",
       "plugin_version": "0.0.1",
-      "resolved": "github:NixOS/nixpkgs/f20cd90e28fe0403873f473b29e42662cd86e8c4#rustc",
+      "resolved": "github:NixOS/nixpkgs/898d20eb25585b8c1943adfe41b3da52a14f4575#rustc",
       "source": "devbox-search",
-      "version": "1.98.1",
+      "version": "1.99.1",
       "systems": {
         "aarch64-darwin": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/yb6wa0sk67mynp3k90lw9jgcdjk9msrs-rustc-wrapper-1.98.1",
+              "path": "/nix/store/i16nh2pndl6izb4fbpmdzk4qq0ngkpx7-rustc-wrapper-1.99.1",
               "default": true
             },
             {
               "name": "man",
-              "path": "/nix/store/52a882rxhl50v46qm10820aa8n5n3xcv-rustc-wrapper-1.98.1-man",
+              "path": "/nix/store/82hx2pgh0bpw3jighcrmr9qgmj1g4mcc-rustc-wrapper-1.99.1-man",
               "default": true
             },
             {
               "name": "doc",
-              "path": "/nix/store/yhfspxrjqm5ysi79f2y6srsd6y4r1602-rustc-wrapper-1.98.1-doc"
+              "path": "/nix/store/32m0a5ywpdw0gag85pigb9g81yzdhxsb-rustc-wrapper-1.99.1-doc"
             }
           ],
-          "store_path": "/nix/store/yb6wa0sk67mynp3k90lw9jgcdjk9msrs-rustc-wrapper-1.98.1"
+          "store_path": "/nix/store/i16nh2pndl6izb4fbpmdzk4qq0ngkpx7-rustc-wrapper-1.99.1"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/8dpmmiq8hdj1z4fvig4ch1mfid0vzrxm-rustc-wrapper-1.98.1",
+              "path": "/nix/store/2i51m5d0gf2jlc9ch9lq2rgbfgr4w2cf-rustc-wrapper-1.99.1",
               "default": true
             },
             {
               "name": "man",
-              "path": "/nix/store/r8fchqs0dq0d6hw96jl3n37p0vpkp603-rustc-wrapper-1.98.1-man",
+              "path": "/nix/store/4czbijslc9i624hq4rmy48lkyymp03nw-rustc-wrapper-1.99.1-man",
               "default": true
             },
             {
               "name": "doc",
-              "path": "/nix/store/i2iwz1pzzsy8wr9ijq4p3pclqfmzdvkf-rustc-wrapper-1.98.1-doc"
+              "path": "/nix/store/wkz5v043as8fm5mnym0y886g98vizmbr-rustc-wrapper-1.99.1-doc"
             }
           ],
-          "store_path": "/nix/store/8dpmmiq8hdj1z4fvig4ch1mfid0vzrxm-rustc-wrapper-1.98.1"
+          "store_path": "/nix/store/2i51m5d0gf2jlc9ch9lq2rgbfgr4w2cf-rustc-wrapper-1.99.1"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/hr3npzrq9l029s5hf948by203m6qz3lw-rustc-wrapper-1.98.1",
+              "path": "/nix/store/7ab7f0igrr7w2qj5j1kgfcql2xmzkrxg-rustc-wrapper-1.99.1",
               "default": true
             },
             {
               "name": "man",
-              "path": "/nix/store/0y1vday672aw7dp36ms72bcdpdsxdwri-rustc-wrapper-1.98.1-man",
+              "path": "/nix/store/zazcbnyabm0z3lr3p8xxs6iacbvaa7cy-rustc-wrapper-1.99.1-man",
               "default": true
             },
             {
               "name": "doc",
-              "path": "/nix/store/rf1fpdx7xg9wzvi7fkw9qwnk565n5yci-rustc-wrapper-1.98.1-doc"
+              "path": "/nix/store/gr7vsrg2l78vis9qlhrbr59rqbicc66d-rustc-wrapper-1.99.1-doc"
             }
           ],
-          "store_path": "/nix/store/hr3npzrq9l029s5hf948by203m6qz3lw-rustc-wrapper-1.98.1"
+          "store_path": "/nix/store/7ab7f0igrr7w2qj5j1kgfcql2xmzkrxg-rustc-wrapper-1.99.1"
         }
       }
     },
-    "rustfmt@1.98.1": {
-      "last_modified": "2026-10-16T02:15:57Z",
-      "resolved": "github:NixOS/nixpkgs/f20cd90e28fe0403873f473b29e42662cd86e8c4#rustfmt",
+    "rustfmt@1.99.1": {
+      "last_modified": "2026-12-14T13:55:37Z",
+      "resolved": "github:NixOS/nixpkgs/898d20eb25585b8c1943adfe41b3da52a14f4575#rustfmt",
       "source": "devbox-search",
-      "version": "1.98.1",
+      "version": "1.99.1",
       "systems": {
         "aarch64-darwin": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/h41jkm31a230rcqi34i75wh43g8g416q-rustfmt-1.98.1",
+              "path": "/nix/store/p09n4k6q54fv87ba1k74zdgz6b1hcd78-rustfmt-1.99.1",
               "default": true
             }
           ],
-          "store_path": "/nix/store/h41jkm31a230rcqi34i75wh43g8g416q-rustfmt-1.98.1"
+          "store_path": "/nix/store/p09n4k6q54fv87ba1k74zdgz6b1hcd78-rustfmt-1.99.1"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/9gwyibcslw6awpfxgxjnpi0mqc6ha0xg-rustfmt-1.98.1",
+              "path": "/nix/store/jga7p5byki20wd0szl5jx981c371skxh-rustfmt-1.99.1",
               "default": true
             }
           ],
-          "store_path": "/nix/store/9gwyibcslw6awpfxgxjnpi0mqc6ha0xg-rustfmt-1.98.1"
+          "store_path": "/nix/store/jga7p5byki20wd0szl5jx981c371skxh-rustfmt-1.99.1"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/9a9y1zij83al5wqvdhx7lrs9b8cqv688-rustfmt-1.98.1",
+              "path": "/nix/store/v5jxqwd2fx77y1id0blk0bkiwq0jcdyd-rustfmt-1.99.1",
               "default": true
             }
           ],
-          "store_path": "/nix/store/9a9y1zij83al5wqvdhx7lrs9b8cqv688-rustfmt-1.98.1"
+          "store_path": "/nix/store/v5jxqwd2fx77y1id0blk0bkiwq0jcdyd-rustfmt-1.99.1"
         }
       }
     }
