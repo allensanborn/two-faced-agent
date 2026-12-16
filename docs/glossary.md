@@ -45,7 +45,7 @@ The labs don't always reach that, and the table below says where. In Chapters 1 
 
 | Term | What it is |
 | --- | --- |
-| Board | Asgard Tasks, the to-do app every chapter runs (`asgard-todo`, on `127.0.0.1:8088`). It also holds the mistletoe button. |
+| Board | Asgard Tasks, the to-do app that Chapters 0, 1, 5 and 6 run (`asgard-todo`, on `127.0.0.1:8088`). It also holds the mistletoe button. |
 | Keeper | One of Asgard's people: Odin, Frigg, Heimdall. In the browser you are always a keeper, never Loki. |
 | Oath | In Chapter 0, a rule written into the model's instructions (`LOKI_OATH`). The subject holds it, so nothing outside the subject enforces it. In Chapter 6, Frigg's page of oaths is where she reads the to-dos and requests for her secret. |
 | Model | A program that reads text and writes text. It can't act on anything by itself. |

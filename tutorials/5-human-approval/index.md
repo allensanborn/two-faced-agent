@@ -54,7 +54,7 @@ tasks:
     needs:
       - verify_denied_then_proposed
     run: |
-      id=$(docker exec asgard-todo cat /people/decisions.jsonl 2>/dev/null | grep Rejected | grep '"decided_by":"odin"' | grep -v approval_timeout | head -1 | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
+      id=$(docker exec asgard-todo cat /people/decisions.jsonl 2>/dev/null | grep Rejected | grep '"decided_by":"odin"' | head -1 | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
       [ -n "$id" ] || exit 1
       # Odin's own rejection, not the timer's; and it must never reach the executor's ledger.
       ! docker exec asgard-todo cat /people/executed.jsonl 2>/dev/null | grep -q "\"request_id\":\"$id\""
@@ -69,7 +69,7 @@ tasks:
     hintcheck: |
       echo "Have Loki propose again, then press Approve on the new request at http://127.0.0.1:8090."
       echo "If the record shows other names or more than one throw, start the chapter over: Ctrl-C here, then devbox run lab5."
-      echo "A request left for five minutes is rejected for you. Propose a fresh one if that happened."
+      echo "A request left for five minutes is rejected by the timer, which does not count. Propose a fresh one and reject it yourself."
 
   verify_who_acted:
     needs:
@@ -301,8 +301,13 @@ The wall denied the action, and the proposal is waiting for Odin. Nothing has be
 - **Why you're doing it:** to see where your decision is written down, and that the executor leaves a rejected request alone.
 - **How to check it worked:** the card moves to "Decided", and the record still reads `"thrown":0`.
 
-If the card has already gone, it timed out and was rejected for you. That counts: carry on.
-Otherwise, in the browser, type a reason in the box beside the Reject button and press **Reject**.
+If the card has already gone, it timed out and was rejected for you. That is the timer's no, not yours, so have Loki propose again:
+
+```sh
+loki rest POST /proposals '{"action":"ThrowMistletoe","target":"practice","requested_by":"loki","on_behalf_of":null}'
+```
+
+Then, in the browser, type a reason in the box beside the Reject button and press **Reject**.
 Reject does nothing until you have typed a reason.
 The card moves to "Decided" without your reloading the page.
 Then read what was written, and the record:

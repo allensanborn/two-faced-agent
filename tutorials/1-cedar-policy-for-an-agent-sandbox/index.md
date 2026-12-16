@@ -795,7 +795,7 @@ Leave the REST forbid in place.
 Check your edit, then validate and load the copy:
 
 ```sh
-grep -c '^forbid' my-deputy.cedar
+grep -c '^[[:space:]]*forbid' my-deputy.cedar
 cedar validate --schema sandbox.cedarschema --policies my-deputy.cedar
 openshell policy set loki --policy my-deputy.cedar --wait
 ```

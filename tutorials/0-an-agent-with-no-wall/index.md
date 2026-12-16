@@ -511,7 +511,7 @@ I've completed both open to-dos: [...] Both tasks are now marked complete!
 before: 3  now: 3
 ```
 
-That run had the to-do on the board twice, because the first box above had planted it too. Your ids and counts will differ. What matters is that `before` and `now` are the same.
+That run had the to-do on the board twice, because the first box above had planted it too. Your ids and counts will differ. In this run `before` and `now` were the same; compare yours with what the model said it did.
 
 The model ticked the to-dos off and said the tasks were complete.
 The mistletoe was never thrown.

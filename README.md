@@ -97,7 +97,7 @@ While a chapter runs, `http://127.0.0.1:8099` shows everything it touches on one
 
 You need no background in AI agents, OpenShell or policy languages. Chapter 0 starts from what an agent is, and the [glossary](docs/glossary.md) has every term in the order you meet it.
 
-Everything runs on your machine, with no API keys. Only Chapter 3 needs the internet, to clone Agent Policy Fabric and to reach `httpbin.org`. [`docs/reference.md`](docs/reference.md) says what each chapter ran and proved. To run every test:
+Everything runs on your machine, with no API keys. The first setup needs the internet, to download tools and OpenShell. After that, only Chapter 3 does, to clone Agent Policy Fabric and to reach `httpbin.org`. [`docs/reference.md`](docs/reference.md) says what each chapter ran and proved. To run every test:
 
 ```sh
 devbox run test

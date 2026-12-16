@@ -127,7 +127,7 @@ pub fn page(first: &str) -> String {
 const view = document.getElementById('view');
 // The view is replaced every second, so a reason being typed is carried across the swap.
 new EventSource('/events').onmessage = e => {{
-  const typed = {{}};
+  const typed = Object.create(null);
   view.querySelectorAll('input[data-for]').forEach(i => {{ typed[i.dataset.for] = i.value; }});
   const f = document.activeElement, focused = f && f.dataset ? f.dataset.for : undefined;
   const at = focused !== undefined ? [f.selectionStart, f.selectionEnd] : null;
