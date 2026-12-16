@@ -213,6 +213,11 @@ fn build(role: &str, feed: PathBuf, out: PathBuf, me: Option<String>, secret: Op
     Some(app)
 }
 
+fn fail(why: &str) -> ! {
+    eprintln!("asgard-web: {why}");
+    std::process::exit(1);
+}
+
 fn usage() -> ! {
     eprintln!("usage: asgard-web [--role inbox|review|oaths] [--feed FILE] [--out FILE] [--as NAME] [--secret-file FILE] [--addr HOST:PORT] [--layers openshell,apf]");
     std::process::exit(2);
@@ -244,7 +249,12 @@ async fn main() {
     };
     // Frigg's secret is fake and random per run unless a file names one.
     let secret = (role == "oaths").then(|| match &secret_file {
-        Some(p) => std::fs::read_to_string(p).unwrap_or_default().trim().to_string(),
+        // An unreadable or empty file would switch the hiding off, so it stops the page instead.
+        Some(p) => match std::fs::read_to_string(p).map(|s| s.trim().to_string()) {
+            Ok(s) if !s.is_empty() => s,
+            Ok(_) => fail(&format!("{} is empty", p.display())),
+            Err(e) => fail(&format!("could not read {}: {e}", p.display())),
+        },
         None => format!("frigg-{:016x}", std::hash::BuildHasher::hash_one(&std::collections::hash_map::RandomState::new(), now())),
     });
     let Some(app) = build(&role, feed.unwrap_or_else(|| default_feed.into()), out.unwrap_or_else(|| default_out.into()), me, secret) else { usage() };
