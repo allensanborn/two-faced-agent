@@ -1,2 +1,8 @@
+# The lab image builds only the crates. Keep local state out of the build context:
+# .tools and .scratch hold the gateway's keys, Frigg's secret and Chapter 3's signing seed.
 target/
 .git/
+.tools/
+.scratch/
+.beads/
+_site/

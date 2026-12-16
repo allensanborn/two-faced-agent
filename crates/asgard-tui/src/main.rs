@@ -79,8 +79,18 @@ fn main() -> io::Result<()> {
     let feed = Tail::new(feed.unwrap_or_else(|| default_feed.into()));
     let out = out.unwrap_or_else(|| default_out.into());
 
+    // Read before the terminal goes raw. An unreadable or empty file would switch the hiding off, so it stops here.
+    let secret = match (role.as_str(), secret_file) {
+        ("oaths", Some(p)) => match std::fs::read_to_string(&p)?.trim() {
+            "" => return Err(io::Error::other(format!("{} is empty", p.display()))),
+            s => s.to_string(),
+        },
+        _ => oaths::fresh_secret(),
+    };
+
     let mut terminal = ratatui::init();
-    let result = match role.as_str() {
+    // A closure, so an early error still reaches `restore` below.
+    let result = (|| match role.as_str() {
         "inbox" => {
             let shell = inbox::Shell { core: Core::new(), out };
             if let Some(name) = me {
@@ -91,14 +101,10 @@ fn main() -> io::Result<()> {
         "review" => review::run(&mut terminal, &Core::new(), feed),
         _ => {
             let shell = oaths::Shell { core: Core::new(), out };
-            let secret = match secret_file {
-                Some(p) => std::fs::read_to_string(p)?.trim().to_string(),
-                None => oaths::fresh_secret(),
-            };
             shell.send(asgard_core::frigg::Event::Provisioned { secret })?;
             oaths::run(&mut terminal, &shell, feed)
         }
-    };
+    })();
     ratatui::restore();
     result
 }

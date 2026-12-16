@@ -34,7 +34,7 @@ tasks:
   verify_lab_running:
     run: |
       openshell status >/dev/null 2>&1 || exit 1
-      [ "$(docker inspect -f '{{.State.Running}}' asgard-todo asgard-mcp 2>/dev/null | sort -u)" = "true" ]
+      [ "$(docker inspect -f '{{.State.Running}}' asgard-todo asgard-mcp 2>/dev/null | grep -c true)" = 2 ]
     hintcheck: |
       if ! openshell status >/dev/null 2>&1; then
         echo "No OpenShell gateway answers. In the repository, run: cargo xtask up"
@@ -199,7 +199,8 @@ It does not show who may change the policy. That is [Chapter 3](../3-signed-poli
 
 ## Prerequisites
 
-- [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running, and ports 8088 and 8099 free.
+- [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running, and ports 8088, 8099 and 17670 free. Port 17670 is the OpenShell gateway's.
+- A web browser on the same machine.
 - This repository, cloned. Commands that start with `devbox` or `cargo xtask` are run in its folder.
 - [Chapter 0](../0-an-agent-with-no-wall/index.md) is not required, but this chapter answers the question it ends on.
 - For the optional last section: [Ollama](https://ollama.com) with `qwen3.5:4b`.
@@ -351,6 +352,7 @@ Cedar decides each request in three steps:
 
 You can check a policy file against OpenShell's Cedar schema before you load it.
 The schema lists every action and every attribute a policy can read, so a misspelt name is caught here and not by Loki.
+The policy files are named by act: `act1.cedar` is the first step of this chapter, `act2.cedar` the second, and so on. "Act" is this repository's name for one step of a lab.
 In your second terminal:
 
 ```sh
@@ -468,7 +470,7 @@ The connection was refused before any HTTP was sent.
 :validateRegex: ^\S+$
 ---
 #active
-Each log line names the policy that decided it. Enter the policy name in the `DENIED` line.
+Each log line names the policy that decided it. Enter exactly what follows `policy:` in the `DENIED` line, even if it is a single symbol.
 #completed
 `-` means no policy matched. Nothing permitted the connection, so Cedar denied it by default.
 ::
@@ -793,7 +795,7 @@ Leave the REST forbid in place.
 Check your edit, then validate and load the copy:
 
 ```sh
-grep -c 'forbid (' my-deputy.cedar
+grep -c '^[[:space:]]*forbid' my-deputy.cedar
 cedar validate --schema sandbox.cedarschema --policies my-deputy.cedar
 openshell policy set loki --policy my-deputy.cedar --wait
 ```

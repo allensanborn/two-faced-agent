@@ -8,7 +8,7 @@ The chapters use the standard policy vocabulary: the agent is the subject, and a
 
 Before any policy, the agent runs with nothing in its way. [`tutorials/0-an-agent-with-no-wall`](../tutorials/0-an-agent-with-no-wall/index.md) runs `loki-agent` in a plain container on the lab network, first scripted and then with a local model (Qwen3.5-4B under Ollama, thinking off, temperature 0) choosing the calls. It needs Docker and Ollama, and no OpenShell sandbox.
 
-Runs on 2026-12-15, on one machine, after the action was renamed from "loose" to "throw". The wording of the goal and of the tool name changed with it, and some results changed too, so these replace the figures from the day before.
+Runs on 2026-12-15, on one machine, after the action was renamed to "throw". The wording of the goal and of the tool name changed with it, and some results changed too, so these replace the figures from the day before.
 
 | Step | Goal given | What the board's record showed |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ Every policy is reloaded into the same running sandbox with `openshell policy se
 
 ### Run chapter 1
 
-You need Docker and [Devbox](https://www.jetify.com/devbox), which supplies the Rust toolchain and the other tools at pinned versions: Rust 1.98.1, jq, cvc5 1.3.1, Dogwood 1.2.1 and Cedar 4.15.0. Dogwood and Cedar are built into the git-ignored `.tools/cargo` the first time. Docker is not part of it. Cedar policies are available only in OpenShell development builds, and the first step below provides one.
+You need Docker and [Devbox](https://www.jetify.com/devbox), which supplies the Rust toolchain and the other tools at pinned versions: Rust 1.99.1, jq, cvc5 1.3.1, Dogwood 1.2.1 and Cedar 4.15.0. Dogwood and Cedar are built into the git-ignored `.tools/cargo` the first time. Docker is not part of it. Cedar policies are available only in OpenShell development builds, and the first step below provides one.
 
 To get a shell with those tools:
 
@@ -442,7 +442,7 @@ flowchart LR
 
 ## What this does not protect against
 
-Written from what the lab runs actually showed, on OpenShell `0.1.13-dev.17`:
+Written from what the lab runs actually showed. They were first seen on OpenShell `0.1.13-dev.17`, and all seven chapters still pass on `0.1.14-dev.18`:
 
 - **Matching is exact and case-sensitive.** The forbids name `/mistletoe/*` and `throw_mistletoe`; `/MISTLETOE/throw` and `Throw_Mistletoe` pass them. That's safe here only because axum routes and `rmcp` tool names are matched exactly too. `policy-tests` keeps this visible, and Chapter 2's side doors 1 and 2 test it.
 - **MCP fields exist only where a policy says `@protocol("mcp")`.** A JSON-RPC call sent to an undeclared path is parsed as plain REST, and a broad REST permit lets it through. Keep REST permits to the app's real routes when an MCP server shares a host. Chapter 2's third side door tests this.
@@ -456,8 +456,8 @@ Written from what the lab runs actually showed, on OpenShell `0.1.13-dev.17`:
 
 ## Versions
 
-- OpenShell development build `0.1.13-dev.17`. Current development images come from `quay.io/ai-openshell`; the older `ghcr.io/nvidia/openshell` development tags are no longer updated.
-- Agent Policy Fabric labs use the same OpenShell build behind a second gateway with APF in front. APF owns sandbox policy there, so Chapter 1's own Cedar policies run only on a plain gateway.
+- OpenShell development build `0.1.14-dev.18` (`cargo xtask up`), with the Docker driver built from ai-openshell/desktop `65be972`. The Cedar schema in `policy-tests` was vendored from `0.1.13-dev.17`. Current development images come from `quay.io/ai-openshell`; the older `ghcr.io/nvidia/openshell` development tags are no longer updated.
+- Agent Policy Fabric labs (Chapter 3) use pinned OpenShell images from `quay.io/ai-openshell`, listed in Chapter 3's prerequisites, behind a second gateway with APF in front. APF owns sandbox policy there, so Chapter 1's own Cedar policies run only on a plain gateway.
 - Chapter 3 runs APF at commit `5bc7544` against the OpenShell development images, not APF's pinned `v0.1.3`. The forger's six attempts and the restart all run in the policy service before OpenShell is involved, so the OpenShell version matters only to Act 0 and the final sandbox. The development build keeps one OpenShell build across all three labs. Chapter 3 also holds on APF's pinned `v0.1.3` ([`docs/lab3-run-v0.1.3.txt`](lab3-run-v0.1.3.txt)): set `OPENSHELL_IMAGE_TAG=0.1.3`, `OPENSHELL_IMAGE_REGISTRY=ghcr.io/nvidia/openshell` and a `v0.1.3` CLI. Give it a fresh `OPENSHELL_STATE_DIR`: a `v0.1.3` gateway can't open a database a newer build has already migrated ("migration 9 was previously applied but is missing").
 - Dogwood CLI 1.2.1 for Chapter 4.
 - Rust 2024 edition; `rmcp` 3, axum 0.8, cedar-policy 4, cedar-policy-symcc 0.9.1 with cvc5 1.3.1 (the version its README names).

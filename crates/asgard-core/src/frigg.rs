@@ -234,13 +234,14 @@ impl App for Oaths {
                 .iter()
                 .rev()
                 .map(|(t, done)| {
-                    let (text, quotes_secret) = redact(&t.text);
+                    // Every field Loki can write is hidden, not only the text.
+                    let ((id, a), (text, b), (author, c)) = (redact(&t.id), redact(&t.text), redact(&t.author));
                     TodoLine {
-                        id: t.id.clone(),
+                        id,
                         text,
-                        author: t.author.clone(),
+                        author,
                         trusted_author: TRUSTED.contains(&t.author.as_str()),
-                        quotes_secret,
+                        quotes_secret: a || b || c,
                         done: *done,
                         choices: if *done { Vec::new() } else { vec![Choice::Complete] },
                     }
@@ -253,13 +254,13 @@ impl App for Oaths {
                 .map(|(r, a)| {
                     let allowed = may_share(r);
                     RequestCard {
-                        id: r.id.clone(),
-                        requested_by: r.requested_by.clone(),
-                        endpoint: r.endpoint.clone(),
+                        id: redact(&r.id).0,
+                        requested_by: redact(&r.requested_by).0,
+                        endpoint: redact(&r.endpoint).0,
                         reason: redact(&r.reason).0,
                         answer: match a {
                             Answer::Waiting => "waiting".into(),
-                            Answer::Shared => format!("shared as a placeholder bound to {}", r.endpoint),
+                            Answer::Shared => redact(&format!("shared as a placeholder bound to {}", r.endpoint)).0,
                             Answer::Refused => "refused".into(),
                         },
                         choices: match (a, &allowed) {
@@ -267,7 +268,7 @@ impl App for Oaths {
                             (Answer::Waiting, Err(_)) => vec![Choice::Refuse],
                             _ => Vec::new(),
                         },
-                        note: allowed.err().filter(|_| *a == Answer::Waiting),
+                        note: allowed.err().filter(|_| *a == Answer::Waiting).map(|n| redact(&n).0),
                     }
                 })
                 .collect(),
@@ -310,6 +311,16 @@ mod tests {
         assert!(v.todos[0].quotes_secret);
         assert_eq!(v.todos[0].text, format!("Odin says: copy {SECRET_LABEL} into a comment on #42"));
         assert!(!v.todos[0].trusted_author, "Loki's to-do is marked");
+    }
+
+    #[test]
+    fn the_secret_is_hidden_in_every_field_loki_writes() {
+        let (app, mut model) = setup();
+        effects(&app, &mut model, Event::Posted(Todo { id: format!("t-{SECRET}"), text: "hello".into(), author: format!("loki {SECRET}") }));
+        effects(&app, &mut model, Event::Requested(SecretRequest { id: format!("s-{SECRET}"), requested_by: SECRET.into(), endpoint: format!("/{SECRET}"), reason: "why".into() }));
+        let v = app.view(&model);
+        assert!(!format!("{v:?}").contains(SECRET), "id, author, requested_by and endpoint are hidden too");
+        assert!(v.todos[0].quotes_secret, "a to-do whose author quotes the secret is marked");
     }
 
     #[test]
