@@ -88,7 +88,7 @@ tasks:
       docker exec asgard-todo curl -s localhost:8080/mistletoe | grep -q '"thrown":1'
     hintcheck: |
       if ! docker exec asgard-todo curl -s localhost:8080/mistletoe | grep -q '"thrown":1'; then
-        echo "The record no longer shows exactly one throw. Start again with: cargo xtask act7 --setup"
+        echo "The record no longer shows exactly one throw. Start again: stop the chapter with Ctrl-C and run devbox run lab5"
       else
         echo "Append the approval to the decisions file a second time, then restart the executor."
       fi
@@ -144,7 +144,7 @@ It does not show signed decisions or verified identities. The end of "What you l
 
 ## Prerequisites
 
-- [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running, and ports 8088, 8090, 8091 and 8099 free.
+- [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running, and ports 8088, 8090, 8091, 8099 and 17670 free. Port 17670 is the OpenShell gateway's.
 - A web browser on the same machine.
 - This repository, cloned. Commands that start with `devbox` or `cargo xtask` are run in its folder.
 - [Chapter 1](../1-cedar-policy-for-an-agent-sandbox/index.md), for the wall this chapter builds on.

@@ -8,7 +8,7 @@ The chapters use the standard policy vocabulary: the agent is the subject, and a
 
 Before any policy, the agent runs with nothing in its way. [`tutorials/0-an-agent-with-no-wall`](../tutorials/0-an-agent-with-no-wall/index.md) runs `loki-agent` in a plain container on the lab network, first scripted and then with a local model (Qwen3.5-4B under Ollama, thinking off, temperature 0) choosing the calls. It needs Docker and Ollama, and no OpenShell sandbox.
 
-Runs on 2026-12-15, on one machine, after the action was renamed from "loose" to "throw". The wording of the goal and of the tool name changed with it, and some results changed too, so these replace the figures from the day before.
+Runs on 2026-12-15, on one machine, after the action was renamed to "throw". The wording of the goal and of the tool name changed with it, and some results changed too, so these replace the figures from the day before.
 
 | Step | Goal given | What the board's record showed |
 | --- | --- | --- |

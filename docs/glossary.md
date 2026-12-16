@@ -36,7 +36,7 @@ The labs don't always reach that, and the table below says where. In Chapters 1 
 | 0 | Whoever writes the prompt. The rule is then stored in the subject | The model | | The agent itself. Every role ends up with the subject |
 | 1 | The OpenShell gateway, directed by you with `openshell policy set` | Cedar, run by the supervisor | No separate party: the supervisor reads the facts off the request | OpenShell's supervisor |
 | 2 | You, checking a policy before you publish it | Cedar, examined for every possible request | | |
-| 3 | APF's policy service, under a signing key | APF's policy gateway | APF's information providers (not used in the lab) | The OpenShell runtime: its gateway admits each sandbox, and the supervisor handles each request. The OpenShell gateway no longer accepts policy from its operator |
+| 3 | APF's policy service, under a signing key | APF's policy gateway, for what a request carries. Cedar in the supervisor, for where it may go | APF's information providers (not used in the lab) | The OpenShell runtime: its gateway admits each sandbox, and the supervisor handles each request. The OpenShell gateway no longer accepts policy from its operator |
 | 4 | The policy author | Dogwood, then Cedar | The event history | Not in the lab |
 | 5 | Whoever wrote the executor's check | The executor's `authorizes` check, inside the executor | Odin's decisions file | The executor |
 | 6 | The OpenShell gateway, directed by you as Frigg. It stores the secret | Cedar and the credential-binding check, run by the supervisor | No separate party: the supervisor reads the facts off the request | OpenShell's supervisor, the only place the secret is put on a request. (Last section: Frigg's page decides whether a caller may be issued a credential, and you issue it.) |
@@ -45,6 +45,9 @@ The labs don't always reach that, and the table below says where. In Chapters 1 
 
 | Term | What it is |
 | --- | --- |
+| Board | Asgard Tasks, the to-do app every chapter runs (`asgard-todo`, on `127.0.0.1:8088`). It also holds the mistletoe button. |
+| Keeper | One of Asgard's people: Odin, Frigg, Heimdall. In the browser you are always a keeper, never Loki. |
+| Oath | In Chapter 0, a rule written into the model's instructions (`LOKI_OATH`). The subject holds it, so nothing outside the subject enforces it. In Chapter 6, Frigg's page of oaths is where she reads the to-dos and requests for her secret. |
 | Model | A program that reads text and writes text. It can't act on anything by itself. |
 | Local model | A model that runs on your own machine. Here [Ollama](https://ollama.com) serves `qwen3.5:4b` on `localhost:11434`, so no API key is needed and nothing leaves your computer. |
 | Tool | An action a program offers to a model, such as "send this HTTP request". The model asks for a tool call in text, and the program runs it. |
@@ -96,6 +99,8 @@ The labs don't always reach that, and the table below says where. In Chapters 1 
 
 | Term | What it is |
 | --- | --- |
+| Kit | The folder the setup step prepares for you: genuine bundles, old bundles, the forger's key pair, the authority's public key, and the `publish` and `sign` scripts. |
+| Forger | Whoever tries to get a policy accepted without the signing key. In this chapter you play that part, in the terminal. |
 | Agent Policy Fabric (APF) | Software that sits in front of OpenShell and decides which policy a sandbox gets, from a signed bundle. |
 | Policy service | The APF service that holds the signed bundle, checks it, and keeps the audit log of what it accepted and refused. It is the administration point. |
 | Policy gateway | The APF service OpenShell talks to. It hands each new sandbox its policy and judges the content of requests. It is the decision point. |

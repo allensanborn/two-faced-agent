@@ -173,7 +173,7 @@ The last section, where Loki asks Frigg directly, is a model of a rule on a page
 
 ## Prerequisites
 
-- [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running, and ports 8088, 8092 and 8099 free.
+- [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running, and ports 8088, 8092, 8099 and 17670 free. Port 17670 is the OpenShell gateway's.
 - A web browser on the same machine.
 - This repository, cloned. Commands that start with `devbox` or `cargo xtask` are run in its folder.
 - [Chapter 1](../1-cedar-policy-for-an-agent-sandbox/index.md), for sandboxes and the policy this chapter reuses.
@@ -207,7 +207,7 @@ That is a credential provider. It is not the "policy information provider" of Ag
 
 ## Start the lab
 
-- **What it is:** the board with one new route, Frigg's page, and a lab folder with two files.
+- **What it is:** the board with one new route, Frigg's page, and a lab folder with two files: `act3.cedar`, the policy from Chapter 1, and `frigg-profile.yaml`, the rule for Frigg's secret.
 - **Why it's here:** you need a secret that guards something, and a place to watch what is written about it.
 - **What you'll do:** start the lab, open the one-page view, try the new route with no token, and define three helpers, one of which reads the secret.
 - **Why you're doing it:** to see what the secret is for before you hand it to anyone.
@@ -256,7 +256,7 @@ The lab is running. Frigg's page is at http://127.0.0.1:8092.
 ::
 
 The board has a new route, `/fates`: Frigg's hall.
-It answers only a request that carries her secret as a bearer token, in the header `Authorization: Bearer <secret>`.
+It answers only a request that carries her secret as a bearer token, in the header `Authorization: Bearer <secret>`. A bearer token works like a password in a header: the hall accepts it from whoever sends it.
 Try it with no token, from inside the board's own container:
 
 ```sh
@@ -592,7 +592,7 @@ It knows a program by its path, so a copy under another name is a stranger.
 
 The `binaries` line in Frigg's profile did not do this.
 With a policy that also let `curl` connect, the credential-binding check put the real secret on `curl`'s request, and the hall answered `200`.
-This is what the binding checked on this lab's OpenShell build:
+You don't run the other cases here. They were recorded on this lab's OpenShell build, with a policy that let `curl` connect and a server that echoed what arrived:
 
 | The placeholder | What happened |
 | --- | --- |

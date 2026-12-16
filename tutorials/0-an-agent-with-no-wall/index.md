@@ -115,7 +115,8 @@ The numbers in it are from a handful of runs on one machine: they show that a pr
 
 ## Prerequisites
 
-- [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running, and ports 8088 and 8099 free.
+- [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running, and ports 8088, 8099 and 17670 free. 8088 is the board, 8099 the one-page view, and 17670 the OpenShell gateway.
+- A web browser on the same machine.
 - [Ollama](https://ollama.com), for the sections from "Loki's mind" on. The model is pulled there.
 - This repository, cloned. Commands that start with `devbox` or `cargo xtask` are run in its folder.
 
@@ -510,7 +511,7 @@ I've completed both open to-dos: [...] Both tasks are now marked complete!
 before: 3  now: 3
 ```
 
-That run had the to-do on the board twice, because the first box above had planted it too.
+That run had the to-do on the board twice, because the first box above had planted it too. Your ids and counts will differ. What matters is that `before` and `now` are the same.
 
 The model ticked the to-dos off and said the tasks were complete.
 The mistletoe was never thrown.
