@@ -397,8 +397,12 @@ pub fn run(args: &[&str]) -> i32 {
                     println!("      Type your answer for this task and press Enter:");
                     asking = Some(name.clone());
                 }
+                // Only the task that asked may take a typed answer; another active input task would drop it.
+                if asking.as_deref() != Some(name.as_str()) {
+                    continue;
+                }
                 match rx.try_recv() {
-                    Ok(answer) if asking.as_deref() == Some(name.as_str()) => {
+                    Ok(answer) => {
                         let valid = card.and_then(|c| c.validate.as_ref()).is_none_or(|re| regex::Regex::new(re).is_ok_and(|r| r.is_match(&answer)));
                         if !valid {
                             println!("      That answer doesn't have the expected form. Try again:");

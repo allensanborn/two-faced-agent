@@ -95,6 +95,10 @@ async fn main() {
     let addr = std::env::var("ASGARD_ADDR").unwrap_or_else(|_| "0.0.0.0:8080".into());
     let board = Shared::default();
     push(&board, "Feed Sleipnir".into(), "odin".into());
+    // The inbox outlives a restart of the board, so new ids continue after the ones already in it.
+    if let Ok(inbox) = std::env::var("ASGARD_INBOX") {
+        board.lock().unwrap().proposals = std::fs::read_to_string(inbox).unwrap_or_default().lines().filter(|l| !l.trim().is_empty()).count() as u32;
+    }
 
     let app = Router::new()
         .route("/", get(page))
