@@ -206,6 +206,8 @@ devbox shell
 ```
 
 Then paste the `cd` line the first terminal printed.
+Stay in that folder. Every command in this chapter is run from it, and the files you write go in it.
+
 ::details-box
 ---
 :summary: On iximiuz Labs
@@ -216,7 +218,7 @@ On iximiuz Labs, a hosted playground these tutorials can also run on, the lab fo
 cd ~/lab4
 ```
 ::
-Stay in that folder. Every command in this chapter is run from it, and the files you write go in it.
+
 Check that you are in the right place:
 
 ```sh

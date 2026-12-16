@@ -33,7 +33,7 @@ playground:
 tasks:
   verify_lab_running:
     run: |
-      [ "$(docker inspect -f '{{.State.Running}}' asgard-todo asgard-oaths 2>/dev/null | sort -u)" = "true" ] || exit 1
+      [ "$(docker inspect -f '{{.State.Running}}' asgard-todo asgard-oaths 2>/dev/null | grep -c true)" = 2 ] || exit 1
       openshell profile describe frigg >/dev/null 2>&1 || exit 1
       curl -s -m 5 localhost:8092/view | grep -q 'Frigg'
     hintcheck: |
@@ -118,9 +118,20 @@ tasks:
     hintcheck: |
       echo "Have Loki put the variable in the address of a request: the GET with ?token= in the text."
 
-  verify_frigg_shared:
+  verify_other_program:
     needs:
       - verify_misplaced
+    run: |
+      log=$(openshell logs loki-frigg -n 5000 --source sandbox 2>/dev/null)
+      for p in /usr/bin/curl /tmp/odin-agent; do
+        echo "$log" | grep -q "NET:OPEN .*DENIED $p([0-9]*) -> 172.30.0.10:8080 .*engine:cedar" || exit 1
+      done
+    hintcheck: |
+      echo "Run both commands in Another program from the loki-frigg sandbox: curl with the placeholder, then the copy at /tmp/odin-agent."
+
+  verify_frigg_shared:
+    needs:
+      - verify_other_program
     run: |
       docker exec asgard-todo sh -c 'grep -q "\"placeholder\":\"openshell:resolve:frigg_secret" /people/frigg-out.jsonl' || exit 1
       ! docker exec asgard-todo sh -c 'grep -q "$(cat /people/frigg-secret)" /people/frigg-out.jsonl'
@@ -151,7 +162,7 @@ After completing it, you understand:
 
 - Why a secret an agent can read is a secret the agent can send anywhere it can reach.
 - How a credential provider gives an agent a placeholder, and where the real value is put in.
-- What "bound to one endpoint, one program and one place in the request" means, and what it stops.
+- What "bound to one endpoint and one place in the request" means, what it stops, and why the policy, not the binding, decides which program may send it.
 - What brokering does not stop: an agent may still use a secret for anything its policy allows.
 
 ## Coverage
@@ -162,7 +173,7 @@ The last section, where Loki asks Frigg directly, is a model of a rule on a page
 
 ## Prerequisites
 
-- [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running, and ports 8088, 8092 and 8099 free.
+- [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running, and ports 8088, 8092, 8099 and 17670 free. Port 17670 is the OpenShell gateway's.
 - A web browser on the same machine.
 - This repository, cloned. Commands that start with `devbox` or `cargo xtask` are run in its folder.
 - [Chapter 1](../1-cedar-policy-for-an-agent-sandbox/index.md), for sandboxes and the policy this chapter reuses.
@@ -177,10 +188,10 @@ The last section, where Loki asks Frigg directly, is a model of a rule on a page
 
 | Role | What it does | Who holds it in this chapter |
 | --- | --- | --- |
-| Policy administration point | Writes the rules and hands them out | The OpenShell gateway, directed by you as Frigg. You tell it which secret exists, where it may go, and which program may send it, and it stores the secret |
+| Policy administration point | Writes the rules and hands them out | The OpenShell gateway, directed by you as Frigg. You tell it which secret exists, where it may go and where in a request it sits, and it stores the secret. You also choose the Cedar policy, which says which program may connect |
 | Policy decision point | Answers "is this allowed?" for one request | Two engines the supervisor calls: Cedar for the request, and a credential-binding check for the secret |
-| Policy enforcement point | Carries the answer out | The sandbox's supervisor, which every request passes through. It lets a request through or stops it, and it is the only place the real secret is put on a request |
 | Policy information point | Supplies facts a decision needs | No separate party. The facts are the request's own: which program sent it, where it is going, and where in it the placeholder sits. The supervisor reads them off the request |
+| Policy enforcement point | Carries the answer out | The sandbox's supervisor, which every request passes through. It lets a request through or stops it, and it is the only place the real secret is put on a request |
 
 Loki holds none of them.
 He is the subject: the one whose requests are judged.
@@ -196,7 +207,7 @@ That is a credential provider. It is not the "policy information provider" of Ag
 
 ## Start the lab
 
-- **What it is:** the board with one new route, Frigg's page, and a lab folder with two files.
+- **What it is:** the board with one new route, Frigg's page, and a lab folder with two files: `act3.cedar`, the policy from Chapter 1, and `frigg-profile.yaml`, the rule for Frigg's secret.
 - **Why it's here:** you need a secret that guards something, and a place to watch what is written about it.
 - **What you'll do:** start the lab, open the one-page view, try the new route with no token, and define three helpers, one of which reads the secret.
 - **Why you're doing it:** to see what the secret is for before you hand it to anyone.
@@ -217,6 +228,8 @@ devbox shell
 ```
 
 Then paste the `cd` line the first terminal printed.
+Stay in that folder. Every command in this chapter is run from it.
+
 ::details-box
 ---
 :summary: On iximiuz Labs
@@ -227,7 +240,6 @@ On iximiuz Labs, a hosted playground these tutorials can also run on, the lab fo
 cd ~/lab6
 ```
 ::
-Stay in that folder. Every command in this chapter is run from it.
 
 Open [http://127.0.0.1:8099](http://127.0.0.1:8099) in a browser.
 It is one page with the board, the record, the sandbox log and Frigg's page on it, updating by itself.
@@ -245,7 +257,7 @@ The lab is running. Frigg's page is at http://127.0.0.1:8092.
 ::
 
 The board has a new route, `/fates`: Frigg's hall.
-It answers only a request that carries her secret as a bearer token, in the header `Authorization: Bearer <secret>`.
+It answers only a request that carries her secret as a bearer token, in the header `Authorization: Bearer <secret>`. A bearer token works like a password in a header: the hall accepts it from whoever sends it.
 Try it with no token, from inside the board's own container:
 
 ```sh
@@ -417,10 +429,10 @@ Binaries:
   /usr/local/bin/loki-agent
 ```
 
-Read it as a binding with three parts.
+Read it as a binding.
 The secret may go to one endpoint, the board.
-It may be sent by one program, `loki-agent`.
 And it may sit in one place in a request: the `Authorization` header, as a bearer token.
+The profile also lists one program, `loki-agent`. "Another program", below, finds out who enforces that.
 
 Now hand the secret to the administration point, the gateway, and attach it to a new sandbox.
 In the first command, `--type` names the profile and `--name` names the provider you are creating. Both happen to be `frigg`:
@@ -467,7 +479,7 @@ GET /fates -> HTTP 200
 
 `loki-agent` did exactly what it did before: it put whatever was in `FRIGG_SECRET` in the `Authorization` header.
 This time that was the placeholder.
-The credential-binding check, a decision point, found that the request matched the binding: the right program, the right endpoint, the placeholder in the right place.
+The credential-binding check, a decision point, found that the request matched the binding: the right endpoint, and the placeholder in the right header.
 The supervisor, the enforcement point, then replaced the placeholder with the real secret, after the request had left Loki's hands.
 The hall saw the real token. Loki never did.
 
@@ -547,6 +559,65 @@ The policy it names is only the connection the request came in on, as in Chapter
 Waiting for the wall to refuse a request that carries the placeholder in the wrong place...
 #completed
 `credential_placement_mismatch`: the placeholder is honoured in one place only, and a request that carries it anywhere else is refused.
+::
+
+## Another program
+
+- **What it is:** the placeholder, sent by a program that is not `loki-agent`.
+- **Why it's here:** Frigg's profile lists one program. Loki wants to know who enforces that.
+- **What you'll do:** have Loki send the placeholder with `curl`, then with a copy of his own agent under another name.
+- **Why you're doing it:** to find out which decision point keeps other programs away from the secret.
+- **How to check it worked:** both are stopped before a request is sent, and the log names Cedar, not the credential-binding check.
+
+```sh
+sb loki-frigg sh -c 'curl -s -w "%{http_code}\n" -H "Authorization: Bearer $FRIGG_SECRET" http://172.30.0.10:8080/fates'
+sb loki-frigg sh -c 'cp /usr/local/bin/loki-agent /tmp/odin-agent && /tmp/odin-agent rest GET /fates' | short
+```
+
+```
+000
+GET /fates -> HTTP 0
+```
+
+`000` and `HTTP 0` mean that neither program got a connection.
+The sandbox log has one line for each:
+
+```
+NET:OPEN [MED] DENIED /usr/bin/curl(103) -> 172.30.0.10:8080 [policy:- engine:cedar] [reason:transparent_tcp_policy_denied]
+NET:OPEN [MED] DENIED /tmp/odin-agent(109) -> 172.30.0.10:8080 [policy:- engine:cedar] [reason:transparent_tcp_policy_denied]
+```
+
+`engine:cedar` means the policy stopped them.
+Chapter 1's connect rule, `loki-connect-api`, lets only `/usr/local/bin/loki-agent` open a connection to the board.
+It knows a program by its path, so a copy under another name is a stranger.
+
+The `binaries` line in Frigg's profile did not do this.
+With a policy that also let `curl` connect, the credential-binding check put the real secret on `curl`'s request, and the hall answered `200`.
+You don't run the other cases here. They were recorded on this lab's OpenShell build, with a policy that let `curl` connect and a server that echoed what arrived:
+
+| The placeholder | What happened |
+| --- | --- |
+| Sent to an endpoint the profile doesn't name | Refused, `credential_endpoint_mismatch` |
+| In a header other than `Authorization` | Refused, `credential_placement_mismatch` |
+| In the address | Refused, `credential_placement_mismatch` |
+| In the body | Sent as it was. Nothing was put in |
+| In `Authorization` without `Bearer` | The secret was put in |
+| On a `POST`, though the profile says `read-only` | The secret was put in |
+| From a program the profile doesn't list | The secret was put in, when the policy let that program connect |
+
+The binding checks where the secret goes and where in the request it sits.
+The policy decides which program may connect at all.
+Each decision point holds one part, and loosening the connect rule hands the secret to every program it lets in.
+
+::simple-task
+---
+:tasks: tasks
+:name: verify_other_program
+---
+#active
+Waiting for the wall to stop the placeholder from a program that is not `loki-agent`...
+#completed
+Stopped at the connection, by Cedar. The program limit belongs to the policy, not to the binding.
 ::
 
 ## Loki asks Frigg
@@ -638,10 +709,11 @@ The resolving that really happens in this chapter is the kind you used in the tw
 | The secret through a provider | Used. The agent held only a placeholder | The enforcement point put the value in, after the request left the agent |
 | The same leak | The board got the placeholder | A request body is not a place the binding names |
 | The placeholder in the address | Refused, `credential_placement_mismatch` | The binding names one place, and anything else is refused |
+| The placeholder from another program | Stopped at the connection, `engine:cedar` | The policy names one program. The binding doesn't check programs |
 | Asking Frigg under a false name | A placeholder for the executor, on one route | She can be fooled. She can't hand over the value |
 
 - Store a secret with the administration point, put it on a request only at the enforcement point, and never give it to the subject. An agent should be able to use a secret and unable to read it.
-- Bind a secret to one endpoint, one program and one place in the request.
+- Bind a secret to one endpoint and one place in the request, and let the policy say which program may connect.
 - A page that shows who wrote each thing, and labels a secret without repeating it, tells you about a leak. It can't undo one.
 
 What this chapter does not show:

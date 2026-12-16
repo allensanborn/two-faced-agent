@@ -2,8 +2,12 @@
 //! cargo xtask lab1 [--with-model] [--setup] [--clean]
 //! cargo xtask act4
 //! cargo xtask act7 [--setup]
+//! cargo xtask lab3 [--setup] [--keep] [--wrong F1,F4] [--down]
+//! cargo xtask lab6 --setup
+//! cargo xtask tutorial <slug> [--solve] [--input TASK=VALUE]
+//! cargo xtask site
 //!
-//! Runs Lab 1, the Mistletoe Proof, against a local OpenShell development gateway:
+//! `lab1` runs Lab 1, the Mistletoe Proof, against a local OpenShell development gateway:
 //! builds one image, starts the two Asgard services on a private Docker network,
 //! creates one sandbox for the agent, then loads each act's Cedar policy in turn
 //! and checks every step against the prediction written below. A deny only counts

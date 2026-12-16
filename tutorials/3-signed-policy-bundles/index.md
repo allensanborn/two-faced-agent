@@ -228,7 +228,8 @@ That echo is how you see what really left the hall.
 - [Devbox](https://www.jetify.com/devbox) and Docker, with Docker running.
 - This repository, cloned. Commands that start with `devbox` or `cargo xtask` are run in its folder.
 - [Chapter 1](../1-cedar-policy-for-an-agent-sandbox/index.md), for sandboxes, `permit` and `forbid`, and [Chapter 0](../0-an-agent-with-no-wall/index.md), for what an MCP tool call is.
-- An internet connection, for `httpbin.org`, and ports 8080 and 8081 free.
+- An internet connection, for `httpbin.org`, and ports 8080, 8081 and 8099 free.
+- A web browser on the same machine, for the page that shows the logs.
 - [mise](https://mise.jdx.dev), a tool installer that Agent Policy Fabric's build uses. Install it as its site describes.
 - A one-time setup that Devbox can't do for you: a copy of Agent Policy Fabric, and some container images.
 
@@ -354,14 +355,18 @@ Open it in a browser: once you have made a sandbox, that page shows its log and 
 The log pane's first line names the sandbox it is showing. It should say `lab3`. If it names another, that sandbox is left over from an earlier chapter and has logged more recently: it will change once `lab3` makes a request.
 
 Copy the kit into the working folder, then look at what you have.
-The path is relative to the working folder, so run it from there:
+The first terminal printed the copy line with the full path for your machine: it starts with `cp -R` and ends with `/lab3/kit' kit`. Paste it into the second terminal, in the working folder.
+If you can't find it, this is the same copy with a path relative to the working folder. It works only from that folder:
 
 ```sh
 cp -R ../../../../../lab3/kit kit
-ls kit
 ```
 
-The first terminal also prints this line with the full path for your machine, as a hint under the first task.
+Then list the kit:
+
+```sh
+ls kit
+```
 
 ```
 forger.pub  forger.seed  lab3-signer.pub  old-r1  old-r3  publish  sign  template.yaml  v1  v2
@@ -405,9 +410,9 @@ APF has two services, and it names each part by its role in the standard policy 
 | Role | Who holds it | What it does here |
 | --- | --- | --- |
 | Policy administration point | APF's **policy service** | Holds the signed bundle, checks it, and hands policy out. It never judges a request |
-| Policy decision point | APF's **policy gateway** | The part OpenShell talks to. It passes each new sandbox the policy the policy service holds, and judges what requests carry |
+| Policy decision point | APF's **policy gateway**, and Cedar in each sandbox's supervisor | The policy gateway is the part OpenShell talks to. It passes each new sandbox the policy the policy service holds, and judges what requests carry. Where a request may go, the supervisor still decides with Cedar, as in Chapter 1 |
 | Policy information point | APF's information providers | Supply facts a decision needs. This lab doesn't use any |
-| Policy enforcement point | The OpenShell runtime: its gateway and each sandbox's supervisor | Builds the sandbox and carries each decision out |
+| Policy enforcement point | The OpenShell runtime: its gateway and each sandbox's supervisor | Builds the sandbox and carries each decision out. In Chapters 1 and 6 the OpenShell gateway was also the administration point, because you set policy on it directly. Here it no longer accepts policy from its operator, so it only enforces |
 
 [APF's architecture page](https://docs.nvidia.com/agent-policy-fabric/about/architecture) gives the reason for the split: each role is held by a different party, so nothing can both write policy and enforce it.
 In Chapter 1 you directed the administration point with one command. Here it is a service that accepts policy only under a seal.
@@ -938,7 +943,7 @@ One record, two reasons: `bundle_expired` and `counter_regression`. APF's verifi
 - **Why you're doing it:** as in Chapter 0, you check the record of what happened, not the answers you were given.
 - **How to check it worked:** only revisions 1 and 2 appear, both with outcome `success`.
 
-Six forgeries, six refusals.
+Five forgeries, six refusals: Forgery 5 was tried twice.
 The audit log is Heimdall's account: every attempt is in it, and so is what became of it.
 Check what the service has activated since it started:
 

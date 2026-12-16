@@ -351,7 +351,7 @@ rm "$1/template.yaml"
         println!("   v1, v2: the genuine revisions 1 and 2. old-r1, old-r3: genuine bundles past their expiry.");
         println!("   forger.seed, forger.pub: the forger's own key. {SIGNER}.pub: the only key the service trusts.");
         println!("   publish DIR, sign DIR SEED KEYID REVISION. The policy service holds revision 1.");
-        println!("   For the tutorial 3-signed-policy-bundles, copy it into the tutorial's working folder, from that folder: cp -R {} kit", kit.display());
+        println!("   For the tutorial 3-signed-policy-bundles, copy it into the tutorial's working folder, from that folder: cp -R '{}' kit", kit.display());
     }
 
     fn run(&self, wrong: &[String]) -> i32 {

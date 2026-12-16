@@ -162,6 +162,9 @@ pub fn review(records: &[&Record], layers: &[Source]) -> (Verdict, Vec<String>) 
             gaps.push("The approval on record covers a different request than the one that ran.".to_string());
         }
     }
+    if executed.is_empty() {
+        gaps.push("The wall let a throw through, but the executor has no record of running it.".to_string());
+    }
     if executed.len() > 1 {
         gaps.push(format!("The action ran {} times on one approval.", executed.len()));
     }
@@ -276,6 +279,15 @@ mod tests {
             let _ = core.process_event(Event::Recorded(rec));
         }
         assert_eq!(core.view().incidents[0].verdict, Verdict::Accounted);
+    }
+
+    #[test]
+    fn a_throw_the_wall_allowed_needs_the_executors_record() {
+        let mut r = full_chain();
+        r.remove(2);
+        let (v, gaps) = verdict(&r);
+        assert_eq!(v, Verdict::Unaccounted);
+        assert!(gaps.contains(&"The wall let a throw through, but the executor has no record of running it.".to_string()));
     }
 
     #[test]

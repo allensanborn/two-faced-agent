@@ -218,6 +218,8 @@ devbox shell
 ```
 
 Then paste the `cd` line the first terminal printed.
+Stay in that folder. Every command in this chapter is run from it, and the files you write go in it.
+
 ::details-box
 ---
 :summary: On iximiuz Labs
@@ -228,7 +230,7 @@ On iximiuz Labs, a hosted playground these tutorials can also run on, the lab fo
 cd ~/lab2
 ```
 ::
-Stay in that folder. Every command in this chapter is run from it, and the files you write go in it.
+
 Check that you are in the right place:
 
 ```sh
@@ -391,6 +393,12 @@ They are small made-up policies about an `/admin` area, not Loki's.
 `s5-original.cedar` allows every `GET`, and anything outside `/admin`.
 Someone tidied it into a broad permit and a forbid for `/admin`: `s5-split.cedar`.
 Another person moved the exception into an `unless` clause: `s5-unless.cedar`.
+Read all three first. Each is a few lines:
+
+```sh
+cat s5-original.cedar s5-split.cedar s5-unless.cedar
+```
+
 Ask whether each one still means the same thing:
 
 ```sh
@@ -407,12 +415,23 @@ Ask whether each one still means the same thing:
 
 The first pair differs, and the counterexample's `context` line shows a request that one allows and the other doesn't.
 `implies` tells you in which direction.
-The one that prints `VERIFIED` names the stricter policy first:
+`A implies B` means: every request A allows, B allows too. So the one that prints `VERIFIED` names the stricter policy first:
 
 ```sh
 ./symcc implies --policies1 s5-split.cedar --policies2 s5-original.cedar
 ./symcc implies --policies1 s5-original.cedar --policies2 s5-split.cedar
 ```
+
+```
+✓ Policy set 1 implies policy set 2: VERIFIED
+✗ Policy set 1 implies policy set 2: DOES NOT HOLD
+  Counterexample found:
+  ...
+context: {..., method: "GET", path: "/admin/", ...}
+```
+
+The split version is the stricter one: it allows nothing the original doesn't.
+The original allows a request the split forbids, and the counterexample's `context` line names it.
 
 ::user-input-task
 ---
@@ -485,8 +504,13 @@ In Cedar `&&` binds tighter than `||`. The original forbade every `DELETE` on th
 
 A **schema** lists the attributes a request can have and which of them are optional.
 `s6-buggy.cedar` uses its own small schema, `s6.cedarschema`, where a deploy's `target` is optional.
-The forbid reads `context.target` without checking that it is there.
-When it is missing, reading it is an error, Cedar skips the policy that errored, and the permit wins.
+The forbid reads `context.target` without checking that it is there. Its condition is this line:
+
+```
+when { context.target == "live" };
+```
+
+When `target` is missing, reading it is an error, Cedar skips the policy that errored, and the permit wins.
 
 The validator catches this before the policy ever runs:
 

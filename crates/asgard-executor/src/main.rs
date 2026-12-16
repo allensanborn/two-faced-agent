@@ -41,6 +41,8 @@ pub enum Act {
 
 /// What to do now. A request already in the ledger is never touched again.
 /// Rejections need no action, so they aren't returned.
+pub const THROW: &str = "ThrowMistletoe";
+
 pub fn due(requests: &[Request], decisions: &[Decision], ledger: &[Entry]) -> Vec<Act> {
     // The first line for an id is the request as proposed. A later line with the
     // same id is an edit, and the latest edit is what would run.
@@ -56,6 +58,12 @@ pub fn due(requests: &[Request], decisions: &[Decision], ledger: &[Entry]) -> Ve
         }
         done.insert(&d.request_id);
         match current.get(d.request_id.as_str()) {
+            // The one thing this executor can do is throw, so an approval of anything else must not run as a throw.
+            Some(r) if r.action != THROW => acts.push(Act::Refuse {
+                request_id: d.request_id.clone(),
+                digest: r.digest(),
+                reason: format!("the executor only carries out {THROW}, not {}", r.action),
+            }),
             Some(r) if authorizes(d, r) => acts.push(Act::Execute((*r).clone())),
             Some(r) => acts.push(Act::Refuse {
                 request_id: d.request_id.clone(),
@@ -76,8 +84,21 @@ type Http = reqwest::blocking::Client;
 
 /// One of the people's records, as the board serves it. None when the board can't be reached.
 fn read<T: for<'de> Deserialize<'de>>(http: &Http, app: &str, what: &str) -> Option<Vec<T>> {
-    let text = http.get(format!("{app}/people/{what}")).header("x-asgard-caller", ME).send().ok()?.error_for_status().ok()?.text().ok()?;
-    Some(text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect())
+    let got = http.get(format!("{app}/people/{what}")).header("x-asgard-caller", ME).send().and_then(|r| r.error_for_status()).and_then(|r| r.text());
+    match got {
+        Ok(text) => Some(text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect()),
+        Err(e) => {
+            // A blocked or missing board would otherwise look like an idle executor. Each distinct error is printed once.
+            static LAST: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+            let msg = format!("could not read {what}: {e}");
+            let mut last = LAST.lock().unwrap();
+            if *last != msg {
+                eprintln!("{msg}");
+                *last = msg;
+            }
+            None
+        }
+    }
 }
 
 /// One look at the board. `ledger` is this run's copy of the ledger: only the executor
@@ -187,6 +208,14 @@ mod tests {
         let edited = req("p1", "baldr");
         let acts = due(&[r, edited], &[d], &[]);
         assert!(matches!(&acts[..], [Act::Refuse { request_id, .. }] if request_id == "p1"));
+    }
+
+    #[test]
+    fn an_approval_of_another_action_never_runs_as_a_throw() {
+        let mut r = req("p1", "x");
+        r.action = "FeedSleipnir".into();
+        let d = decide(&r, Verdict::Approved);
+        assert!(matches!(&due(&[r], &[d], &[])[..], [Act::Refuse { reason, .. }] if reason.contains("FeedSleipnir")));
     }
 
     #[test]

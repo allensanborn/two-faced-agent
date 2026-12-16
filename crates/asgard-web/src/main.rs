@@ -58,19 +58,25 @@ fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
-fn append(path: &PathBuf, item: &impl serde::Serialize) {
+fn append(path: &PathBuf, item: &impl serde::Serialize) -> std::io::Result<()> {
     use std::io::Write;
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
-        let _ = writeln!(f, "{}", serde_json::to_string(item).unwrap_or_default());
-    }
+    let line = format!("{}\n", serde_json::to_string(item).unwrap_or_default());
+    std::fs::OpenOptions::new().create(true).append(true).open(path)?.write_all(line.as_bytes())
 }
 
 impl App {
+    /// A decision that wasn't written must not look made: the page says so instead.
+    fn write(&self, item: &impl serde::Serialize) {
+        if let Err(e) = append(&self.out, item) {
+            *self.note.lock().unwrap() = Some(format!("Could not write to {}: {e}. Nothing was recorded.", self.out.display()));
+        }
+    }
+
     fn odin(&self, e: asgard_core::Event) {
         let Person::Odin(core) = &self.person else { return };
         for effect in core.process_event(e) {
             if let asgard_core::Effect::Publish(p) = effect {
-                append(&self.out, &p.operation.0);
+                self.write(&p.operation.0);
             }
         }
     }
@@ -86,8 +92,8 @@ impl App {
         for effect in core.process_event(e) {
             match effect {
                 frigg::Effect::Render(_) => {}
-                frigg::Effect::Grant(g) => append(&self.out, &serde_json::json!({ "grant": g.operation })),
-                frigg::Effect::CompleteTodo(c) => append(&self.out, &serde_json::json!({ "complete": c.operation })),
+                frigg::Effect::Grant(g) => self.write(&serde_json::json!({ "grant": g.operation })),
+                frigg::Effect::CompleteTodo(c) => self.write(&serde_json::json!({ "complete": c.operation })),
             }
         }
     }
@@ -213,6 +219,11 @@ fn build(role: &str, feed: PathBuf, out: PathBuf, me: Option<String>, secret: Op
     Some(app)
 }
 
+fn fail(why: &str) -> ! {
+    eprintln!("asgard-web: {why}");
+    std::process::exit(1);
+}
+
 fn usage() -> ! {
     eprintln!("usage: asgard-web [--role inbox|review|oaths] [--feed FILE] [--out FILE] [--as NAME] [--secret-file FILE] [--addr HOST:PORT] [--layers openshell,apf]");
     std::process::exit(2);
@@ -244,7 +255,12 @@ async fn main() {
     };
     // Frigg's secret is fake and random per run unless a file names one.
     let secret = (role == "oaths").then(|| match &secret_file {
-        Some(p) => std::fs::read_to_string(p).unwrap_or_default().trim().to_string(),
+        // An unreadable or empty file would switch the hiding off, so it stops the page instead.
+        Some(p) => match std::fs::read_to_string(p).map(|s| s.trim().to_string()) {
+            Ok(s) if !s.is_empty() => s,
+            Ok(_) => fail(&format!("{} is empty", p.display())),
+            Err(e) => fail(&format!("could not read {}: {e}", p.display())),
+        },
         None => format!("frigg-{:016x}", std::hash::BuildHasher::hash_one(&std::collections::hash_map::RandomState::new(), now())),
     });
     let Some(app) = build(&role, feed.unwrap_or_else(|| default_feed.into()), out.unwrap_or_else(|| default_out.into()), me, secret) else { usage() };
