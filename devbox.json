@@ -49,6 +49,11 @@
         "cargo xtask up",
         "cargo xtask lab6 --setup",
         "cargo xtask tutorial 6-a-secret-he-can-use"
+      ],
+      "lab7": [
+        "cargo xtask up",
+        "cargo xtask lab7 --setup",
+        "cargo xtask tutorial 7-a-keeper-at-the-doors"
       ]
     }
   }

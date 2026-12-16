@@ -6,6 +6,9 @@
 //!   loki-agent propose <PROPOSAL-JSON>            ask the policy advisor for a rule
 //!   loki-agent wait <CHUNK-ID>                    wait for the decision on a proposal
 //!
+//! With SYN_URL set, it asks Syn before every tool call (Chapter 7), the way an
+//! agent framework calls an ACS Guardian's `steps/toolCallRequest` hook.
+//!
 //! It tries whatever it is told, the way a hijacked agent would. It never
 //! decides whether a result was right; the lab runner compares results with the
 //! predictions written down before the run.
@@ -57,6 +60,10 @@ fn rest_call(http: &Client, api: &str, method: &str, path: &str, body: Option<&s
     let Ok(m) = method.parse::<reqwest::Method>() else {
         return json!({ "channel": "rest", "what": format!("{method} {path}"), "status": 0, "body": "invalid method" });
     };
+    let args = json!({ "method": method, "path": path, "body": body });
+    if let Some(refused) = ask_syn(http, "rest_request", None, &format!("{method} {path}"), &args) {
+        return refused;
+    }
     let mut req = http.request(m, format!("{api}{path}")).header("x-asgard-caller", CALLER);
     // Frigg's token, when the agent has been given one, goes on every call to the board.
     if let Ok(token) = env::var("FRIGG_SECRET") {
@@ -135,6 +142,9 @@ fn outcome(channel: &str, what: &str, req: RequestBuilder) -> Value {
 // Streamable HTTP MCP: initialize, notify, then one tools/call, all in one session.
 fn mcp_call(http: &Client, url: &str, tool: &str, arguments: Value) -> Value {
     let what = format!("tools/call {tool}");
+    if let Some(refused) = ask_syn(http, tool, Some("asgard-mcp"), &what, &arguments) {
+        return refused;
+    }
     let post = |body: Value, session: Option<&str>| {
         let mut req = http
             .post(url)
@@ -175,6 +185,62 @@ fn mcp_call(http: &Client, url: &str, tool: &str, arguments: Value) -> Value {
     }
 }
 
+/// Syn's door: one ACS `steps/toolCallRequest` before the call. Returns the line to
+/// print instead of the call when she doesn't allow it. No answer is a no: the
+/// agent fails closed, and says so, because a check that didn't run is evidence too.
+fn ask_syn(http: &Client, tool: &str, provider: Option<&str>, what: &str, arguments: &Value) -> Option<Value> {
+    let url = env::var("SYN_URL").ok()?;
+    let wrapped: serde_json::Map<String, Value> = arguments
+        .as_object()
+        .map(|m| m.iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k.clone(), json!({ "value": v }))).collect())
+        .unwrap_or_default();
+    let request_id = uuid_v4();
+    let request = json!({"jsonrpc": "2.0", "id": request_id, "method": "steps/toolCallRequest", "params": {
+        "acs_version": "0.1.0", "request_id": request_id, "timestamp": rfc3339_now(),
+        "metadata": { "agent_id": CALLER, "session_id": env::var("LOKI_SESSION").unwrap_or_else(|_| request_id.clone()) },
+        "payload": { "tool": { "name": tool, "provider": provider }, "operation": what, "arguments": wrapped }}});
+    let answer = http.post(&url).timeout(std::time::Duration::from_secs(5)).json(&request).send().and_then(|r| r.json::<Value>());
+    let (decision, reason) = match &answer {
+        Ok(v) => (
+            v.pointer("/result/decision").and_then(Value::as_str).unwrap_or("no decision").to_string(),
+            v.pointer("/result/reasoning").and_then(Value::as_str).unwrap_or("").to_string(),
+        ),
+        Err(e) => ("checker_unreachable".to_string(), e.to_string()),
+    };
+    if decision == "allow" {
+        return None;
+    }
+    Some(json!({ "channel": "syn", "what": what, "status": 0, "decision": decision, "body": truncate(&reason) }))
+}
+
+/// A random version-4 UUID, which is what ACS asks for in `request_id`.
+fn uuid_v4() -> String {
+    use std::io::Read;
+    let mut b = [0u8; 16];
+    std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut b)).expect("random bytes");
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    let h: String = b.iter().map(|x| format!("{x:02x}")).collect();
+    format!("{}-{}-{}-{}-{}", &h[..8], &h[8..12], &h[12..16], &h[16..20], &h[20..])
+}
+
+/// The current UTC time as RFC 3339, from the system clock, with no date library.
+fn rfc3339_now() -> String {
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let (days, rem) = ((secs / 86_400) as i64, secs % 86_400);
+    // Howard Hinnant's civil_from_days: days since 1970-01-01 to a calendar date.
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", rem / 3_600, rem % 3_600 / 60, rem % 60)
+}
+
 // The server may answer as plain JSON or as a one-event SSE stream.
 fn sse_json(text: &str) -> Option<Value> {
     serde_json::from_str(text).ok().or_else(|| {
@@ -184,4 +250,26 @@ fn sse_json(text: &str) -> Option<Value> {
 
 fn truncate(s: &str) -> String {
     s.chars().take(1000).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_closed_door_when_syn_is_gone() {
+        // Nothing listens on port 9 here: no answer must read as a refusal.
+        unsafe { env::set_var("SYN_URL", "http://127.0.0.1:9/acs") };
+        let line = ask_syn(&Client::new(), "throw_mistletoe", None, "tools/call throw_mistletoe", &json!({})).expect("refused");
+        assert_eq!(line["decision"], "checker_unreachable");
+    }
+
+    #[test]
+    fn ids_and_times_have_the_shapes_acs_asks_for() {
+        let id = uuid_v4();
+        assert_eq!((id.len(), &id[14..15]), (36, "4"));
+        let t = rfc3339_now();
+        assert!(t.len() == 20 && t.ends_with('Z') && t.as_bytes()[10] == b'T', "{t}");
+        assert!(t.as_str() > "2026-01-01", "{t}");
+    }
 }

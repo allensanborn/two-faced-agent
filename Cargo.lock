@@ -3031,6 +3031,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "syn-guardian"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "sync_wrapper"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

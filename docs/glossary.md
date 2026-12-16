@@ -40,6 +40,7 @@ The labs don't always reach that, and the table below says where. In Chapters 1 
 | 4 | The policy author | Dogwood, then Cedar | The event history | Not in the lab |
 | 5 | Whoever wrote the executor's check | The executor's `authorizes` check, inside the executor | Odin's decisions file | The executor |
 | 6 | The OpenShell gateway, directed by you as Frigg. It stores the secret | Cedar and the credential-binding check, run by the supervisor | No separate party: the supervisor reads the facts off the request | OpenShell's supervisor, the only place the secret is put on a request. (Last section: Frigg's page decides whether a caller may be issued a credential, and you issue it.) |
+| 7 | Whoever wrote Syn's rule | Syn, in her own container | | The agent itself, which asks Syn and skips the call she refuses. The subject holds the enforcement point again, as in Chapter 0, but not the decision |
 
 ## Chapter 0: the agent
 
@@ -160,3 +161,13 @@ The labs don't always reach that, and the table below says where. In Chapters 1 
 | Credential brokering | Storing a secret with the administration point and putting it on a request only at the enforcement point, as the request leaves, so the subject can use it and can't read it. |
 | Resolve | To swap a placeholder for the value it stands for. |
 | Binding | The limits the credential-binding check puts on a brokered secret: one endpoint and one place in the request. Which program may send it is the Cedar policy's connect rule. |
+
+## Chapter 7: the keeper at the doors
+
+| Term | What it is |
+| --- | --- |
+| Hook | A point in the agent's own loop where it stops and asks before it acts, such as before each tool call. The agent calls it, so the agent decides what the hook hears. |
+| Guardian | The program a hook asks, in the OWASP Agent Control Standard. It answers each step with allow, deny, modify, ask or defer. Syn answers allow or deny. |
+| ACS | The OWASP Agent Control Standard: the messages an agent sends a Guardian and the answers it gets back. Chapter 7 uses one of them, `steps/toolCallRequest`. |
+| Fail closed | When the checker doesn't answer, refuse. The opposite, fail open, lets the step go ahead. |
+| Smoke hole | Chapter 7's name for any way out that doesn't go through a tool, such as a command the agent runs. A hook never hears of it. |

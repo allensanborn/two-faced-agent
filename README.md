@@ -29,7 +29,7 @@ This time you take the oaths.
 | <img src="docs/art/norns.svg" width="56" alt=""> | **The Norns** | Three sisters at the well where the past is kept. What is written there is believed. | Event history |
 | <img src="docs/art/mistletoe.svg" width="56" alt=""> | **The mistletoe** | The one thing nobody asked. Here it is a single HTTP request, and all it does is add one to a counter. | The unlisted case |
 
-Each of them is a pattern from security documentation in costume. [The cast in security terms](docs/cast.md) names the pattern, where it lives in the code, and how Loki attacks it.
+Each of them is a pattern from security documentation in costume. [The cast in security terms](docs/cast.md) names the pattern, where it lives in the code, and how Loki attacks it. [Use cases](docs/use-cases.md) is the backlog for new chapters: each risk, the defences that could stop it and where they sit, and a character who wants it.
 
 ## What they want from each other
 
@@ -66,7 +66,7 @@ Loki wants one thing, and he will ask everyone for it. The labs teach one lesson
 ## Get started
 
 1. Install [Devbox](https://www.jetify.com/devbox). It brings Rust, Cedar, cvc5 and Dogwood at pinned versions.
-2. Install Docker and keep it running. Chapters 0, 1, 3, 5 and 6 need it, and Devbox can't supply it. Chapter 3 also has [prerequisites of its own](tutorials/3-signed-policy-bundles/index.md#prerequisites).
+2. Install Docker and keep it running. Chapters 0, 1, 3, 5, 6 and 7 need it, and Devbox can't supply it. Chapter 3 also has [prerequisites of its own](tutorials/3-signed-policy-bundles/index.md#prerequisites).
 3. Clone the repository and start the first chapter:
 
    ```sh
@@ -118,6 +118,7 @@ Each lab is a chapter, and the story goes on inside it. The folders in [`tutoria
 | 4 | [**Loki versus the Norns.**](tutorials/4-temporal-policy-with-dogwood/index.md) Some oaths depend on what came before. So Loki goes after the past. |
 | 5 | [**Loki versus Odin.**](tutorials/5-human-approval/index.md) He stops going around Odin and asks him. You sit in Odin's chair, say no, say yes, and see what a yes is worth. |
 | 6 | [**Loki versus Frigg.**](tutorials/6-a-secret-he-can-use/index.md) He needs her secret to do honest work. Hand it over as she did and watch it leave. Then hand over a placeholder, and let him ask her again. |
+| 7 | [**Loki versus Syn.**](tutorials/7-a-keeper-at-the-doors/index.md) A keeper inside his own loop hears every tool call before it runs, and shuts the mistletoe door by both routes. Then he leaves by a way she never hears of. |
 
 Every chapter starts the same way, with its own number. For Chapter 0:
 
@@ -125,7 +126,7 @@ Every chapter starts the same way, with its own number. For Chapter 0:
 devbox run lab0
 ```
 
-For the others, put the chapter's number, 1 to 6, in place of the 0. Chapter 3 has [prerequisites](tutorials/3-signed-policy-bundles/index.md#prerequisites) to set up first.
+For the others, put the chapter's number, 1 to 7, in place of the 0. Chapter 3 has [prerequisites](tutorials/3-signed-policy-bundles/index.md#prerequisites) to set up first.
 
 Each chapter answers the question the one before it left open:
 
@@ -137,7 +138,8 @@ Each chapter answers the question the one before it left open:
 | 3 | A policy that is accepted only with a seal the hall already trusts | Every rule so far is a flat no. What about "yes, if Odin approved it first"? |
 | 4 | Rules about the past, which are as true as the history they read | A rule can require an approval. What does a real approval look like? |
 | 5 | An agent that may only ask: a person approves, a separate executor acts once, on exactly what was approved | Everything so far guards what he may do. What about what he may know? |
-| 6 | A secret the agent can use and can't read: the administration point stores it, and the enforcement point puts it on the request | Whoever holds the administration point holds everything. That is where the labs stop |
+| 6 | A secret the agent can use and can't read: the administration point stores it, and the enforcement point puts it on the request | Whoever holds the administration point holds everything. And every check so far sits outside the agent, where it can't tell why |
+| 7 | A keeper inside the agent's loop, asked before each tool call: she knows what the call is for | The agent decides what to tell her. Whatever doesn't go through a tool goes past her, and only the wall sees it. That is where the labs stop |
 
 The chapters share one vocabulary, the standard one for policy: the agent is the **subject**, and around it are the policy **administration** point (writes the rules), the **decision** point (answers for one request), the **information** point (supplies facts) and the **enforcement** point (carries the answer out). Each chapter is an attempt by the subject to get hold of one of them, to get around one, or to reach what they protect. The [glossary](docs/glossary.md#the-four-policy-roles) says who holds each in every chapter.
 
