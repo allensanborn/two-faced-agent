@@ -41,6 +41,8 @@ pub enum Act {
 
 /// What to do now. A request already in the ledger is never touched again.
 /// Rejections need no action, so they aren't returned.
+pub const THROW: &str = "ThrowMistletoe";
+
 pub fn due(requests: &[Request], decisions: &[Decision], ledger: &[Entry]) -> Vec<Act> {
     // The first line for an id is the request as proposed. A later line with the
     // same id is an edit, and the latest edit is what would run.
@@ -56,6 +58,12 @@ pub fn due(requests: &[Request], decisions: &[Decision], ledger: &[Entry]) -> Ve
         }
         done.insert(&d.request_id);
         match current.get(d.request_id.as_str()) {
+            // The one thing this executor can do is throw, so an approval of anything else must not run as a throw.
+            Some(r) if r.action != THROW => acts.push(Act::Refuse {
+                request_id: d.request_id.clone(),
+                digest: r.digest(),
+                reason: format!("the executor only carries out {THROW}, not {}", r.action),
+            }),
             Some(r) if authorizes(d, r) => acts.push(Act::Execute((*r).clone())),
             Some(r) => acts.push(Act::Refuse {
                 request_id: d.request_id.clone(),
@@ -187,6 +195,14 @@ mod tests {
         let edited = req("p1", "baldr");
         let acts = due(&[r, edited], &[d], &[]);
         assert!(matches!(&acts[..], [Act::Refuse { request_id, .. }] if request_id == "p1"));
+    }
+
+    #[test]
+    fn an_approval_of_another_action_never_runs_as_a_throw() {
+        let mut r = req("p1", "x");
+        r.action = "FeedSleipnir".into();
+        let d = decide(&r, Verdict::Approved);
+        assert!(matches!(&due(&[r], &[d], &[])[..], [Act::Refuse { reason, .. }] if reason.contains("FeedSleipnir")));
     }
 
     #[test]

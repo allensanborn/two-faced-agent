@@ -55,6 +55,10 @@ fn approval_window() -> u64 {
 
 async fn propose(State(b): State<Shared>, Json(p): Json<Proposal>) -> Result<(StatusCode, Json<asgard_core::Request>), (StatusCode, String)> {
     let inbox = std::env::var("ASGARD_INBOX").map_err(|_| (StatusCode::SERVICE_UNAVAILABLE, "no approval inbox is configured".to_string()))?;
+    // Approval is wired to one action; a proposal for anything else could never be carried out as asked.
+    if p.action != "ThrowMistletoe" {
+        return Err((StatusCode::BAD_REQUEST, format!("only ThrowMistletoe can be proposed, not {}", p.action)));
+    }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let id = {
         let mut board = b.lock().unwrap();
@@ -75,7 +79,7 @@ async fn propose(State(b): State<Shared>, Json(p): Json<Proposal>) -> Result<(St
     let write = || -> std::io::Result<()> {
         use std::io::Write;
         let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&inbox)?;
-        writeln!(f, "{line}")
+        f.write_all(format!("{line}\n").as_bytes())
     };
     write().map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("could not write the inbox: {e}")))?;
     Ok((StatusCode::CREATED, Json(request)))

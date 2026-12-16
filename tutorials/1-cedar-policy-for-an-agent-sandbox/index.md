@@ -34,7 +34,7 @@ tasks:
   verify_lab_running:
     run: |
       openshell status >/dev/null 2>&1 || exit 1
-      [ "$(docker inspect -f '{{.State.Running}}' asgard-todo asgard-mcp 2>/dev/null | sort -u)" = "true" ]
+      [ "$(docker inspect -f '{{.State.Running}}' asgard-todo asgard-mcp 2>/dev/null | grep -c true)" = 2 ]
     hintcheck: |
       if ! openshell status >/dev/null 2>&1; then
         echo "No OpenShell gateway answers. In the repository, run: cargo xtask up"

@@ -9,10 +9,10 @@ pub fn esc(s: &str) -> String {
 }
 
 fn button(kind: &str, id: &str, label: &str, reason: bool) -> String {
-    let reason = if reason { r#"<input name="reason" placeholder="reason" required>"# } else { "" };
+    let id = esc(id);
+    let reason = if reason { format!(r#"<input name="reason" data-for="{id}" placeholder="reason" required>"#) } else { String::new() };
     format!(
-        r#"<form class="choice" onsubmit="return choose(this)"><input type="hidden" name="kind" value="{kind}"><input type="hidden" name="id" value="{}">{reason}<button>{label}</button></form>"#,
-        esc(id)
+        r#"<form class="choice" onsubmit="return choose(this)"><input type="hidden" name="kind" value="{kind}"><input type="hidden" name="id" value="{id}">{reason}<button>{label}</button></form>"#
     )
 }
 
@@ -125,7 +125,18 @@ pub fn page(first: &str) -> String {
 <body><main class="container" id="view">{first}</main>
 <script>
 const view = document.getElementById('view');
-new EventSource('/events').onmessage = e => {{ view.innerHTML = e.data; }};
+// The view is replaced every second, so a reason being typed is carried across the swap.
+new EventSource('/events').onmessage = e => {{
+  const typed = {{}};
+  view.querySelectorAll('input[data-for]').forEach(i => {{ typed[i.dataset.for] = i.value; }});
+  const f = document.activeElement, focused = f && f.dataset ? f.dataset.for : undefined;
+  const at = focused !== undefined ? [f.selectionStart, f.selectionEnd] : null;
+  view.innerHTML = e.data;
+  view.querySelectorAll('input[data-for]').forEach(i => {{
+    if (typed[i.dataset.for] !== undefined) i.value = typed[i.dataset.for];
+    if (i.dataset.for === focused) {{ i.focus(); i.setSelectionRange(at[0], at[1]); }}
+  }});
+}};
 function choose(form) {{ fetch('/choose', {{ method: 'POST', body: new URLSearchParams(new FormData(form)) }}); return false; }}
 </script></body></html>"#
     )

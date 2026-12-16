@@ -354,14 +354,18 @@ Open it in a browser: once you have made a sandbox, that page shows its log and 
 The log pane's first line names the sandbox it is showing. It should say `lab3`. If it names another, that sandbox is left over from an earlier chapter and has logged more recently: it will change once `lab3` makes a request.
 
 Copy the kit into the working folder, then look at what you have.
-The path is relative to the working folder, so run it from there:
+The first terminal printed the copy line with the full path for your machine: it starts with `cp -R` and ends with `kit kit`. Paste it into the second terminal, in the working folder.
+If you can't find it, this is the same copy with a path relative to the working folder. It works only from that folder:
 
 ```sh
 cp -R ../../../../../lab3/kit kit
-ls kit
 ```
 
-The first terminal also prints this line with the full path for your machine, as a hint under the first task.
+Then list the kit:
+
+```sh
+ls kit
+```
 
 ```
 forger.pub  forger.seed  lab3-signer.pub  old-r1  old-r3  publish  sign  template.yaml  v1  v2

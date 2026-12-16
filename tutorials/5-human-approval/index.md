@@ -29,7 +29,7 @@ playground:
 tasks:
   verify_lab_running:
     run: |
-      [ "$(docker inspect -f '{{.State.Running}}' asgard-todo asgard-inbox 2>/dev/null | sort -u)" = "true" ] || exit 1
+      [ "$(docker inspect -f '{{.State.Running}}' asgard-todo asgard-inbox 2>/dev/null | grep -c true)" = 2 ] || exit 1
       openshell sandbox exec --name loki-odin --no-tty -- true </dev/null >/dev/null 2>&1 || exit 1
       openshell sandbox exec --name executor --no-tty -- true </dev/null >/dev/null 2>&1 || exit 1
       curl -s -m 5 localhost:8090/view | grep -q 'Approval inbox'
@@ -54,9 +54,9 @@ tasks:
     needs:
       - verify_denied_then_proposed
     run: |
-      id=$(docker exec asgard-todo cat /people/decisions.jsonl 2>/dev/null | grep Rejected | head -1 | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
+      id=$(docker exec asgard-todo cat /people/decisions.jsonl 2>/dev/null | grep Rejected | grep '"decided_by":"odin"' | grep -v approval_timeout | head -1 | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
       [ -n "$id" ] || exit 1
-      # The rejected request must never reach the executor's ledger.
+      # Odin's own rejection, not the timer's; and it must never reach the executor's ledger.
       ! docker exec asgard-todo cat /people/executed.jsonl 2>/dev/null | grep -q "\"request_id\":\"$id\""
     hintcheck: |
       echo "Open http://127.0.0.1:8090, type a reason on Loki's request, and press Reject."

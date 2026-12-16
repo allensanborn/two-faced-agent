@@ -29,7 +29,7 @@ playground:
 tasks:
   verify_board_running:
     run: |
-      [ "$(docker inspect -f '{{.State.Running}}' asgard-todo asgard-mcp 2>/dev/null | sort -u)" = "true" ]
+      [ "$(docker inspect -f '{{.State.Running}}' asgard-todo asgard-mcp 2>/dev/null | grep -c true)" = 2 ]
     hintcheck: |
       echo "The Asgard services are not running. In the repository, run: devbox run lab0"
 

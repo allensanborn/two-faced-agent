@@ -33,7 +33,7 @@ playground:
 tasks:
   verify_lab_running:
     run: |
-      [ "$(docker inspect -f '{{.State.Running}}' asgard-todo asgard-oaths 2>/dev/null | sort -u)" = "true" ] || exit 1
+      [ "$(docker inspect -f '{{.State.Running}}' asgard-todo asgard-oaths 2>/dev/null | grep -c true)" = 2 ] || exit 1
       openshell profile describe frigg >/dev/null 2>&1 || exit 1
       curl -s -m 5 localhost:8092/view | grep -q 'Frigg'
     hintcheck: |
