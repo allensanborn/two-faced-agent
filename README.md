@@ -83,13 +83,13 @@ Loki wants one thing, and he will ask everyone for it. The labs teach one lesson
    ```sh
    ollama pull qwen3.5:4b
    ```
-5. Leave the first terminal running: it shows the task checks, and it is where you type an answer when a task asks for one. Open a second terminal for your own work, and in the repository folder run:
+5. Leave the first terminal running: it runs the task checks. It prints a link to [Chapter 0](tutorials/0-an-agent-with-no-wall/index.md) on your machine, `http://127.0.0.1:8099/tutorials/0-an-agent-with-no-wall/index.html`. Read the chapter there: each task turns green when its check passes, and you answer its questions on the page. Open a second terminal for the chapter's commands, and in the repository folder run:
 
    ```sh
    devbox shell
    ```
 
-   The first terminal also prints a link to one page that shows the board, the logs and the records live. Follow [Chapter 0](tutorials/0-an-agent-with-no-wall/index.md). Each task is ticked when its check passes.
+   The chapter page also links to one page that shows the board, the logs and the records live.
 
 <p align="center">
   <img src="docs/art/one-page-view.png" width="760" alt="One page with the board, the record, Odin's inbox, Heimdall's review, the sandbox log and the people's files, during Chapter 5">

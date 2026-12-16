@@ -155,7 +155,7 @@ The answer is either a proof or a **counterexample**: one concrete request that 
 Nothing runs in a sandbox here, and no agent makes a call.
 You are checking the rules themselves.
 
-**Your role.** In the terminal you check the oaths you wrote, before Loki can. This chapter has no page for the browser.
+**Your role.** In the terminal you check the oaths you wrote, before Loki can. In the browser you read this chapter: it runs no services, so there is no live view.
 In the vocabulary of Chapter 1, this is work for the policy administration point: before you hand a policy to the decision point, find out what it will answer, for every request there could be.
 Words you don't know are in the [glossary](../../docs/glossary.md).
 

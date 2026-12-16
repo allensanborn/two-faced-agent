@@ -151,7 +151,7 @@ You will replay short event traces against a Dogwood policy and watch three thin
 OpenShell doesn't enforce Dogwood policies yet.
 So no agent runs in this chapter: you replay written-down histories through Dogwood's own command-line tool and read its verdicts.
 
-**Your role.** In the terminal you keep the Norns' record: you write histories, including false ones, and see which the rule believes. This chapter has no page for the browser.
+**Your role.** In the terminal you keep the Norns' record: you write histories, including false ones, and see which the rule believes. In the browser you read this chapter: it runs no services, so there is no live view.
 Words you don't know are in the [glossary](../../docs/glossary.md).
 
 After completing it, you understand:

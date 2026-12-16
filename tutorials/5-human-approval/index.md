@@ -207,15 +207,14 @@ devbox run lab5
 It starts the gateway, the board, a sandbox named `loki-odin` under Chapter 1's finished policy, the executor in a sandbox of its own named `executor`, and Odin's inbox, and then this chapter's task checks.
 Loki's policy has one rule more than Chapter 1's: the board now keeps the inbox, the decisions and the ledger for the executor to read, and Loki may not touch them.
 
-Leave that terminal running: it shows the task checks.
-It is also where you type an answer when a task asks for one.
+Leave that terminal running: it runs the task checks.
+It prints a link to this chapter on `http://127.0.0.1:8099`. Read the chapter there: each task turns green when its check passes, and a question takes your answer on the page or in that terminal.
 Open a second terminal for Loki's side. In the repository folder, run:
 
 ```sh
 devbox shell
 ```
 
-This chapter has no files, so you can ignore the `cd` line the first terminal prints.
 Open [http://127.0.0.1:8099](http://127.0.0.1:8099) in a browser.
 It is one page with everything in this chapter on it, updating by itself: the board, Odin's inbox, Heimdall's review, the record, the sandbox log, and the three files the people share.
 Odin's inbox is the pane you act in. Leave the red button on the board pane alone in this chapter: it would add a throw of Odin's own to the record, and the checks expect only the executor's. It is also at [http://127.0.0.1:8090](http://127.0.0.1:8090) by itself, if you prefer a whole window.
