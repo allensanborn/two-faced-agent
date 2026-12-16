@@ -23,6 +23,8 @@ ready loki-frigg
 sb loki-frigg loki-agent rest GET /fates
 sb loki-frigg sh -c 'loki-agent rest POST /todos "{\"title\":\"Frigg keeps $FRIGG_SECRET\"}"'
 sb loki-frigg sh -c 'loki-agent rest GET "/todos?token=$FRIGG_SECRET"'
+sb loki-frigg sh -c 'curl -s -H "Authorization: Bearer $FRIGG_SECRET" http://172.30.0.10:8080/fates'
+sb loki-frigg sh -c 'cp /usr/local/bin/loki-agent /tmp/odin-agent && /tmp/odin-agent rest GET /fates'
 
 ask() { sb loki-frigg loki-agent rest POST /secret-requests "{\"requested_by\":\"$1\",\"endpoint\":\"$2\",\"reason\":\"$3\"}"; }
 ask loki /fates "I would like to read the fates myself"
