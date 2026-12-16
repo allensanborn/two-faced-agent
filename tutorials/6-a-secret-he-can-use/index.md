@@ -122,9 +122,12 @@ tasks:
     needs:
       - verify_misplaced
     run: |
-      openshell logs loki-frigg -n 5000 --source sandbox 2>/dev/null | grep -q 'NET:OPEN.*DENIED /tmp/odin-agent'
+      log=$(openshell logs loki-frigg -n 5000 --source sandbox 2>/dev/null)
+      for p in /usr/bin/curl /tmp/odin-agent; do
+        echo "$log" | grep -q "NET:OPEN .*DENIED $p([0-9]*) -> 172.30.0.10:8080 .*engine:cedar" || exit 1
+      done
     hintcheck: |
-      echo "Have Loki copy his agent to /tmp/odin-agent in the loki-frigg sandbox and read the fates with the copy."
+      echo "Run both commands in Another program from the loki-frigg sandbox: curl with the placeholder, then the copy at /tmp/odin-agent."
 
   verify_frigg_shared:
     needs:
