@@ -99,7 +99,7 @@ fn install(h: &Path) {
 /// This desktop commit pins OpenShell core at a1efbb383, the commit the dev release was built from on 2026-12-16.
 /// shortcut: the dev release keeps moving, so this pin can fall behind it; bump it when sandboxes stop starting.
 const DESKTOP: &str = "https://github.com/ai-openshell/desktop";
-const DESKTOP_REV: &str = "65be972";
+const DESKTOP_REV: &str = "65be9727811579ca70e6f3801901f4d7e772ff45";
 
 fn build_driver(h: &Path, into: &Path) {
     println!("   openshell-driver-docker: not in the dev release; building it from {DESKTOP} (a few minutes, once)");
