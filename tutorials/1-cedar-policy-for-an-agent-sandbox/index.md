@@ -253,6 +253,8 @@ devbox shell
 
 That puts this clone's `openshell` and `cedar` on your `PATH`.
 Then go to the lab folder: paste the `cd` line the first terminal printed.
+Stay in that folder. Every command in this chapter is run from it, and the files you write go in it.
+
 ::details-box
 ---
 :summary: On iximiuz Labs
@@ -263,7 +265,6 @@ On iximiuz Labs, a hosted playground these tutorials can also run on, the lab fo
 cd ~/lab1
 ```
 ::
-Stay in that folder. Every command in this chapter is run from it, and the files you write go in it.
 
 The first terminal also prints a link, `http://127.0.0.1:8099`.
 Open it in a browser and keep it beside your terminal: it is one page that shows the board, its record and the sandbox log, updating by itself.
@@ -310,10 +311,10 @@ Policy writing has standard names for these parts, and the chapters use them fro
 | Role | What it does | Who holds it here |
 | --- | --- | --- |
 | Subject | Makes the requests that are judged | Loki, and any other program in the sandbox |
-| Policy enforcement point | Sits on the request's path and carries the decision out | OpenShell's supervisor |
+| Policy administration point | Writes the rules and hands them out | The OpenShell gateway, directed by you with one command |
 | Policy decision point | Answers allow or deny for one request | Cedar |
 | Policy information point | Supplies the facts a decision needs | No separate party yet. The facts are the request's own (the program, the method, the path, the MCP tool), and the supervisor reads them off each request |
-| Policy administration point | Writes the rules and hands them out | The OpenShell gateway, directed by you with one command |
+| Policy enforcement point | Sits on the request's path and carries the decision out | OpenShell's supervisor |
 
 The subject holds none of them, which is what Chapter 0 lacked.
 The ideal is a different party for each role. Here two share one: the supervisor runs the Cedar engine itself, so decision and enforcement sit in the same process.

@@ -84,8 +84,21 @@ type Http = reqwest::blocking::Client;
 
 /// One of the people's records, as the board serves it. None when the board can't be reached.
 fn read<T: for<'de> Deserialize<'de>>(http: &Http, app: &str, what: &str) -> Option<Vec<T>> {
-    let text = http.get(format!("{app}/people/{what}")).header("x-asgard-caller", ME).send().ok()?.error_for_status().ok()?.text().ok()?;
-    Some(text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect())
+    let got = http.get(format!("{app}/people/{what}")).header("x-asgard-caller", ME).send().and_then(|r| r.error_for_status()).and_then(|r| r.text());
+    match got {
+        Ok(text) => Some(text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect()),
+        Err(e) => {
+            // A blocked or missing board would otherwise look like an idle executor. Each distinct error is printed once.
+            static LAST: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+            let msg = format!("could not read {what}: {e}");
+            let mut last = LAST.lock().unwrap();
+            if *last != msg {
+                eprintln!("{msg}");
+                *last = msg;
+            }
+            None
+        }
+    }
 }
 
 /// One look at the board. `ledger` is this run's copy of the ledger: only the executor

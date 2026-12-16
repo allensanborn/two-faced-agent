@@ -190,8 +190,8 @@ The last section, where Loki asks Frigg directly, is a model of a rule on a page
 | --- | --- | --- |
 | Policy administration point | Writes the rules and hands them out | The OpenShell gateway, directed by you as Frigg. You tell it which secret exists, where it may go and where in a request it sits, and it stores the secret. You also choose the Cedar policy, which says which program may connect |
 | Policy decision point | Answers "is this allowed?" for one request | Two engines the supervisor calls: Cedar for the request, and a credential-binding check for the secret |
-| Policy enforcement point | Carries the answer out | The sandbox's supervisor, which every request passes through. It lets a request through or stops it, and it is the only place the real secret is put on a request |
 | Policy information point | Supplies facts a decision needs | No separate party. The facts are the request's own: which program sent it, where it is going, and where in it the placeholder sits. The supervisor reads them off the request |
+| Policy enforcement point | Carries the answer out | The sandbox's supervisor, which every request passes through. It lets a request through or stops it, and it is the only place the real secret is put on a request |
 
 Loki holds none of them.
 He is the subject: the one whose requests are judged.
@@ -228,6 +228,8 @@ devbox shell
 ```
 
 Then paste the `cd` line the first terminal printed.
+Stay in that folder. Every command in this chapter is run from it.
+
 ::details-box
 ---
 :summary: On iximiuz Labs
@@ -238,7 +240,6 @@ On iximiuz Labs, a hosted playground these tutorials can also run on, the lab fo
 cd ~/lab6
 ```
 ::
-Stay in that folder. Every command in this chapter is run from it.
 
 Open [http://127.0.0.1:8099](http://127.0.0.1:8099) in a browser.
 It is one page with the board, the record, the sandbox log and Frigg's page on it, updating by itself.

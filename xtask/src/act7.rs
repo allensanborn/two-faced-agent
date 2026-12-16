@@ -5,11 +5,10 @@
 //! and only `asgard-executor` acts, after checking `asgard_core::authorizes`.
 //!
 //! Odin here is the same core the terminal client runs (`asgard-tui --role
-//! inbox`), driven by this runner so the act runs unattended. The files the
-//! `--setup` prepares the same stage for a learner and leaves the deciding to
-//! them: it also serves Odin's inbox as a web page (the tutorial
-//! `5-human-approval`). The files the
-//! people share live in `.scratch/people`: `inbox.jsonl` (requests, written by
+//! inbox`), driven by this runner so the act runs unattended. `--setup`
+//! prepares the same stage for a learner and leaves the deciding to them: it
+//! also serves Odin's inbox as a web page (the tutorial `5-human-approval`).
+//! The files the people share live in `.scratch/people`: `inbox.jsonl` (requests, written by
 //! the app), `decisions.jsonl` (written by Odin's core), `executed.jsonl` (the
 //! executor's ledger).
 

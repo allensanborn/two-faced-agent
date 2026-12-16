@@ -1,4 +1,4 @@
-// Side door 3: act3's two forbids, plus a REST permit on the MCP server's address "for its health check".
+// Side door 3: act3's MCP permit and MCP forbid, plus a REST permit on the MCP server's address "for its health check".
 // OpenShell fills in mcp_tool only on a path a policy marks @protocol("mcp"). A JSON-RPC call sent to any other
 // path is parsed as plain REST, mcp_tool stays "", the MCP forbid has nothing to match, and the REST permit lets it through.
 @id("rest-on-mcp-host")

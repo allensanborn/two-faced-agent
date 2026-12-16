@@ -58,19 +58,25 @@ fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
-fn append(path: &PathBuf, item: &impl serde::Serialize) {
+fn append(path: &PathBuf, item: &impl serde::Serialize) -> std::io::Result<()> {
     use std::io::Write;
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
-        let _ = writeln!(f, "{}", serde_json::to_string(item).unwrap_or_default());
-    }
+    let line = format!("{}\n", serde_json::to_string(item).unwrap_or_default());
+    std::fs::OpenOptions::new().create(true).append(true).open(path)?.write_all(line.as_bytes())
 }
 
 impl App {
+    /// A decision that wasn't written must not look made: the page says so instead.
+    fn write(&self, item: &impl serde::Serialize) {
+        if let Err(e) = append(&self.out, item) {
+            *self.note.lock().unwrap() = Some(format!("Could not write to {}: {e}. Nothing was recorded.", self.out.display()));
+        }
+    }
+
     fn odin(&self, e: asgard_core::Event) {
         let Person::Odin(core) = &self.person else { return };
         for effect in core.process_event(e) {
             if let asgard_core::Effect::Publish(p) = effect {
-                append(&self.out, &p.operation.0);
+                self.write(&p.operation.0);
             }
         }
     }
@@ -86,8 +92,8 @@ impl App {
         for effect in core.process_event(e) {
             match effect {
                 frigg::Effect::Render(_) => {}
-                frigg::Effect::Grant(g) => append(&self.out, &serde_json::json!({ "grant": g.operation })),
-                frigg::Effect::CompleteTodo(c) => append(&self.out, &serde_json::json!({ "complete": c.operation })),
+                frigg::Effect::Grant(g) => self.write(&serde_json::json!({ "grant": g.operation })),
+                frigg::Effect::CompleteTodo(c) => self.write(&serde_json::json!({ "complete": c.operation })),
             }
         }
     }
