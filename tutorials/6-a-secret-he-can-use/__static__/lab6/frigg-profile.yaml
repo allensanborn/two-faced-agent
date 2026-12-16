@@ -1,5 +1,6 @@
-# An OpenShell provider profile for Frigg's hall: where her token may go, which
-# program may send it, and how it is placed on a request.
+# An OpenShell provider profile for Frigg's hall: where her token may go and how it
+# is placed on a request. The binaries list is not checked when the token is put in;
+# act3.cedar's connect rule is what limits the program.
 id: frigg
 display_name: Frigg's hall
 description: The board's /fates route, which needs Frigg's secret as a bearer token.

@@ -150,8 +150,8 @@ The labs don't always reach that, and the table below says where. In Chapters 1 
 | Credential | A secret that proves who is calling: a token, a key, a password. |
 | Bearer token | A credential sent in a request's `Authorization` header. Whoever holds it can use it. |
 | Credential provider | OpenShell's holder of a secret for a sandbox. The sandbox gets a placeholder, never the value. Not the same thing as APF's information provider. |
-| Provider profile | The rule for one kind of secret: which endpoint it may go to, which program may send it, and where in the request it sits. |
+| Provider profile | The rule for one kind of secret: which endpoint it may go to and where in the request it sits. It also lists programs, but the lab's OpenShell build does not check that list when it puts the secret in. |
 | Placeholder | A name that stands for a secret, such as `openshell:resolve:env:…`. Useless outside the sandbox it was given to. |
 | Credential brokering | Storing a secret with the administration point and putting it on a request only at the enforcement point, as the request leaves, so the subject can use it and can't read it. |
 | Resolve | To swap a placeholder for the value it stands for. |
-| Binding | The limits on a brokered secret: one endpoint, one program, one place in the request. |
+| Binding | The limits the credential-binding check puts on a brokered secret: one endpoint and one place in the request. Which program may send it is the Cedar policy's connect rule. |
