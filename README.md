@@ -29,7 +29,7 @@ This time you take the oaths.
 | <img src="docs/art/norns.svg" width="56" alt=""> | **The Norns** | Three sisters at the well where the past is kept. What is written there is believed. | Event history |
 | <img src="docs/art/mistletoe.svg" width="56" alt=""> | **The mistletoe** | The one thing nobody asked. Here it is a single HTTP request, and all it does is add one to a counter. | The unlisted case |
 
-Each of them is a pattern from security documentation in costume. [The cast in security terms](docs/cast.md) names the pattern, where it lives in the code, and how Loki attacks it.
+Each of them is a pattern from security documentation in costume. [The cast in security terms](docs/cast.md) names the pattern, where it lives in the code, and how Loki attacks it. [Use cases](docs/use-cases.md) is the backlog for new chapters: each risk, the defences that could stop it and where they sit, and a character who wants it.
 
 ## What they want from each other
 
