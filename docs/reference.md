@@ -99,7 +99,7 @@ The steps one at a time, from the repository folder:
    cargo xtask up
    ```
 
-   It downloads OpenShell's rolling `dev` build (CLI, gateway, Docker driver) into the git-ignored `.tools/openshell`, checks each archive against the release's checksum file, starts a local gateway on `127.0.0.1:17670` and registers it. The CLI's registration stays in `.tools/openshell/config`, so nothing under `~/.config` changes. Every xtask command, and the Devbox shell, puts that `openshell` first on PATH. To take a newer dev build, delete `.tools/openshell` and run it again. The labs were last run on `0.1.13-dev.24`. To stop the gateway (the next start doesn't download again):
+   It downloads OpenShell's rolling `dev` build (CLI, gateway) into the git-ignored `.tools/openshell` and checks each archive against the release's checksum file. The release no longer includes the Docker driver, so it builds that from [ai-openshell/desktop](https://github.com/ai-openshell/desktop) at a pinned commit (`DESKTOP_REV` in `xtask/src/gateway.rs`). Then it starts a local gateway on `127.0.0.1:17670` and registers it. The CLI's registration stays in `.tools/openshell/config`, so nothing under `~/.config` changes. Every xtask command, and the Devbox shell, puts that `openshell` first on PATH. To take a newer dev build, delete `.tools/openshell` and run it again. The labs were last run on `0.1.14-dev.18`, with the driver from desktop `65be972`. To stop the gateway (the next start doesn't download again):
 
    ```sh
    cargo xtask down

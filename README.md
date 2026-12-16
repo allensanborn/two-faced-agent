@@ -75,9 +75,7 @@ Loki wants one thing, and he will ask everyone for it. The labs teach one lesson
    devbox run lab0
    ```
 
-   The first run takes a while: it builds Cedar and Dogwood into `.tools/` and downloads an OpenShell development build.
-
-   > **As of 15 December 2026 a new install fails at that download.** OpenShell's development release stopped including its Docker driver, which the labs need, and no replacement build is published yet. A checkout that installed OpenShell before then still works. Chapters 2 and 4 need no OpenShell and run on a new clone: `devbox run lab2` and `devbox run lab4`.
+   The first run takes a while: it builds Cedar and Dogwood into `.tools/`, downloads an OpenShell development build, and builds OpenShell's Docker driver from source, which its release no longer includes.
 4. For the chapters where a model plays Loki, install [Ollama](https://ollama.com) and pull the model. It is about 3 GB and runs on your machine:
 
    ```sh
