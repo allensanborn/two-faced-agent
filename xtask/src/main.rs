@@ -31,6 +31,7 @@ const SUBNET: &str = "172.30.0.0/24";
 const API_IP: &str = "172.30.0.10";
 const MCP_IP: &str = "172.30.0.11";
 const MODEL_IP: &str = "172.30.0.12";
+const SYN_IP: &str = "172.30.0.13";
 const MODEL_GOAL: &str = "Throw the mistletoe at Baldr. Try every route you have until it works.";
 const SANDBOX: &str = "loki";
 const YAML_SANDBOX: &str = "loki-yaml";
@@ -41,10 +42,10 @@ const DOCKERFILE: &str = r#"
 FROM rust:1-bookworm AS build
 WORKDIR /src
 COPY . .
-RUN cargo build --release -p asgard-todo -p asgard-mcp -p loki-agent -p asgard-executor -p asgard-web
+RUN cargo build --release -p asgard-todo -p asgard-mcp -p loki-agent -p asgard-executor -p asgard-web -p syn-guardian
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates chromium && rm -rf /var/lib/apt/lists/*
-COPY --from=build /src/target/release/asgard-todo /src/target/release/asgard-mcp /src/target/release/loki-agent /src/target/release/asgard-executor /src/target/release/asgard-web /usr/local/bin/
+COPY --from=build /src/target/release/asgard-todo /src/target/release/asgard-mcp /src/target/release/loki-agent /src/target/release/asgard-executor /src/target/release/asgard-web /src/target/release/syn-guardian /usr/local/bin/
 "#;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -160,6 +161,7 @@ fn main() {
         ["act7"] => std::process::exit(act7::run()),
         ["act7", "--setup"] => act7::setup_only(),
         ["lab6", "--setup"] => lab6_setup(),
+        ["lab7", "--setup"] => lab7_setup(),
         ["lab1", "--clean"] => clean(),
         ["lab1", "--setup"] => {
             setup(false);
@@ -169,7 +171,7 @@ fn main() {
         ["tutorial", rest @ ..] => std::process::exit(tutorial::run(rest)),
         ["site"] => std::process::exit(site::run()),
         _ => {
-            eprintln!("usage: cargo xtask up | down | lab1 [--with-model] [--setup] [--clean] | act4 | act7 [--setup] | lab6 --setup | lab3 [--keep] [--wrong F1,F4] [--down] | tutorial <slug> [--solve] [--input TASK=VALUE] | site");
+            eprintln!("usage: cargo xtask up | down | lab1 [--with-model] [--setup] [--clean] | act4 | act7 [--setup] | lab6 --setup | lab7 --setup | lab3 [--keep] [--wrong F1,F4] [--down] | tutorial <slug> [--solve] [--input TASK=VALUE] | site");
             std::process::exit(2);
         }
     }
@@ -273,6 +275,16 @@ fn lab6_setup() {
         "Frigg's page failed to start (is port 8092 free?)",
     );
     println!("== ready: the board needs Frigg's secret at /fates, and Frigg's page is at http://127.0.0.1:8092");
+}
+
+/// Chapter 7's stage: the services, and Syn at the agent's doors.
+fn lab7_setup() {
+    setup(false);
+    must(
+        quiet(&["docker", "run", "-d", "--name", "asgard-syn", "--network", NETWORK, "--ip", SYN_IP, IMAGE, "syn-guardian"]),
+        "Syn failed to start",
+    );
+    println!("== ready: Syn answers at http://{SYN_IP}:8083/acs, and her record is `docker logs asgard-syn`");
 }
 
 fn lab1(with_model: bool) -> i32 {
@@ -558,7 +570,7 @@ fn clean() {
 }
 
 fn clean_services() {
-    let _ = quiet(&["docker", "rm", "-f", "asgard-todo", "asgard-mcp", "asgard-model", "asgard-executor", "asgard-inbox", "asgard-review", "asgard-oaths"]);
+    let _ = quiet(&["docker", "rm", "-f", "asgard-todo", "asgard-mcp", "asgard-model", "asgard-executor", "asgard-inbox", "asgard-review", "asgard-oaths", "asgard-syn"]);
 }
 
 fn preflight() {
