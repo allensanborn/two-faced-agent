@@ -65,7 +65,7 @@ Loki wants one thing, and he will ask everyone for it. The labs teach one lesson
 
 ## Get started
 
-1. Install [Devbox](https://www.jetify.com/devbox). It brings Rust, Cedar, cvc5 and Dogwood at pinned versions.
+1. Install [Devbox](https://www.jetify.com/devbox). It brings Rust, Cedar, cvc5, Z3 and Dogwood at pinned versions.
 2. Install Docker and keep it running. Chapters 0, 1, 3, 5 and 6 need it, and Devbox can't supply it. Chapter 3 also has [prerequisites of its own](tutorials/3-signed-policy-bundles/index.md#prerequisites).
 3. Clone the repository and start the first chapter:
 
@@ -75,7 +75,7 @@ Loki wants one thing, and he will ask everyone for it. The labs teach one lesson
    devbox run lab0
    ```
 
-   The first run takes a while: it builds Cedar and Dogwood into `.tools/`, downloads an OpenShell development build, and builds OpenShell's Docker driver from source, which its release no longer includes.
+   The first run takes a while: it builds Cedar and Dogwood into `.tools/`, and builds OpenShell and its Docker driver from pinned commits, because no OpenShell release includes the driver yet.
 4. For the chapters where a model plays Loki, install [Ollama](https://ollama.com) and pull the model. It is about 3 GB and runs on your machine:
 
    ```sh
@@ -97,7 +97,7 @@ While a chapter runs, `http://127.0.0.1:8099` shows everything it touches on one
 
 You need no background in AI agents, OpenShell or policy languages. Chapter 0 starts from what an agent is, and the [glossary](docs/glossary.md) has every term in the order you meet it.
 
-Everything runs on your machine, with no API keys. The first setup needs the internet, to download tools and OpenShell. After that, only Chapter 3 does, to clone Agent Policy Fabric and to reach `httpbin.org`. [`docs/reference.md`](docs/reference.md) says what each chapter ran and proved. To run every test:
+Everything runs on your machine, with no API keys. The first setup needs the internet, to download tools and OpenShell's source. After that, only Chapter 3 does, to clone Agent Policy Fabric and to reach `httpbin.org`. [`docs/reference.md`](docs/reference.md) says what each chapter ran and proved. To run every test:
 
 ```sh
 devbox run test
