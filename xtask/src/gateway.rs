@@ -1,10 +1,9 @@
 //! cargo xtask up | down
 //!
 //! One local OpenShell development gateway for every lab, kept inside the clone.
-//! `up` downloads the rolling `dev` release (CLI, gateway) into the git-ignored
-//! `.tools/openshell/real`, checks each archive against the release's own
-//! checksum file, builds the Docker driver from source when the release lacks it, makes TLS material, starts the gateway in the
-//! background and registers it. `.tools/openshell/bin/openshell` is a wrapper
+//! `up` builds the CLI, gateway and Docker driver from pinned commits into the git-ignored
+//! `.tools/openshell/real` (once), makes TLS material, starts the gateway in the
+//! background with the sandbox images pinned to the same commit, and registers it. `.tools/openshell/bin/openshell` is a wrapper
 //! that keeps the CLI's registration in `.tools/openshell/config`, so nothing
 //! under `~/.config` changes. Every xtask command puts that wrapper first on
 //! PATH, and so does `devbox shell`.
@@ -14,7 +13,6 @@ use std::process::{Command, Stdio};
 
 use crate::{capture, must, quiet, wait_until};
 
-const RELEASE: &str = "https://github.com/NVIDIA/openshell/releases/download/dev";
 const ENDPOINT: &str = "https://127.0.0.1:17670";
 const NAME: &str = "two-faced";
 
@@ -38,51 +36,46 @@ pub fn use_local() {
     }
 }
 
-/// Release asset names for this host: (CLI triple, gateway and driver triple).
-fn triples(os: &str, arch: &str) -> Option<(String, String)> {
-    let arch = match arch { "arm64" | "aarch64" => "aarch64", "x86_64" => "x86_64", _ => return None };
-    match os {
-        "Darwin" => Some((format!("{arch}-apple-darwin"), format!("{arch}-apple-darwin"))),
-        "Linux" => Some((format!("{arch}-unknown-linux-musl"), format!("{arch}-unknown-linux-gnu"))),
-        _ => None,
-    }
+/// One OpenShell core commit for every part, so a fresh clone installs the same bits as the last tested run.
+/// The CLI and gateway are built from it, the Docker driver from the desktop commit that pins it,
+/// and sandboxes run the images tagged with it. Upstream publishes no driver release yet (two-faced-agent-p9q).
+const CORE: &str = "https://github.com/ai-openshell/openshell";
+const CORE_REV: &str = "a1efbb3839b857683b4602704b532e02757537a5";
+const DESKTOP: &str = "https://github.com/ai-openshell/desktop";
+const DESKTOP_REV: &str = "65be9727811579ca70e6f3801901f4d7e772ff45";
+
+fn build(root: &Path, repo: &str, rev: &str, package: &str, features: &[&str]) {
+    let ok = Command::new("cargo")
+        .args(["install", "--locked", "--quiet", "--git", repo, "--rev", rev, package])
+        .args(features)
+        .arg("--root")
+        .arg(root)
+        .status()
+        .is_ok_and(|s| s.success());
+    must(ok, &format!("could not build {package}; see the cargo output above"));
 }
 
-fn sha256(file: &Path) -> String {
-    capture(&["shasum", "-a", "256", &file.to_string_lossy()]).split_whitespace().next().unwrap_or("").to_string()
+/// The gateway links libz3; Devbox puts it on `LIBRARY_PATH`.
+fn has_z3(library_path: &str) -> bool {
+    library_path.split(':').filter(|d| !d.is_empty()).any(|d| ["libz3.dylib", "libz3.so"].iter().any(|f| Path::new(d).join(f).exists()))
 }
 
 fn install(h: &Path) {
-    let (cli, gw) = triples(capture(&["uname", "-s"]).trim(), capture(&["uname", "-m"]).trim()).unwrap_or_else(|| {
-        eprintln!("error: no OpenShell dev build for this host");
-        std::process::exit(1)
-    });
-    let dl = h.join("dl");
-    std::fs::create_dir_all(&dl).expect("mkdir");
-    let mut sums = String::new();
-    for f in ["openshell-checksums-sha256.txt", "openshell-gateway-checksums-sha256.txt"] {
-        let p = dl.join(f);
-        must(quiet(&["curl", "-fsSL", "-o", &p.to_string_lossy(), &format!("{RELEASE}/{f}")]), &format!("download failed: {f}"));
-        sums += &std::fs::read_to_string(p).unwrap_or_default();
-    }
+    must(
+        has_z3(&std::env::var("LIBRARY_PATH").unwrap_or_default()),
+        "building the gateway needs the Z3 library, which Devbox provides; run: devbox run -- cargo xtask up",
+    );
+    let root = h.join("build");
+    println!("   openshell, openshell-gateway: core {}", &CORE_REV[..9]);
+    build(&root, CORE, CORE_REV, "openshell-cli", &[]);
+    // Cedar policies exist only behind this flag, as in upstream's dev release.
+    build(&root, CORE, CORE_REV, "openshell-gateway", &["--features", "experimental"]);
+    println!("   openshell-driver-docker: desktop {}", &DESKTOP_REV[..7]);
+    build(&root, DESKTOP, DESKTOP_REV, "openshell-driver-docker", &[]);
     let real = h.join("real");
-    for (asset, into) in [
-        (format!("openshell-{cli}.tar.gz"), "bin"),
-        (format!("openshell-gateway-{gw}.tar.gz"), "bin"),
-        (format!("openshell-driver-docker-{gw}.tar.gz"), "libexec"),
-    ] {
-        let want = sums.lines().find(|l| l.ends_with(&format!("  {asset}"))).and_then(|l| l.split_whitespace().next()).unwrap_or("");
-        if want.is_empty() && asset.starts_with("openshell-driver-docker") {
-            build_driver(h, &real.join(into));
-            continue;
-        }
-        must(!want.is_empty(), &format!("{asset} is not in the dev release's checksum files"));
-        let p = dl.join(&asset);
-        println!("   {asset}");
-        must(quiet(&["curl", "-fsSL", "-o", &p.to_string_lossy(), &format!("{RELEASE}/{asset}")]), &format!("download failed: {asset}"));
-        must(sha256(&p) == want, &format!("{asset} does not match the release checksum"));
+    for (bin, into) in [("openshell", "bin"), ("openshell-gateway", "bin"), ("openshell-driver-docker", "libexec")] {
         std::fs::create_dir_all(real.join(into)).expect("mkdir");
-        must(quiet(&["tar", "-xzf", &p.to_string_lossy(), "-C", &real.join(into).to_string_lossy()]), &format!("unpack failed: {asset}"));
+        std::fs::copy(root.join("bin").join(bin), real.join(into).join(bin)).expect("copy a built binary");
     }
     let wrapper = h.join("bin/openshell");
     std::fs::create_dir_all(h.join("bin")).expect("mkdir");
@@ -92,26 +85,6 @@ fn install(h: &Path) {
     )
     .expect("write wrapper");
     must(quiet(&["chmod", "+x", &wrapper.to_string_lossy()]), "chmod failed");
-}
-
-/// Upstream moved the compute drivers out of the core release on 2026-12-10 (commit b1c0ad5),
-/// and their new home publishes no builds, so the driver is built from source.
-/// This desktop commit pins OpenShell core at a1efbb383, the commit the dev release was built from on 2026-12-16.
-/// shortcut: the dev release keeps moving, so this pin can fall behind it; bump it when sandboxes stop starting.
-const DESKTOP: &str = "https://github.com/ai-openshell/desktop";
-const DESKTOP_REV: &str = "65be9727811579ca70e6f3801901f4d7e772ff45";
-
-fn build_driver(h: &Path, into: &Path) {
-    println!("   openshell-driver-docker: not in the dev release; building it from {DESKTOP} (a few minutes, once)");
-    let root = h.join("build");
-    let ok = Command::new("cargo")
-        .args(["install", "--locked", "--quiet", "--git", DESKTOP, "--rev", DESKTOP_REV, "openshell-driver-docker", "--root"])
-        .arg(&root)
-        .status()
-        .is_ok_and(|s| s.success());
-    must(ok, "could not build the Docker driver; see the cargo output above");
-    std::fs::create_dir_all(into).expect("mkdir");
-    std::fs::copy(root.join("bin/openshell-driver-docker"), into.join("openshell-driver-docker")).expect("copy the driver");
 }
 
 fn running(h: &Path) -> bool {
@@ -124,7 +97,7 @@ pub fn up() -> i32 {
     let wrapper = h.join("bin/openshell");
     let w = wrapper.to_string_lossy().into_owned();
     if !wrapper.exists() {
-        println!("== download the OpenShell dev build into {}", h.display());
+        println!("== build OpenShell at core {} into {} (several minutes, once)", &CORE_REV[..9], h.display());
         install(&h);
     }
     println!("== {}", capture(&[&w, "--version"]).trim());
@@ -136,6 +109,8 @@ pub fn up() -> i32 {
         ("XDG_DATA_HOME", h.join("data").to_string_lossy().into_owned()),
         ("XDG_STATE_HOME", state.clone()),
         ("OPENSHELL_LOCAL_TLS_DIR", tls.to_string_lossy().into_owned()),
+        ("OPENSHELL_SANDBOX_RUNTIME_IMAGE", format!("quay.io/ai-openshell/sandbox:{CORE_REV}")),
+        ("OPENSHELL_SUPERVISOR_IMAGE", format!("quay.io/ai-openshell/supervisor:{CORE_REV}")),
     ];
     for d in ["config", "data"] {
         std::fs::create_dir_all(h.join(d)).expect("mkdir");
@@ -206,10 +181,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn assets_follow_the_host() {
-        assert_eq!(triples("Darwin", "arm64"), Some(("aarch64-apple-darwin".into(), "aarch64-apple-darwin".into())));
-        assert_eq!(triples("Linux", "x86_64"), Some(("x86_64-unknown-linux-musl".into(), "x86_64-unknown-linux-gnu".into())));
-        assert_eq!(triples("Windows_NT", "x86_64"), None);
+    fn z3_is_found_only_where_it_is() {
+        let d = std::env::temp_dir().join(format!("z3-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let dir = d.to_string_lossy().into_owned();
+        assert!(!has_z3(""));
+        assert!(!has_z3(&dir));
+        std::fs::write(d.join("libz3.dylib"), "").unwrap();
+        assert!(has_z3(&format!("/nowhere:{dir}")));
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

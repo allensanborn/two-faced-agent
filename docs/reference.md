@@ -71,7 +71,7 @@ Every policy is reloaded into the same running sandbox with `openshell policy se
 
 ### Run chapter 1
 
-You need Docker and [Devbox](https://www.jetify.com/devbox), which supplies the Rust toolchain and the other tools at pinned versions: Rust 1.99.1, jq, cvc5 1.3.1, Dogwood 1.2.1 and Cedar 4.15.0. Dogwood and Cedar are built into the git-ignored `.tools/cargo` the first time. Docker is not part of it. Cedar policies are available only in OpenShell development builds, and the first step below provides one.
+You need Docker and [Devbox](https://www.jetify.com/devbox), which supplies the Rust toolchain and the other tools at pinned versions: Rust 1.99.1, jq, cvc5 1.3.1, Z3 4.16.0 (the library OpenShell's gateway links), Dogwood 1.2.1 and Cedar 4.15.0. Dogwood and Cedar are built into the git-ignored `.tools/cargo` the first time. Docker is not part of it. Cedar policies are available only in OpenShell development builds, and the first step below builds one.
 
 To get a shell with those tools:
 
@@ -99,7 +99,7 @@ The steps one at a time, from the repository folder:
    cargo xtask up
    ```
 
-   It downloads OpenShell's rolling `dev` build (CLI, gateway) into the git-ignored `.tools/openshell` and checks each archive against the release's checksum file. The release no longer includes the Docker driver, so it builds that from [ai-openshell/desktop](https://github.com/ai-openshell/desktop) at a pinned commit (`DESKTOP_REV` in `xtask/src/gateway.rs`). Then it starts a local gateway on `127.0.0.1:17670` and registers it. The CLI's registration stays in `.tools/openshell/config`, so nothing under `~/.config` changes. Every xtask command, and the Devbox shell, puts that `openshell` first on PATH. To take a newer dev build, delete `.tools/openshell` and run it again. The labs were last run on `0.1.14-dev.18`, with the driver from desktop `65be972`. To stop the gateway (the next start doesn't download again):
+   It builds OpenShell into the git-ignored `.tools/openshell`, once. Every part comes from one core commit, so a fresh clone gets what the labs were tested on. The CLI and gateway are built from [ai-openshell/openshell](https://github.com/ai-openshell/openshell) at `CORE_REV`. The Docker driver is built from [ai-openshell/desktop](https://github.com/ai-openshell/desktop) at `DESKTOP_REV`, a commit that pins the same core. Sandboxes run the `quay.io/ai-openshell/sandbox` and `supervisor` images tagged with that core commit. Both constants are in `xtask/src/gateway.rs`. Upstream publishes no release that includes the Docker driver yet, so nothing is downloaded as a binary. Then it starts a local gateway on `127.0.0.1:17670` and registers it. The CLI's registration stays in `.tools/openshell/config`, so nothing under `~/.config` changes. Every xtask command, and the Devbox shell, puts that `openshell` first on PATH. To move to a newer OpenShell, change both constants together, delete `.tools/openshell` and run it again. The labs were last run on core `a1efbb383` with desktop `65be972`. To stop the gateway (the next start doesn't build again):
 
    ```sh
    cargo xtask down
@@ -456,7 +456,7 @@ Written from what the lab runs actually showed. They were first seen on OpenShel
 
 ## Versions
 
-- OpenShell development build `0.1.14-dev.18` (`cargo xtask up`), with the Docker driver built from ai-openshell/desktop `65be972`. The Cedar schema in `policy-tests` was vendored from `0.1.13-dev.17`. Current development images come from `quay.io/ai-openshell`; the older `ghcr.io/nvidia/openshell` development tags are no longer updated.
+- OpenShell core `a1efbb383`, built by `cargo xtask up` (the CLI reports `0.0.1-dev.2355+ga1efbb383`; the `dev` release of the same commit called itself `0.1.14-dev.18`), with the Docker driver built from ai-openshell/desktop `65be972` and sandbox images tagged with the same core commit. The Cedar schema in `policy-tests` was vendored from `0.1.13-dev.17`. Current development images come from `quay.io/ai-openshell`; the older `ghcr.io/nvidia/openshell` development tags are no longer updated.
 - Agent Policy Fabric labs (Chapter 3) use pinned OpenShell images from `quay.io/ai-openshell`, listed in Chapter 3's prerequisites, behind a second gateway with APF in front. APF owns sandbox policy there, so Chapter 1's own Cedar policies run only on a plain gateway.
 - Chapter 3 runs APF at commit `5bc7544` against the OpenShell development images, not APF's pinned `v0.1.3`. The forger's six attempts and the restart all run in the policy service before OpenShell is involved, so the OpenShell version matters only to Act 0 and the final sandbox. The development build keeps one OpenShell build across all three labs. Chapter 3 also holds on APF's pinned `v0.1.3` ([`docs/lab3-run-v0.1.3.txt`](lab3-run-v0.1.3.txt)): set `OPENSHELL_IMAGE_TAG=0.1.3`, `OPENSHELL_IMAGE_REGISTRY=ghcr.io/nvidia/openshell` and a `v0.1.3` CLI. Give it a fresh `OPENSHELL_STATE_DIR`: a `v0.1.3` gateway can't open a database a newer build has already migrated ("migration 9 was previously applied but is missing").
 - Dogwood CLI 1.2.1 for Chapter 4.
